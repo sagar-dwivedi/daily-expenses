@@ -1,0 +1,32 @@
+.claude/settings.json
+  h_fff2210ec9f2b3 1-5
+.gitignore
+  h_fff2210ec9f2b3 1-41
+AGENTS.md
+  h_fff2210ec9f2b3 1-41
+App.tsx
+  h_fff2210ec9f2b3 1-20
+LICENSE
+  h_fff2210ec9f2b3 1-21
+app.json
+  h_fff2210ec9f2b3 1-25
+bun.lock
+  h_fff2210ec9f2b3 1-1024
+index.ts
+  h_fff2210ec9f2b3 1-8
+package.json
+  h_fff2210ec9f2b3 1-22
+tsconfig.json
+  h_fff2210ec9f2b3 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "cdccd0989d7ce1d7b870ca00897c21aa104643c8",
+  "prompts": {},
+  "humans": {
+    "h_fff2210ec9f2b3": {
+      "author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
