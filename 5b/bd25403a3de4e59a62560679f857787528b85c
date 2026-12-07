@@ -1,0 +1,32 @@
+src/hooks/useSyncFailing.ts
+  s_7460b109f4d32e::t_658fb94fe126c1 1-8
+App.tsx
+  s_7460b109f4d32e::t_5c0a8431b2b7c0 33-34
+  s_7460b109f4d32e::t_02c4f5730b2c83 78-82
+  s_7460b109f4d32e::t_79c39e72c16c7f 11
+src/db/sync.ts
+  s_7460b109f4d32e::t_855f45484aaf12 19-40,42,46-52
+  s_7460b109f4d32e::t_c4f7c3e90980a9 84-95,97-99
+src/components/ExpenseHeader.tsx
+  s_7460b109f4d32e::t_1c52f0d6b3d4cf 14,16,23-25,48
+src/db/sync.test.ts
+  s_7460b109f4d32e::t_bb64c3b0bd3773 21-30,40,68,82-102
+  s_7460b109f4d32e::t_4e4af41fb3b4fc 3
+  s_7460b109f4d32e::t_af31500d298a73 73-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "5bbd25403a3de4e59a62560679f857787528b85c",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
