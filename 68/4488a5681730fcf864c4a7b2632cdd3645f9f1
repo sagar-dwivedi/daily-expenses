@@ -1,0 +1,65 @@
+src/components/ExpenseHeader.tsx
+  s_7460b109f4d32e::t_3c6fd441acb304 55-56
+  s_7460b109f4d32e::t_849a0d63d5fbc0 28-31
+  s_7460b109f4d32e::t_5632da2492280e 14-19,21
+  s_7460b109f4d32e::t_581d14403fb04c 41
+src/app/index.tsx
+  s_7460b109f4d32e::t_e6044364e285ff 104-105
+  s_7460b109f4d32e::t_bfbde67d68e901 121
+src/components/LineChart.tsx
+  s_7460b109f4d32e::t_582ee64216e016 108-118,120-122
+  s_7460b109f4d32e::t_5e91a2e69ee47d 22
+  s_7460b109f4d32e::t_78cb5b94c38f55 18
+  s_7460b109f4d32e::t_822d36c92a8989 143-148
+  s_7460b109f4d32e::t_fe2e25cdf08be6 191
+  s_7460b109f4d32e::t_4b80dbdd15e72a 62-64
+  s_7460b109f4d32e::t_2dcb9587dc0500 186,203-204
+src/components/ExpenseForm.tsx
+  s_7460b109f4d32e::t_2c6c5850f84ac0 63
+  s_7460b109f4d32e::t_541b413519bedf 33-34
+  s_7460b109f4d32e::t_4048e57569838b 2,16-17,58
+  s_7460b109f4d32e::t_7421b8d45c0c79 1
+  s_7460b109f4d32e::t_8cf063ad38eae6 47,59
+  s_7460b109f4d32e::t_3dc645acf6e94a 122
+src/app/stats.tsx
+  s_7460b109f4d32e::t_6495a5c0e06a0f 15-16
+  s_7460b109f4d32e::t_8cfa76ffec8c7f 136-137
+  s_7460b109f4d32e::t_cb8a575eb35982 127-128
+  s_7460b109f4d32e::t_78f637c839948f 148-155
+  s_7460b109f4d32e::t_8d4de1f218bbf9 227-230,232,234
+  s_7460b109f4d32e::t_7a4b4fb9b7e436 87-88
+  s_7460b109f4d32e::t_f844fb25dc19f0 235
+  s_7460b109f4d32e::t_0a41c54b7cb236 198,203,216
+app.json
+  s_7460b109f4d32e::t_364f4e9f0b5d36 19-21
+eas.json
+  s_7460b109f4d32e::t_364f4e9f0b5d36 1-17
+src/components/ExpenseList.tsx
+  s_7460b109f4d32e::t_a24ebc324b45dd 130
+  s_7460b109f4d32e::t_d87de5b940c5a4 58-59
+  s_7460b109f4d32e::t_025ea3ceb7852d 120,145,167,170
+src/app/_layout.tsx
+  s_7460b109f4d32e::t_0869b6bef76f30 67
+src/components/CompareCard.tsx
+  s_7460b109f4d32e::t_ba5d80a41e1d46 72,78,86
+src/components/UndoBar.tsx
+  s_7460b109f4d32e::t_0096823a5b7716 61,65
+src/theme.ts
+  s_7460b109f4d32e::t_0c89a4a2993648 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "684488a5681730fcf864c4a7b2632cdd3645f9f1",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
