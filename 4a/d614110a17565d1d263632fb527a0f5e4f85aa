@@ -1,0 +1,32 @@
+App.tsx
+  s_7460b109f4d32e::t_db3778c87ff47b 2-3,5,9-22
+src/db/database.ts
+  s_7460b109f4d32e::t_d63ed7a8b7b787 1-33
+package.json
+  s_7460b109f4d32e::t_1840f95cac406a 8
+src/types/expense.ts
+  s_7460b109f4d32e::t_15e9fa6926ed5b 1-7
+src/db/expenses.ts
+  s_7460b109f4d32e::t_15b9486e4a0068 36,41-42
+  s_7460b109f4d32e::t_aefb916c639b4a 25-30,35
+  s_7460b109f4d32e::t_2269b571731c5c 1-24,31-34,37-40,43-71,75-82,84-86,88,90-96,98
+  s_7460b109f4d32e::t_af7948824056fd 72-74,83,87,89,97
+bun.lock
+  s_7460b109f4d32e::t_99c42bc538a9d5 10,474-475
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "4ad614110a17565d1d263632fb527a0f5e4f85aa",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
