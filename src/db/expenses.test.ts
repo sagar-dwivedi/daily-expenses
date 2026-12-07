@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite'
 
-import { addExpense, deleteExpense, listExpenses, updateExpense } from './expenses'
+import { addExpense, deleteExpense, listExpenses } from './expenses'
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'test-uuid' }))
 
@@ -67,16 +67,6 @@ describe('listExpenses', () => {
         updatedAt: '2026-01-02T00:00:00.000Z',
       },
     ])
-  })
-})
-
-describe('updateExpense', () => {
-  it('returns false when no row matched', async () => {
-    const db = fakeDb({
-      runAsync: jest.fn().mockResolvedValue({ changes: 0, lastInsertRowId: 0 }),
-    })
-
-    expect(await updateExpense(db, 'missing', { amountPaise: 100, description: '' })).toBe(false)
   })
 })
 

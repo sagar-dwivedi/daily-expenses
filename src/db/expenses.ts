@@ -82,24 +82,6 @@ export async function listExpensesBetween(
   return rows.map(toExpense)
 }
 
-export async function updateExpense(
-  db: SQLiteDatabase,
-  id: string,
-  input: { amountPaise: number; description: string },
-): Promise<boolean> {
-  assertValidAmount(input.amountPaise)
-  const result = await db.runAsync(
-    `UPDATE expenses
-     SET amount_paise = ?, description = ?, updated_at = ?, sync_status = 'pending'
-     WHERE id = ? AND deleted_at IS NULL`,
-    input.amountPaise,
-    input.description,
-    new Date().toISOString(),
-    id,
-  )
-  return result.changes > 0
-}
-
 // Soft delete so the deletion can be synced to Supabase later.
 export async function deleteExpense(db: SQLiteDatabase, id: string): Promise<boolean> {
   const now = new Date().toISOString()
