@@ -60,7 +60,7 @@ export async function listExpenses(db: SQLiteDatabase): Promise<Expense[]> {
     `SELECT id, amount_paise, description, created_at, updated_at
      FROM expenses
      WHERE deleted_at IS NULL
-     ORDER BY created_at DESC`,
+     ORDER BY created_at DESC, id DESC`,
   )
   return rows.map(toExpense)
 }
