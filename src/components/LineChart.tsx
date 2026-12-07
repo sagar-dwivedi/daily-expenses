@@ -15,10 +15,11 @@ type Props = {
   titles: string[]; // full text for the tooltip
   formatValue: (value: number) => string;
   accessibilityLabel: string;
+  average?: number; // drawn as a dashed reference line
 };
 
 // Single-series line chart. Touch anywhere on it to read the nearest point.
-export function LineChart({ values, labels, titles, formatValue, accessibilityLabel }: Props) {
+export function LineChart({ values, labels, titles, formatValue, accessibilityLabel, average }: Props) {
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
 
@@ -57,6 +58,9 @@ export function LineChart({ values, labels, titles, formatValue, accessibilityLa
   const step = Math.max(1, Math.ceil(labels.length / maxLabels));
   const labelIdx: number[] = [];
   for (let i = labels.length - 1; i >= 0; i -= step) labelIdx.unshift(i);
+
+  // Mark the highest point, but only when there is spending to mark.
+  const peakIdx = values.length > 0 && Math.max(...values) > 0 ? values.indexOf(Math.max(...values)) : null;
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   const sel = selected !== null && points[selected] ? selected : null;
@@ -101,7 +105,21 @@ export function LineChart({ values, labels, titles, formatValue, accessibilityLa
                 strokeWidth={StyleSheet.hairlineWidth}
               />
             ))}
+            {average !== undefined && average > 0 ? (
+              <Line
+                x1={PAD}
+                x2={width - PAD}
+                y1={yAt(average)}
+                y2={yAt(average)}
+                stroke={colors.muted}
+                strokeWidth={1}
+                strokeDasharray="4 4"
+              />
+            ) : null}
             {areaPath ? <Path d={areaPath} fill="url(#fill)" /> : null}
+            {peakIdx !== null ? (
+              <Circle cx={points[peakIdx].x} cy={points[peakIdx].y} r={4} fill={colors.text} />
+            ) : null}
             {linePath ? (
               <Path d={linePath} stroke={colors.accent} strokeWidth={2} fill="none" strokeLinejoin="round" />
             ) : null}
@@ -121,6 +139,12 @@ export function LineChart({ values, labels, titles, formatValue, accessibilityLa
           </Svg>
         ) : null}
       </View>
+
+      {average !== undefined && average > 0 && width > 0 ? (
+        <Text style={styles.averageLabel} numberOfLines={1}>
+          Dashed line: average {formatValue(average)}
+        </Text>
+      ) : null}
 
       {width > 0 ? (
         <View style={styles.axis}>
@@ -159,11 +183,12 @@ const styles = StyleSheet.create({
     top: 0,
     width: LABEL_W,
     textAlign: 'center',
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: font.regular,
     color: colors.muted,
   },
   axisLabelToday: { color: colors.text, fontFamily: font.semibold },
+  averageLabel: { marginTop: 6, fontSize: 13, fontFamily: font.regular, color: colors.muted },
   tooltip: {
     position: 'absolute',
     top: 0,
@@ -175,6 +200,6 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 10,
   },
-  tooltipLabel: { fontSize: 12, fontFamily: font.regular, color: colors.muted },
-  tooltipValue: { fontSize: 15, fontFamily: font.semibold, color: colors.text },
+  tooltipLabel: { fontSize: 13, fontFamily: font.regular, color: colors.muted },
+  tooltipValue: { fontSize: 16, fontFamily: font.semibold, color: colors.text },
 });

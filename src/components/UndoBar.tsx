@@ -58,9 +58,9 @@ const styles = StyleSheet.create({
   message: {
     flex: 1,
     marginRight: 12,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: font.regular,
     color: colors.text,
   },
-  undo: { fontSize: 15, fontFamily: font.semibold, color: colors.accent },
+  undo: { fontSize: 16, fontFamily: font.semibold, color: colors.accent },
 })

@@ -55,6 +55,8 @@ export function ExpenseList({ expenses, onDelete }: Props) {
           data={expenses}
           keyExtractor={(item) => item.id}
           keyboardShouldPersistTaps="handled"
+          // Leave room at the bottom so the undo bar never covers the last row.
+          contentContainerStyle={styles.listContent}
           ItemSeparatorComponent={Separator}
           ListEmptyComponent={
             <View style={styles.empty}>
@@ -115,7 +117,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   sectionTitle: { fontSize: 16, fontFamily: font.semibold, color: colors.text },
-  hint: { fontSize: 12, fontFamily: font.regular, color: colors.muted },
+  hint: { fontSize: 13, fontFamily: font.regular, color: colors.muted },
   card: {
     flex: 1,
     backgroundColor: colors.card,
@@ -125,6 +127,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   swipeContainer: { backgroundColor: colors.card },
+  listContent: { paddingBottom: 96 },
   deleteSlot: {
     width: 104,
     alignItems: 'center',
@@ -139,7 +142,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   deletePressable: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  deleteText: { color: colors.onAccent, fontSize: 15, fontFamily: font.semibold },
+  deleteText: { color: colors.onAccent, fontSize: 16, fontFamily: font.semibold },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -161,10 +164,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: 12,
   },
-  avatarText: { fontSize: 15, fontFamily: font.semibold, color: colors.accent },
+  avatarText: { fontSize: 16, fontFamily: font.semibold, color: colors.accent },
   rowMain: { flex: 1, marginRight: 12 },
   rowDescription: { fontSize: 16, fontFamily: font.regular, color: colors.text },
-  rowTime: { fontSize: 13, fontFamily: font.regular, color: colors.muted, marginTop: 2 },
+  rowTime: { fontSize: 14, fontFamily: font.regular, color: colors.muted, marginTop: 2 },
   rowAmount: {
     fontSize: 16,
     fontFamily: font.semibold,

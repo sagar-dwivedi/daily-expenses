@@ -4,7 +4,7 @@ export const colors = {
   card: '#111114',
   elevated: '#1C1D24',
   text: '#F4F4F5',
-  muted: '#8B8B96',
+  muted: '#A1A1AA',
   border: '#24242B',
   accent: '#5EEAD4',
   accentPressed: '#2DD4BF',

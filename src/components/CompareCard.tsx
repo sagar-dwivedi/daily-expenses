@@ -69,13 +69,13 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   title: {
-    fontSize: 12,
+    fontSize: 13,
     fontFamily: font.semibold,
     color: colors.muted,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
-  subtitle: { fontSize: 12, fontFamily: font.regular, color: colors.muted, marginTop: 2 },
+  subtitle: { fontSize: 13, fontFamily: font.regular, color: colors.muted, marginTop: 2 },
   total: {
     fontSize: 24,
     fontFamily: font.bold,
@@ -83,5 +83,5 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontVariant: ['tabular-nums'],
   },
-  change: { fontSize: 13, fontFamily: font.regular, marginTop: 6 },
+  change: { fontSize: 14, fontFamily: font.regular, marginTop: 6 },
 });

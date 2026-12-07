@@ -64,5 +64,5 @@ const styles = StyleSheet.create({
     gap: 12,
     backgroundColor: colors.background,
   },
-  loading: { color: colors.muted, fontSize: 14, fontFamily: font.regular },
+  loading: { color: colors.muted, fontSize: 15, fontFamily: font.regular },
 });

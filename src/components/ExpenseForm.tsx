@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, type TextInputInstance, View } from 'react-native';
 
 import { colors, font } from '../theme';
 import { parseRupeesToPaise } from '../utils/money';
@@ -13,6 +13,8 @@ export function ExpenseForm({ onAdd }: Props) {
   const [description, setDescription] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const amountRef = useRef<TextInputInstance>(null);
+  const descriptionRef = useRef<TextInputInstance>(null);
 
   const canSave = amount.trim().length > 0 && !saving;
 
@@ -28,7 +30,8 @@ export function ExpenseForm({ onAdd }: Props) {
       setAmount('');
       setDescription('');
       setError(null);
-      Keyboard.dismiss();
+      // Keep the keyboard up and return to the amount, so several expenses can be logged in a row.
+      amountRef.current?.focus();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save expense');
     } finally {
@@ -41,6 +44,7 @@ export function ExpenseForm({ onAdd }: Props) {
       <View style={styles.amountRow}>
         <Text style={styles.currency}>₹</Text>
         <TextInput
+          ref={amountRef}
           style={styles.amountInput}
           placeholder="0.00"
           placeholderTextColor={colors.muted}
@@ -51,9 +55,12 @@ export function ExpenseForm({ onAdd }: Props) {
             if (error) setError(null);
           }}
           returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => descriptionRef.current?.focus()}
         />
       </View>
       <TextInput
+        ref={descriptionRef}
         style={styles.descriptionInput}
         placeholder="What was it for? (optional)"
         placeholderTextColor={colors.muted}
@@ -112,7 +119,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     paddingTop: 12,
   },
-  error: { color: colors.danger, fontSize: 14, fontFamily: font.regular },
+  error: { color: colors.danger, fontSize: 15, fontFamily: font.regular },
   button: {
     backgroundColor: colors.accent,
     borderRadius: 12,

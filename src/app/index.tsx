@@ -101,7 +101,8 @@ export default function ExpenseScreen() {
       <ExpenseHeader
         totalPaise={total}
         count={expenses.length}
-        backupPaused={syncFailing || userId === null}
+        backupFailing={syncFailing}
+        signingIn={userId === null}
       />
       <ExpenseForm onAdd={handleAdd} />
       <ExpenseList expenses={expenses} onDelete={handleDelete} />
@@ -117,5 +118,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   statsLink: { alignSelf: 'flex-end', marginBottom: 8 },
-  statsLinkText: { color: colors.accent, fontSize: 15, fontFamily: 'Inter_600SemiBold' },
+  statsLinkText: { color: colors.accent, fontSize: 16, fontFamily: 'Inter_600SemiBold' },
 });

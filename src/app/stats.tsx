@@ -12,6 +12,8 @@ import { colors, font } from '../theme';
 import { formatPaise } from '../utils/money';
 import { bucketTotals, comparisons, periodRange, spanLabel, type Period } from '../utils/stats';
 
+const UNIT: Record<Period, string> = { day: 'day', week: 'week', year: 'year' };
+
 const PERIODS: { key: Period; label: string; title: string }[] = [
   { key: 'day', label: 'Day', title: 'Last 30 days' },
   { key: 'week', label: 'Week', title: 'Last 12 weeks' },
@@ -82,6 +84,8 @@ export default function StatsScreen() {
   const total = values.reduce((sum, v) => sum + v, 0);
   const peakIndex = values.reduce((best, v, i) => (v > values[best] ? i : best), 0);
   const hasData = total > 0;
+  // Average per bucket, counting empty days or months, so it's a true per-period figure.
+  const average = range.buckets.length > 0 ? Math.round(total / range.buckets.length) : 0;
   // The comparison dates shown on the cards; recomputed on each render, which is cheap.
   const cmp = comparisons(new Date());
 
@@ -120,7 +124,8 @@ export default function StatsScreen() {
         <Text style={styles.summaryTotal}>{formatPaise(total)}</Text>
         {hasData ? (
           <Text style={styles.summaryMeta}>
-            Highest {range.buckets[peakIndex].title}: {formatPaise(values[peakIndex])}
+            Average {formatPaise(average)} per {UNIT[period]} · Highest {range.buckets[peakIndex].title}:{' '}
+            {formatPaise(values[peakIndex])}
           </Text>
         ) : null}
       </View>
@@ -128,6 +133,8 @@ export default function StatsScreen() {
       <View style={styles.card}>
         {hasData ? (
           <LineChart
+            key={period}
+            average={average}
             values={values}
             labels={labels}
             titles={titles}
@@ -138,6 +145,14 @@ export default function StatsScreen() {
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>No spending in this view</Text>
             <Text style={styles.emptyBody}>Expenses you add will appear here.</Text>
+            <Pressable
+              onPress={() => router.back()}
+              style={styles.emptyButton}
+              accessibilityRole="button"
+              accessibilityLabel="Go back and add an expense"
+            >
+              <Text style={styles.emptyButtonText}>Add an expense</Text>
+            </Pressable>
           </View>
         )}
       </View>
@@ -159,19 +174,6 @@ export default function StatsScreen() {
         />
       </View>
 
-      {hasData ? (
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Breakdown</Text>
-          {range.buckets.map((b, i) =>
-            values[i] > 0 ? (
-              <View key={`${b.label}-${i}`} style={styles.row}>
-                <Text style={styles.rowLabel}>{b.title}</Text>
-                <Text style={styles.rowAmount}>{formatPaise(values[i])}</Text>
-              </View>
-            ) : null,
-          )}
-        </View>
-      ) : null}
     </ScrollView>
   );
 }
@@ -193,12 +195,12 @@ const styles = StyleSheet.create({
   },
   segment: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 10 },
   segmentActive: { backgroundColor: colors.accentSoft },
-  segmentText: { fontSize: 14, fontFamily: font.regular, color: colors.muted },
+  segmentText: { fontSize: 15, fontFamily: font.regular, color: colors.muted },
   segmentTextActive: { color: colors.accent, fontFamily: font.semibold },
   compareRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
   summary: { marginBottom: 16 },
   summaryLabel: {
-    fontSize: 13,
+    fontSize: 14,
     fontFamily: font.regular,
     color: colors.muted,
     textTransform: 'uppercase',
@@ -211,7 +213,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontVariant: ['tabular-nums'],
   },
-  summaryMeta: { fontSize: 14, fontFamily: font.regular, color: colors.muted, marginTop: 4 },
+  summaryMeta: { fontSize: 15, fontFamily: font.regular, color: colors.muted, marginTop: 4 },
   card: {
     backgroundColor: colors.card,
     borderRadius: 20,
@@ -222,20 +224,13 @@ const styles = StyleSheet.create({
   },
   empty: { alignItems: 'center', paddingVertical: 36 },
   emptyTitle: { fontSize: 16, fontFamily: font.semibold, color: colors.text },
-  emptyBody: { fontSize: 14, fontFamily: font.regular, color: colors.muted, marginTop: 4 },
-  sectionTitle: { fontSize: 15, fontFamily: font.semibold, color: colors.text, marginBottom: 4 },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  emptyButton: {
+    marginTop: 16,
+    backgroundColor: colors.accent,
+    borderRadius: 12,
     paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    paddingHorizontal: 18,
   },
-  rowLabel: { fontSize: 15, fontFamily: font.regular, color: colors.text },
-  rowAmount: {
-    fontSize: 15,
-    fontFamily: font.semibold,
-    color: colors.text,
-    fontVariant: ['tabular-nums'],
-  },
+  emptyButtonText: { color: colors.onAccent, fontSize: 15, fontFamily: font.semibold },
+  emptyBody: { fontSize: 15, fontFamily: font.regular, color: colors.muted, marginTop: 4 },
 });
