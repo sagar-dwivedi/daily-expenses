@@ -83,14 +83,11 @@ export function ExpenseForm({ onAdd }: Props) {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
-    borderRadius: 16,
-    padding: 16,
-    gap: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: 20,
+    gap: 14,
   },
   amountRow: { flexDirection: 'row', alignItems: 'center' },
   currency: {
@@ -124,5 +121,5 @@ const styles = StyleSheet.create({
   },
   buttonPressed: { backgroundColor: colors.accentPressed },
   buttonDisabled: { backgroundColor: colors.disabled },
-  buttonText: { color: colors.white, fontSize: 16, fontFamily: font.semibold },
+  buttonText: { color: colors.onAccent, fontSize: 16, fontFamily: font.semibold },
 });

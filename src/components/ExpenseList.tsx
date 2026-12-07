@@ -1,4 +1,6 @@
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
+import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
 import { colors, font } from '../theme';
 import type { Expense } from '../types/expense';
@@ -6,7 +8,7 @@ import { formatPaise } from '../utils/money';
 
 type Props = {
   expenses: Expense[];
-  onDelete: (id: string) => Promise<void>;
+  onDelete: (expense: Expense) => Promise<void>;
 };
 
 function formatTime(iso: string) {
@@ -16,11 +18,28 @@ function formatTime(iso: string) {
   });
 }
 
-function confirmDelete(expense: Expense, onDelete: Props['onDelete']) {
-  Alert.alert('Delete expense?', `${formatPaise(expense.amountPaise)} will be removed.`, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Delete', style: 'destructive', onPress: () => onDelete(expense.id) },
-  ]);
+// Revealed by swiping left. Fades and scales in with the swipe, so the action
+// feels tied to the gesture rather than appearing all at once.
+function DeleteAction({ progress, onPress }: { progress: SharedValue<number>; onPress: () => void }) {
+  const animated = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ scale: 0.85 + 0.15 * progress.value }],
+  }));
+
+  return (
+    <View style={styles.deleteSlot}>
+      <Animated.View style={[styles.deletePill, animated]}>
+        <Pressable
+          onPress={onPress}
+          style={styles.deletePressable}
+          accessibilityRole="button"
+          accessibilityLabel="Delete expense"
+        >
+          <Text style={styles.deleteText}>Delete</Text>
+        </Pressable>
+      </Animated.View>
+    </View>
+  );
 }
 
 export function ExpenseList({ expenses, onDelete }: Props) {
@@ -28,9 +47,7 @@ export function ExpenseList({ expenses, onDelete }: Props) {
     <View style={styles.wrapper}>
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Recent today</Text>
-        {expenses.length > 0 ? (
-          <Text style={styles.hint}>Long-press to delete</Text>
-        ) : null}
+        {expenses.length > 0 ? <Text style={styles.hint}>Swipe left to delete</Text> : null}
       </View>
 
       <View style={styles.card}>
@@ -49,27 +66,35 @@ export function ExpenseList({ expenses, onDelete }: Props) {
             </View>
           }
           renderItem={({ item }) => (
-            <Pressable
-              onLongPress={() => confirmDelete(item, onDelete)}
-              delayLongPress={400}
-              style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-              accessibilityRole="button"
-              accessibilityLabel={`${item.description || 'Expense'}, ${formatPaise(item.amountPaise)}`}
-              accessibilityHint="Long press to delete"
+            <ReanimatedSwipeable
+              containerStyle={styles.swipeContainer}
+              friction={2}
+              rightThreshold={40}
+              renderRightActions={(progress, _translation, methods) => (
+                <DeleteAction
+                  progress={progress}
+                  onPress={() => {
+                    methods.close();
+                    void onDelete(item);
+                  }}
+                />
+              )}
             >
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>
-                  {(item.description.trim()[0] ?? '₹').toUpperCase()}
-                </Text>
+              <View style={styles.row}>
+                <View style={styles.avatar}>
+                  <Text style={styles.avatarText}>
+                    {(item.description.trim()[0] ?? '₹').toUpperCase()}
+                  </Text>
+                </View>
+                <View style={styles.rowMain}>
+                  <Text style={styles.rowDescription} numberOfLines={1}>
+                    {item.description || 'No description'}
+                  </Text>
+                  <Text style={styles.rowTime}>{formatTime(item.createdAt)}</Text>
+                </View>
+                <Text style={styles.rowAmount}>{formatPaise(item.amountPaise)}</Text>
               </View>
-              <View style={styles.rowMain}>
-                <Text style={styles.rowDescription} numberOfLines={1}>
-                  {item.description || 'No description'}
-                </Text>
-                <Text style={styles.rowTime}>{formatTime(item.createdAt)}</Text>
-              </View>
-              <Text style={styles.rowAmount}>{formatPaise(item.amountPaise)}</Text>
-            </Pressable>
+            </ReanimatedSwipeable>
           )}
         />
       </View>
@@ -94,9 +119,27 @@ const styles = StyleSheet.create({
   card: {
     flex: 1,
     backgroundColor: colors.card,
-    borderRadius: 16,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
     overflow: 'hidden',
   },
+  swipeContainer: { backgroundColor: colors.card },
+  deleteSlot: {
+    width: 104,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.card,
+  },
+  deletePill: {
+    height: 44,
+    width: 88,
+    borderRadius: 14,
+    backgroundColor: colors.danger,
+    overflow: 'hidden',
+  },
+  deletePressable: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  deleteText: { color: colors.onAccent, fontSize: 15, fontFamily: font.semibold },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -104,7 +147,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     backgroundColor: colors.card,
   },
-  rowPressed: { backgroundColor: colors.accentSoft },
   separator: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.border,

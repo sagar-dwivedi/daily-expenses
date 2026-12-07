@@ -85,3 +85,16 @@ export async function deleteExpense(db: SQLiteDatabase, id: string): Promise<boo
   )
   return result.changes > 0
 }
+
+// Undoes a soft delete. Clearing deleted_at and marking the row pending lets the
+// next sync push the restored row, the same way the delete was pushed.
+export async function restoreExpense(db: SQLiteDatabase, id: string): Promise<boolean> {
+  const result = await db.runAsync(
+    `UPDATE expenses
+     SET deleted_at = NULL, updated_at = ?, sync_status = 'pending'
+     WHERE id = ? AND deleted_at IS NOT NULL`,
+    new Date().toISOString(),
+    id,
+  )
+  return result.changes > 0
+}

@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite'
 
-import { addExpense, deleteExpense, listExpensesBetween } from './expenses'
+import { addExpense, deleteExpense, listExpensesBetween, restoreExpense } from './expenses'
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'test-uuid' }))
 
@@ -75,5 +75,22 @@ describe('deleteExpense', () => {
     const db = fakeDb()
 
     expect(await deleteExpense(db, 'a')).toBe(true)
+  })
+})
+
+describe('restoreExpense', () => {
+  it('returns true when a soft-deleted row was restored', async () => {
+    const db = fakeDb()
+
+    expect(await restoreExpense(db, 'a')).toBe(true)
+    expect(db.runAsync.mock.calls[0][0]).toContain('deleted_at = NULL')
+  })
+
+  it('returns false when the row is not deleted', async () => {
+    const db = fakeDb({
+      runAsync: jest.fn().mockResolvedValue({ changes: 0, lastInsertRowId: 0 }),
+    })
+
+    expect(await restoreExpense(db, 'a')).toBe(false)
   })
 })

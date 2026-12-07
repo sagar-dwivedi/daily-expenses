@@ -1,15 +1,17 @@
+// Dark, low-glare palette: near-black surfaces, one restrained accent.
 export const colors = {
-  background: '#F6F7FB',
-  card: '#FFFFFF',
-  text: '#111827',
-  muted: '#6B7280',
-  border: '#E5E7EB',
-  accent: '#4F46E5',
-  accentPressed: '#4338CA',
-  accentSoft: '#EEF2FF',
-  disabled: '#C7CAE0',
-  danger: '#DC2626',
-  white: '#FFFFFF',
+  background: '#09090B',
+  card: '#111114',
+  elevated: '#1C1D24',
+  text: '#F4F4F5',
+  muted: '#8B8B96',
+  border: '#24242B',
+  accent: '#5EEAD4',
+  accentPressed: '#2DD4BF',
+  accentSoft: '#13282A',
+  disabled: '#26262D',
+  danger: '#FB7185',
+  onAccent: '#04201D',
 };
 
 export const font = {

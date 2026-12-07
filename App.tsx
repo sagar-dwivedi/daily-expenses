@@ -1,5 +1,6 @@
 import { Inter_400Regular, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
 import { StatusBar } from 'expo-status-bar';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { AppState, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
@@ -10,7 +11,8 @@ import { ExpenseList } from './src/components/ExpenseList';
 import { useAnonymousUserId } from './src/hooks/useAnonymousUserId';
 import { useSyncFailing } from './src/hooks/useSyncFailing';
 import { migrateDbIfNeeded } from './src/db/database';
-import { addExpense, deleteExpense, listExpensesBetween } from './src/db/expenses';
+import { addExpense, deleteExpense, listExpensesBetween, restoreExpense } from './src/db/expenses';
+import { UndoBar } from './src/components/UndoBar';
 import { syncPendingExpenses } from './src/db/sync';
 import type { Expense } from './src/types/expense';
 import { colors } from './src/theme';
@@ -28,6 +30,8 @@ function ExpenseScreen() {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  // The most recent delete, offered for undo for a few seconds.
+  const [lastDeleted, setLastDeleted] = useState<Expense | null>(null);
   // Null until the background anonymous sign-in succeeds; the local app never waits on it.
   const userId = useAnonymousUserId();
   // Backup is paused if we aren't signed in yet or the last attempt failed.
@@ -62,11 +66,23 @@ function ExpenseScreen() {
     pushChanges();
   }
 
-  async function handleDelete(id: string) {
-    await deleteExpense(db, id);
+  async function handleDelete(expense: Expense) {
+    await deleteExpense(db, expense.id);
+    setLastDeleted(expense);
     await reload();
     pushChanges();
   }
+
+  async function handleUndo() {
+    if (!lastDeleted) return;
+    const { id } = lastDeleted;
+    setLastDeleted(null);
+    await restoreExpense(db, id);
+    await reload();
+    pushChanges();
+  }
+
+  const handleUndoExpire = useCallback(() => setLastDeleted(null), []);
 
   const total = expenses.reduce((sum, e) => sum + e.amountPaise, 0);
 
@@ -82,7 +98,8 @@ function ExpenseScreen() {
       />
       <ExpenseForm onAdd={handleAdd} />
       <ExpenseList expenses={expenses} onDelete={handleDelete} />
-      <StatusBar style="dark" />
+      <UndoBar expense={lastDeleted} onUndo={handleUndo} onExpire={handleUndoExpire} />
+      <StatusBar style="light" />
     </KeyboardAvoidingView>
   );
 }
@@ -92,19 +109,21 @@ export default function App() {
   if (!fontsLoaded) return null;
 
   return (
-    <SafeAreaProvider>
-      <Suspense
-        fallback={
-          <View style={styles.centered}>
-            <Text style={styles.loading}>Loading…</Text>
-          </View>
-        }
-      >
-        <SQLiteProvider databaseName="expenses.db" onInit={migrateDbIfNeeded} useSuspense>
-          <ExpenseScreen />
-        </SQLiteProvider>
-      </Suspense>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <Suspense
+          fallback={
+            <View style={styles.centered}>
+              <Text style={styles.loading}>Loading…</Text>
+            </View>
+          }
+        >
+          <SQLiteProvider databaseName="expenses.db" onInit={migrateDbIfNeeded} useSuspense>
+            <ExpenseScreen />
+          </SQLiteProvider>
+        </Suspense>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
