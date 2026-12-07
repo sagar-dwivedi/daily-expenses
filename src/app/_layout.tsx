@@ -36,7 +36,9 @@ export default function RootLayout() {
           <SQLiteProvider databaseName="expenses.db" onInit={migrateDbIfNeeded} useSuspense>
             <SplashGate />
             <StatusBar style="light" />
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
+            <Stack
+              screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
+            />
           </SQLiteProvider>
         </Suspense>
       </SafeAreaProvider>

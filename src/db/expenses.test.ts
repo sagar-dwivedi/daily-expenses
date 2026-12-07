@@ -1,8 +1,8 @@
-import type { SQLiteDatabase } from 'expo-sqlite'
+import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { addExpense, deleteExpense, listExpensesBetween, restoreExpense } from './expenses'
+import { addExpense, deleteExpense, listExpensesBetween, restoreExpense } from './expenses';
 
-jest.mock('expo-crypto', () => ({ randomUUID: () => 'test-uuid' }))
+jest.mock('expo-crypto', () => ({ randomUUID: () => 'test-uuid' }));
 
 function fakeDb(overrides: Partial<Record<'runAsync' | 'getAllAsync', jest.Mock>> = {}) {
   return {
@@ -10,28 +10,24 @@ function fakeDb(overrides: Partial<Record<'runAsync' | 'getAllAsync', jest.Mock>
     getAllAsync: jest.fn().mockResolvedValue([]),
     ...overrides,
   } as unknown as SQLiteDatabase & {
-    runAsync: jest.Mock
-    getAllAsync: jest.Mock
-  }
+    runAsync: jest.Mock;
+    getAllAsync: jest.Mock;
+  };
 }
 
 describe('addExpense', () => {
   it('rejects non-integer or non-positive amounts without writing', async () => {
-    const db = fakeDb()
+    const db = fakeDb();
 
-    await expect(addExpense(db, { amountPaise: 12.5 })).rejects.toThrow(
-      'positive whole number of paise',
-    )
-    await expect(addExpense(db, { amountPaise: 0 })).rejects.toThrow(
-      'positive whole number of paise',
-    )
-    expect(db.runAsync).not.toHaveBeenCalled()
-  })
+    await expect(addExpense(db, { amountPaise: 12.5 })).rejects.toThrow('positive whole number of paise');
+    await expect(addExpense(db, { amountPaise: 0 })).rejects.toThrow('positive whole number of paise');
+    expect(db.runAsync).not.toHaveBeenCalled();
+  });
 
   it('inserts a pending row and returns the Expense shape', async () => {
-    const db = fakeDb()
+    const db = fakeDb();
 
-    const expense = await addExpense(db, { amountPaise: 1250, description: 'Lunch' })
+    const expense = await addExpense(db, { amountPaise: 1250, description: 'Lunch' });
 
     expect(expense).toEqual({
       id: 'test-uuid',
@@ -39,10 +35,10 @@ describe('addExpense', () => {
       description: 'Lunch',
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
-    })
-    expect(db.runAsync.mock.calls[0][0]).toContain("'pending'")
-  })
-})
+    });
+    expect(db.runAsync.mock.calls[0][0]).toContain("'pending'");
+  });
+});
 
 describe('listExpensesBetween', () => {
   it('maps snake_case rows to camelCase Expense objects', async () => {
@@ -56,7 +52,7 @@ describe('listExpensesBetween', () => {
           updated_at: '2026-01-02T00:00:00.000Z',
         },
       ]),
-    })
+    });
 
     expect(await listExpensesBetween(db, '2026-01-01T00:00:00.000Z', '2026-01-02T00:00:00.000Z')).toEqual([
       {
@@ -66,31 +62,31 @@ describe('listExpensesBetween', () => {
         createdAt: '2026-01-01T00:00:00.000Z',
         updatedAt: '2026-01-02T00:00:00.000Z',
       },
-    ])
-  })
-})
+    ]);
+  });
+});
 
 describe('deleteExpense', () => {
   it('returns true when a row was soft-deleted', async () => {
-    const db = fakeDb()
+    const db = fakeDb();
 
-    expect(await deleteExpense(db, 'a')).toBe(true)
-  })
-})
+    expect(await deleteExpense(db, 'a')).toBe(true);
+  });
+});
 
 describe('restoreExpense', () => {
   it('returns true when a soft-deleted row was restored', async () => {
-    const db = fakeDb()
+    const db = fakeDb();
 
-    expect(await restoreExpense(db, 'a')).toBe(true)
-    expect(db.runAsync.mock.calls[0][0]).toContain('deleted_at = NULL')
-  })
+    expect(await restoreExpense(db, 'a')).toBe(true);
+    expect(db.runAsync.mock.calls[0][0]).toContain('deleted_at = NULL');
+  });
 
   it('returns false when the row is not deleted', async () => {
     const db = fakeDb({
       runAsync: jest.fn().mockResolvedValue({ changes: 0, lastInsertRowId: 0 }),
-    })
+    });
 
-    expect(await restoreExpense(db, 'a')).toBe(false)
-  })
-})
+    expect(await restoreExpense(db, 'a')).toBe(false);
+  });
+});

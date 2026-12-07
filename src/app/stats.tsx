@@ -149,8 +149,15 @@ export default function StatsScreen() {
         {hasData ? (
           <View style={styles.tiles}>
             <Stat label={`Avg per ${UNIT[period]}`} value={formatPaise(average)} />
-            <Stat label="Highest" value={formatPaise(values[peakIndex])} note={range.buckets[peakIndex].title} />
-            <Stat label={`${UNIT_PLURAL[period]} with spending`} value={`${activeCount} of ${values.length}`} />
+            <Stat
+              label="Highest"
+              value={formatPaise(values[peakIndex])}
+              note={range.buckets[peakIndex].title}
+            />
+            <Stat
+              label={`${UNIT_PLURAL[period]} with spending`}
+              value={`${activeCount} of ${values.length}`}
+            />
           </View>
         ) : null}
       </View>
@@ -200,7 +207,6 @@ export default function StatsScreen() {
           previousLabel={`4 weeks ago, ${spanLabel(cmp.week.previous.start, cmp.week.previous.end)}`}
         />
       </View>
-
     </ScrollView>
   );
 }

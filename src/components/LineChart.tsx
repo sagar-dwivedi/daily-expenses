@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent, type GestureResponderEvent } from 'react-native';
+import {
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+  type GestureResponderEvent,
+} from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { colors, font } from '../theme';
@@ -201,7 +208,6 @@ export function LineChart({ values, labels, titles, formatValue, accessibilityLa
           })}
         </View>
       ) : null}
-
     </View>
   );
 }

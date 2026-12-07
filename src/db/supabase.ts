@@ -1,16 +1,13 @@
+import 'react-native-url-polyfill/auto';
+import 'expo-sqlite/localStorage/install';
 
-import 'react-native-url-polyfill/auto'
-import 'expo-sqlite/localStorage/install'
+import { createClient } from '@supabase/supabase-js';
 
-import { createClient } from '@supabase/supabase-js'
-
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL
-const supabasePublishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const supabasePublishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 if (!supabaseUrl || !supabasePublishableKey) {
-  throw new Error(
-    'Missing EXPO_PUBLIC_SUPABASE_URL or EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local',
-  )
+  throw new Error('Missing EXPO_PUBLIC_SUPABASE_URL or EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local');
 }
 
 export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
@@ -20,16 +17,16 @@ export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
     persistSession: true,
     detectSessionInUrl: false,
   },
-})
+});
 
 export async function ensureAnonymousSession() {
-  const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
 
-  if (sessionError) throw sessionError
-  if (sessionData.session) return sessionData.session
+  if (sessionError) throw sessionError;
+  if (sessionData.session) return sessionData.session;
 
-  const { data, error } = await supabase.auth.signInAnonymously()
+  const { data, error } = await supabase.auth.signInAnonymously();
 
-  if (error) throw error
-  return data.session
+  if (error) throw error;
+  return data.session;
 }

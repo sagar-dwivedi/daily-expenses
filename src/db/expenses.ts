@@ -1,16 +1,16 @@
-import * as Crypto from 'expo-crypto'
-import type { SQLiteDatabase } from 'expo-sqlite'
+import * as Crypto from 'expo-crypto';
+import type { SQLiteDatabase } from 'expo-sqlite';
 
-import type { Expense } from '../types/expense'
+import type { Expense } from '../types/expense';
 
 // Raw SQLite row shape; mapped to the app's Expense type below.
 type ExpenseRow = {
-  id: string
-  amount_paise: number
-  description: string
-  created_at: string
-  updated_at: string
-}
+  id: string;
+  amount_paise: number;
+  description: string;
+  created_at: string;
+  updated_at: string;
+};
 
 function toExpense(row: ExpenseRow): Expense {
   return {
@@ -19,12 +19,12 @@ function toExpense(row: ExpenseRow): Expense {
     description: row.description,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-  }
+  };
 }
 
 function assertValidAmount(amountPaise: number) {
   if (!Number.isInteger(amountPaise) || amountPaise <= 0) {
-    throw new Error(`Amount must be a positive whole number of paise, got ${amountPaise}`)
+    throw new Error(`Amount must be a positive whole number of paise, got ${amountPaise}`);
   }
 }
 
@@ -32,15 +32,15 @@ export async function addExpense(
   db: SQLiteDatabase,
   input: { amountPaise: number; description?: string },
 ): Promise<Expense> {
-  assertValidAmount(input.amountPaise)
-  const now = new Date().toISOString()
+  assertValidAmount(input.amountPaise);
+  const now = new Date().toISOString();
   const expense: Expense = {
     id: Crypto.randomUUID(),
     amountPaise: input.amountPaise,
     description: input.description ?? '',
     createdAt: now,
     updatedAt: now,
-  }
+  };
 
   await db.runAsync(
     `INSERT INTO expenses (id, amount_paise, description, created_at, updated_at, sync_status)
@@ -50,17 +50,17 @@ export async function addExpense(
     expense.description,
     expense.createdAt,
     expense.updatedAt,
-  )
+  );
 
-  return expense
+  return expense;
 }
 
 // Earliest live expense, used to decide how many years the yearly view covers.
 export async function firstExpenseDate(db: SQLiteDatabase): Promise<Date | null> {
   const row = await db.getFirstAsync<{ first: string | null }>(
     `SELECT MIN(created_at) AS first FROM expenses WHERE deleted_at IS NULL`,
-  )
-  return row?.first ? new Date(row.first) : null
+  );
+  return row?.first ? new Date(row.first) : null;
 }
 
 // Half-open range on UTC ISO timestamps: fromIso <= created_at < toIso.
@@ -76,13 +76,13 @@ export async function listExpensesBetween(
      ORDER BY created_at DESC, id DESC`,
     fromIso,
     toIso,
-  )
-  return rows.map(toExpense)
+  );
+  return rows.map(toExpense);
 }
 
 // Soft delete so the deletion can be synced to Supabase later.
 export async function deleteExpense(db: SQLiteDatabase, id: string): Promise<boolean> {
-  const now = new Date().toISOString()
+  const now = new Date().toISOString();
   const result = await db.runAsync(
     `UPDATE expenses
      SET deleted_at = ?, updated_at = ?, sync_status = 'pending'
@@ -90,8 +90,8 @@ export async function deleteExpense(db: SQLiteDatabase, id: string): Promise<boo
     now,
     now,
     id,
-  )
-  return result.changes > 0
+  );
+  return result.changes > 0;
 }
 
 // Undoes a soft delete. Clearing deleted_at and marking the row pending lets the
@@ -103,6 +103,6 @@ export async function restoreExpense(db: SQLiteDatabase, id: string): Promise<bo
      WHERE id = ? AND deleted_at IS NOT NULL`,
     new Date().toISOString(),
     id,
-  )
-  return result.changes > 0
+  );
+  return result.changes > 0;
 }

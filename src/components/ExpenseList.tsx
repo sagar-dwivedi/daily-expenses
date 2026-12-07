@@ -84,9 +84,7 @@ export function ExpenseList({ expenses, onDelete }: Props) {
             >
               <View style={styles.row}>
                 <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>
-                    {(item.description.trim()[0] ?? '₹').toUpperCase()}
-                  </Text>
+                  <Text style={styles.avatarText}>{(item.description.trim()[0] ?? '₹').toUpperCase()}</Text>
                 </View>
                 <View style={styles.rowMain}>
                   <Text style={styles.rowDescription} numberOfLines={1}>

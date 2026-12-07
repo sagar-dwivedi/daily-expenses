@@ -1,13 +1,13 @@
-import { useEffect } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useEffect } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, font } from '../theme'
-import type { Expense } from '../types/expense'
-import { formatPaise } from '../utils/money'
+import { colors, font } from '../theme';
+import type { Expense } from '../types/expense';
+import { formatPaise } from '../utils/money';
 
 // Long enough to notice and reach Undo, short enough not to linger.
-const UNDO_WINDOW_MS = 5000
+const UNDO_WINDOW_MS = 5000;
 
 type Props = {
   expense: Expense | null;
@@ -17,15 +17,15 @@ type Props = {
 };
 
 export function UndoBar({ expense, onUndo, onExpire }: Props) {
-  const insets = useSafeAreaInsets()
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
-    if (!expense) return
-    const timer = setTimeout(onExpire, UNDO_WINDOW_MS)
-    return () => clearTimeout(timer)
-  }, [expense, onExpire])
+    if (!expense) return;
+    const timer = setTimeout(onExpire, UNDO_WINDOW_MS);
+    return () => clearTimeout(timer);
+  }, [expense, onExpire]);
 
-  if (!expense) return null
+  if (!expense) return null;
 
   return (
     <View style={[styles.bar, { bottom: insets.bottom + 16 }]} accessibilityLiveRegion="polite">
@@ -37,7 +37,7 @@ export function UndoBar({ expense, onUndo, onExpire }: Props) {
         <Text style={styles.undo}>Undo</Text>
       </Pressable>
     </View>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -63,4 +63,4 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   undo: { fontSize: 16, fontFamily: font.semibold, color: colors.accent },
-})
+});

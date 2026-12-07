@@ -36,7 +36,11 @@ export function CompareCard({ title, subtitle, current, previous, previousLabel 
 
 type Tone = 'up' | 'down' | 'neutral';
 
-function describeChange(current: number, previous: number, previousLabel: string): { text: string; tone: Tone } {
+function describeChange(
+  current: number,
+  previous: number,
+  previousLabel: string,
+): { text: string; tone: Tone } {
   if (current === 0 && previous === 0) return { text: 'No spending in either period', tone: 'neutral' };
 
   const diff = current - previous;

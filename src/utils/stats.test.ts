@@ -100,10 +100,7 @@ describe('bucketTotals', () => {
 
   it('sums by year', () => {
     const { buckets } = periodRange('year', now, new Date(2025, 0, 1));
-    const expenses = [
-      expense('a', 1000, new Date(2025, 6, 1)),
-      expense('b', 400, new Date(2026, 1, 1)),
-    ];
+    const expenses = [expense('a', 1000, new Date(2025, 6, 1)), expense('b', 400, new Date(2026, 1, 1))];
 
     expect(bucketTotals(expenses, buckets)).toEqual([1000, 400]);
   });
@@ -111,8 +108,6 @@ describe('bucketTotals', () => {
   it('ignores expenses outside the range', () => {
     const { buckets } = periodRange('day', now, null);
 
-    expect(bucketTotals([expense('x', 999, new Date(2025, 0, 1))], buckets).every((v) => v === 0)).toBe(
-      true,
-    );
+    expect(bucketTotals([expense('x', 999, new Date(2025, 0, 1))], buckets).every((v) => v === 0)).toBe(true);
   });
 });
