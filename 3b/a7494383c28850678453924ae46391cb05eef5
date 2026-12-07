@@ -1,0 +1,89 @@
+src/game/engine.ts
+  s_7460b109f4d32e::t_cb769e139e25c0 15,73-79,106-112
+  s_7460b109f4d32e::t_ef3ecd7824adf3 3
+  s_7460b109f4d32e::t_87e907841e8c14 159-160
+  s_7460b109f4d32e::t_2a05cfa8940a5b 13-14,16-17,57,157,163
+  s_7460b109f4d32e::t_9ad272e71c5495 5-6,8,10-11,56,58-72,80-105,113-114,119-120,122,124-126,129,131,134,138-141,145,147,151-156,161
+  s_7460b109f4d32e::t_c3e8fc0bd59ba8 116
+  s_7460b109f4d32e::t_97a3ceb95c8537 1-2,4,7,9,12,18-55,115,121,127-128,130,132-133,135-137,142-144,146,148-150,162,164
+  s_7460b109f4d32e::t_10b0e423baab43 158
+  s_7460b109f4d32e::t_62d1343ac03691 117-118,123
+src/components/GameBar.tsx
+  s_7460b109f4d32e::t_f7bd2e37309a6d 5,42
+  s_7460b109f4d32e::t_ac1b8dc8bd416c 1-4,7,11,16,20-31,35-38,40,43-56,58-60,62-63,67-73,75-83,85-86,89-90
+  s_7460b109f4d32e::t_6cdd10292cbf62 12-15,17-19,32-34,41,74,87-88
+  s_7460b109f4d32e::t_9ffd1086ee8a74 6,8-10,39,57,61,64-66,84
+src/db/expenses.ts
+  s_7460b109f4d32e::t_ef3ecd7824adf3 110-113,115
+  s_7460b109f4d32e::t_ac1b8dc8bd416c 109,114,116
+src/app/index.tsx
+  s_7460b109f4d32e::t_9c0f225a5be465 2,79,82
+  s_7460b109f4d32e::t_9ffd1086ee8a74 13
+  s_7460b109f4d32e::t_31e6c8927735d2 37
+  s_7460b109f4d32e::t_a1b2aea7e0608b 38,73,127
+  s_7460b109f4d32e::t_3066d7555e1ffe 43-50,140
+  s_7460b109f4d32e::t_2c504705095bf1 9,15
+  s_7460b109f4d32e::t_6cdd10292cbf62 141,143
+  s_7460b109f4d32e::t_082bee55bf4549 4,20,39,69-71,76-78,80-81,83
+src/components/Icon.tsx
+  s_7460b109f4d32e::t_f7bd2e37309a6d 1-12
+src/components/ScreenHeader.tsx
+  s_7460b109f4d32e::t_ef3ecd7824adf3 1-31
+src/hooks/useGame.ts
+  s_7460b109f4d32e::t_ac1b8dc8bd416c 1-6,11-13,15,19-21,23-24
+  s_7460b109f4d32e::t_7fb7b7a4f22fec 7
+  s_7460b109f4d32e::t_a1b2aea7e0608b 8-10,14,22
+  s_7460b109f4d32e::t_6cdd10292cbf62 16-18
+src/hooks/useAnonymousUserId.ts
+  s_7460b109f4d32e::t_3066d7555e1ffe 9-11,15,36
+src/components/BadgeMedal.tsx
+  s_7460b109f4d32e::t_cb769e139e25c0 1-4,7,10,13-19,21-23,25-29,38
+  s_7460b109f4d32e::t_c29102ccdaeb07 24
+  s_7460b109f4d32e::t_f7bd2e37309a6d 6
+  s_7460b109f4d32e::t_ef3ecd7824adf3 5,8-9,11-12,20,30-37
+src/components/badgeStyle.ts
+  s_7460b109f4d32e::t_ef3ecd7824adf3 1,3-15
+  s_7460b109f4d32e::t_f7bd2e37309a6d 2
+src/theme.ts
+  s_7460b109f4d32e::t_2a05cfa8940a5b 15,27-28
+  s_7460b109f4d32e::t_2c504705095bf1 26
+src/app/stats.tsx
+  s_7460b109f4d32e::t_ef3ecd7824adf3 9,132
+src/app/badges.tsx
+  s_7460b109f4d32e::t_87e907841e8c14 1
+  s_7460b109f4d32e::t_9caf1300699923 51,56-59
+  s_7460b109f4d32e::t_cb769e139e25c0 4,53
+  s_7460b109f4d32e::t_9ffd1086ee8a74 5-13,19,34,68,80,93
+  s_7460b109f4d32e::t_6cdd10292cbf62 96-97
+  s_7460b109f4d32e::t_2c504705095bf1 2-3,14-18,20-33,35-50,52,54-55,61-65,69-79,81-92,94-95,98-108
+  s_7460b109f4d32e::t_7fb7b7a4f22fec 60,66-67
+src/game/engine.test.ts
+  s_7460b109f4d32e::t_62d1343ac03691 58-59
+  s_7460b109f4d32e::t_97a3ceb95c8537 2-3,5-16,18-22,25-27,29-32,65-66
+  s_7460b109f4d32e::t_9ad272e71c5495 33-39,41,43-53,61,63-64
+  s_7460b109f4d32e::t_7fb7b7a4f22fec 1,4,40,42,54-57,60,62
+  s_7460b109f4d32e::t_c3e8fc0bd59ba8 17,23-24,28
+src/app/_layout.tsx
+  s_7460b109f4d32e::t_9c0f225a5be465 35-38,41-42
+src/components/iconPaths.ts
+  s_7460b109f4d32e::t_c29102ccdaeb07 4-10,12-18
+  s_7460b109f4d32e::t_f7bd2e37309a6d 1-3,11,19-21
+src/components/ProgressBar.tsx
+  s_7460b109f4d32e::t_ef3ecd7824adf3 1-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "3ba7494383c28850678453924ae46391cb05eef5",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
