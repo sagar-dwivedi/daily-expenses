@@ -1,0 +1,26 @@
+src/components/LineChart.tsx
+  s_7460b109f4d32e::t_53f9e09b22a70c 28,32-40,81,83-84
+  s_7460b109f4d32e::t_405130558c6dde 82,89-92
+  s_7460b109f4d32e::t_dd843c6981351a 85-88
+src/utils/stats.ts
+  s_7460b109f4d32e::t_405130558c6dde 75-76,78,80
+src/app/stats.tsx
+  s_7460b109f4d32e::t_53f9e09b22a70c 109-111,174
+  s_7460b109f4d32e::t_405130558c6dde 16-20,164,234
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "2eaec1f423a781e91840b1a38ea3e7b47e1b0f12",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
