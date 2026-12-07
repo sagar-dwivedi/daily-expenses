@@ -1,21 +1,18 @@
-import { Inter_400Regular, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
-import { StatusBar } from 'expo-status-bar';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
-import { Suspense, useCallback, useEffect, useState } from 'react';
-import { AppState, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ExpenseForm } from './src/components/ExpenseForm';
-import { ExpenseHeader } from './src/components/ExpenseHeader';
-import { ExpenseList } from './src/components/ExpenseList';
-import { useAnonymousUserId } from './src/hooks/useAnonymousUserId';
-import { useSyncFailing } from './src/hooks/useSyncFailing';
-import { migrateDbIfNeeded } from './src/db/database';
-import { addExpense, deleteExpense, listExpensesBetween, restoreExpense } from './src/db/expenses';
-import { UndoBar } from './src/components/UndoBar';
-import { syncPendingExpenses } from './src/db/sync';
-import type { Expense } from './src/types/expense';
-import { colors } from './src/theme';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ExpenseForm } from '../components/ExpenseForm';
+import { ExpenseHeader } from '../components/ExpenseHeader';
+import { ExpenseList } from '../components/ExpenseList';
+import { UndoBar } from '../components/UndoBar';
+import { useAnonymousUserId } from '../hooks/useAnonymousUserId';
+import { useSyncFailing } from '../hooks/useSyncFailing';
+import { addExpense, deleteExpense, listExpensesBetween, restoreExpense } from '../db/expenses';
+import { syncPendingExpenses } from '../db/sync';
+import type { Expense } from '../types/expense';
+import { colors } from '../theme';
 
 // Local midnight to next local midnight, as UTC ISO strings for the query.
 function todayRange() {
@@ -26,7 +23,7 @@ function todayRange() {
   return { from: start.toISOString(), to: end.toISOString() };
 }
 
-function ExpenseScreen() {
+export default function ExpenseScreen() {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -99,31 +96,7 @@ function ExpenseScreen() {
       <ExpenseForm onAdd={handleAdd} />
       <ExpenseList expenses={expenses} onDelete={handleDelete} />
       <UndoBar expense={lastDeleted} onUndo={handleUndo} onExpire={handleUndoExpire} />
-      <StatusBar style="light" />
     </KeyboardAvoidingView>
-  );
-}
-
-export default function App() {
-  const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_600SemiBold, Inter_700Bold });
-  if (!fontsLoaded) return null;
-
-  return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <Suspense
-          fallback={
-            <View style={styles.centered}>
-              <Text style={styles.loading}>Loading…</Text>
-            </View>
-          }
-        >
-          <SQLiteProvider databaseName="expenses.db" onInit={migrateDbIfNeeded} useSuspense>
-            <ExpenseScreen />
-          </SQLiteProvider>
-        </Suspense>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
   );
 }
 
@@ -133,11 +106,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     paddingHorizontal: 20,
   },
-  centered: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.background,
-  },
-  loading: { color: colors.muted, fontFamily: 'Inter_400Regular' },
 });
