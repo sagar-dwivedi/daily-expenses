@@ -1,0 +1,54 @@
+src/components/ExpenseList.tsx
+  s_7460b109f4d32e::t_4384426512ebd5 9
+  s_7460b109f4d32e::t_96b5095b79158a 10
+app.json
+  s_7460b109f4d32e::t_d4b21f967dc4d4 44-45
+  s_7460b109f4d32e::t_b8968aaca58fb8 25-32
+  s_7460b109f4d32e::t_210810a0695774 19-20
+eas.json
+  s_7460b109f4d32e::t_2c935cdcf14883 24-25
+src/db/sync.ts
+  s_7460b109f4d32e::t_6001a40d6ac8d9 51-53
+  s_7460b109f4d32e::t_1786cb72e7dfad 3
+src/observe.tsx
+  s_7460b109f4d32e::t_f9e04188e0b5af 1-32
+src/components/ExpenseForm.tsx
+  s_7460b109f4d32e::t_1786cb72e7dfad 4
+  s_7460b109f4d32e::t_6001a40d6ac8d9 37
+src/app/_layout.tsx
+  s_7460b109f4d32e::t_2c935cdcf14883 52-57,63-66
+  s_7460b109f4d32e::t_49a75abd8a9081 58-62
+  s_7460b109f4d32e::t_997eab0b4ab19b 94
+  s_7460b109f4d32e::t_d4b21f967dc4d4 2,15-27
+  s_7460b109f4d32e::t_1786cb72e7dfad 12
+  s_7460b109f4d32e::t_6001a40d6ac8d9 32-34,51,67-78,103-110
+  s_7460b109f4d32e::t_991fe8c48a1089 28
+src/app/index.tsx
+  s_7460b109f4d32e::t_6001a40d6ac8d9 31,56-60
+  s_7460b109f4d32e::t_a1baf9f93d4f93 65
+  s_7460b109f4d32e::t_1786cb72e7dfad 16
+package.json
+  s_7460b109f4d32e::t_542541cd6531cd 13
+  s_7460b109f4d32e::t_d4b21f967dc4d4 18
+src/app/stats.tsx
+  s_7460b109f4d32e::t_1786cb72e7dfad 11
+  s_7460b109f4d32e::t_6001a40d6ac8d9 50,72,78
+bun.lock
+  s_7460b109f4d32e::t_e2c8b07e02bdf9 15,20,960-961,968-969,990-991,1002-1005
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "05b2e13a5c60b9ed0ff6a358c12431125b5c3104",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
