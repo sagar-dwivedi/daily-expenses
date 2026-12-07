@@ -12,6 +12,7 @@ export const colors = {
   disabled: '#26262D',
   danger: '#FB7185',
   onAccent: '#04201D',
+  streak: '#FB923C',
 };
 
 export const font = {
@@ -22,3 +23,6 @@ export const font = {
 
 // 4-pt spacing scale, so gaps between and inside sections stay consistent.
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 };
+
+// Corner radius of cards, matching the stats cards.
+export const radius = { card: 20 };

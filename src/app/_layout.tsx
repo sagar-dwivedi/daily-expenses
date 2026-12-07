@@ -32,11 +32,14 @@ SplashScreen.preventAutoHideAsync();
 // Per-route timings for Expo Router. This must run once, before any screen mounts.
 Observe.configure({ integrations: { 'expo-router': true } });
 
-// Rendered inside the database provider, so it only mounts once the database is
-// ready. Hiding the splash here means the user never sees a blank or partial screen.
+SplashScreen.setOptions({ duration: 250, fade: true });
+
+// The main screen hides the splash once today's expenses are on it. This is only a safety net
+// so a failed first load can never leave the splash up forever.
 function SplashGate() {
   useEffect(() => {
-    void SplashScreen.hideAsync();
+    const timer = setTimeout(() => void SplashScreen.hideAsync(), 3000);
+    return () => clearTimeout(timer);
   }, []);
   return null;
 }

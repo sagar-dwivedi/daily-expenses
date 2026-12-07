@@ -1,19 +1,23 @@
 import { router, useFocusEffect } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, KeyboardAvoidingView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ExpenseForm } from '../components/ExpenseForm';
+import { GameBar } from '../components/GameBar';
 import { ExpenseHeader } from '../components/ExpenseHeader';
 import { ExpenseList } from '../components/ExpenseList';
 import { UndoBar } from '../components/UndoBar';
+import { dayKey } from '../game/engine';
 import { useAnonymousUserId } from '../hooks/useAnonymousUserId';
+import { useGame } from '../hooks/useGame';
 import { useSyncFailing } from '../hooks/useSyncFailing';
 import { addExpense, deleteExpense, listExpensesBetween, restoreExpense } from '../db/expenses';
 import { syncPendingExpenses } from '../db/sync';
 import type { Expense } from '../types/expense';
-import { useObserve } from '../observe';
+import { Observe, useObserve } from '../observe';
 import { colors, space } from '../theme';
 
 // Local midnight to next local midnight, as UTC ISO strings for the query.
@@ -30,10 +34,20 @@ export default function ExpenseScreen() {
   const insets = useSafeAreaInsets();
   const { markInteractive } = useObserve();
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  // True once today's expenses have loaded for the first time.
+  const [loaded, setLoaded] = useState(false);
+  const splashHidden = useRef(false);
   // The most recent delete, offered for undo for a few seconds.
   const [lastDeleted, setLastDeleted] = useState<Expense | null>(null);
   // Null until the background anonymous sign-in succeeds; the local app never waits on it.
-  const userId = useAnonymousUserId();
+  const userId = useAnonymousUserId(loaded);
+  // Sign-in is quick and invisible in the normal case, so only say "Setting up backup…" if it drags.
+  const [signInSlow, setSignInSlow] = useState(false);
+  useEffect(() => {
+    if (!loaded) return;
+    const timer = setTimeout(() => setSignInSlow(true), 2000);
+    return () => clearTimeout(timer);
+  }, [loaded]);
   // Backup is paused if we aren't signed in yet or the last attempt failed.
   const syncFailing = useSyncFailing();
 
@@ -52,13 +66,21 @@ export default function ExpenseScreen() {
     useCallback(() => {
       let active = true;
       const { from, to } = todayRange();
-      listExpensesBetween(db, from, to).then((rows) => {
-        if (active) {
+      listExpensesBetween(db, from, to)
+        .then((rows) => {
+          if (!active) return;
           setExpenses(rows);
+          setLoaded(true);
           // The screen is usable once today's expenses are on it. Only the first call counts.
           markInteractive();
-        }
-      });
+        })
+        .catch((e) => Observe.reportError(e)) // the screen stays empty rather than the splash hanging
+        .finally(() => {
+          // Reveal the app only now, so "Nothing logged yet" and a zero total never flash first.
+          if (splashHidden.current) return;
+          splashHidden.current = true;
+          requestAnimationFrame(() => void SplashScreen.hideAsync());
+        });
       return () => {
         active = false;
       };
@@ -102,6 +124,7 @@ export default function ExpenseScreen() {
 
   const handleUndoExpire = useCallback(() => setLastDeleted(null), []);
 
+  const game = useGame(`${expenses.map((e) => e.id).join()}|${dayKey(new Date())}`, loaded);
   const total = expenses.reduce((sum, e) => sum + e.amountPaise, 0);
 
   return (
@@ -114,9 +137,10 @@ export default function ExpenseScreen() {
         totalPaise={total}
         count={expenses.length}
         backupFailing={syncFailing}
-        signingIn={userId === null}
-        onOpenStats={() => router.push('/stats')}
+        signingIn={signInSlow && userId === null}
+        onOpenStats={() => router.navigate('/stats')}
       />
+      <GameBar game={game} onPress={() => router.navigate('/badges')} />
       <ExpenseForm onAdd={handleAdd} />
       <ExpenseList expenses={expenses} onDelete={handleDelete} />
       <UndoBar expense={lastDeleted} onUndo={handleUndo} onExpire={handleUndoExpire} />

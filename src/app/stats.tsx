@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CompareCard } from '../components/CompareCard';
 import { LineChart } from '../components/LineChart';
+import { ScreenHeader } from '../components/ScreenHeader';
 import { firstExpenseDate, listExpensesBetween } from '../db/expenses';
 import type { Expense } from '../types/expense';
 import { useObserve } from '../observe';
@@ -128,13 +129,7 @@ export default function StatsScreen() {
       alwaysBounceVertical={false}
       contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }}
     >
-      <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" hitSlop={12}>
-          <Text style={styles.back}>‹ Back</Text>
-        </Pressable>
-        <Text style={styles.title}>Spending</Text>
-        <View style={styles.spacer} />
-      </View>
+      <ScreenHeader title="Spending" />
 
       <View style={styles.segmented}>
         {PERIODS.map((p) => {
@@ -221,10 +216,6 @@ export default function StatsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 20 },
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
-  back: { color: colors.accent, fontSize: 16, fontFamily: font.semibold },
-  title: { fontSize: 17, fontFamily: font.semibold, color: colors.text },
-  spacer: { width: 56 },
   segmented: {
     flexDirection: 'row',
     backgroundColor: colors.card,
