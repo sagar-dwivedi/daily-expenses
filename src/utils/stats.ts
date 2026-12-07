@@ -72,12 +72,12 @@ function dayLabel(d: Date): string {
 // The end is exclusive, so the last covered day is one millisecond before it.
 export function spanLabel(start: Date, end: Date): string {
   const last = new Date(end.getTime() - 1);
-  const short = (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-  if (start.toDateString() === last.toDateString()) return short(start);
+  // Built from parts (not toLocaleDateString) so every device gives "8 Dec", never "Dec 8".
+  if (start.toDateString() === last.toDateString()) return dayLabel(start);
   if (start.getMonth() === last.getMonth()) {
-    return `${start.getDate()}–${short(last)}`;
+    return `${start.getDate()}–${dayLabel(last)}`;
   }
-  return `${short(start)} – ${short(last)}`;
+  return `${dayLabel(start)} – ${dayLabel(last)}`;
 }
 
 // Axis text for daily points: the day number, with the month name at the start

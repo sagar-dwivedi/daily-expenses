@@ -13,7 +13,11 @@ import { formatPaise } from '../utils/money';
 import { bucketTotals, comparisons, periodRange, spanLabel, type Period } from '../utils/stats';
 
 const UNIT: Record<Period, string> = { day: 'day', week: 'week', year: 'year' };
-const UNIT_PLURAL: Record<Period, string> = { day: 'Days', week: 'Weeks', year: 'Years' };
+const UNIT_PLURAL: Record<Period, string> = {
+  day: 'Active days',
+  week: 'Active weeks',
+  year: 'Active years',
+};
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
@@ -102,6 +106,9 @@ export default function StatsScreen() {
   const values = useMemo(() => bucketTotals(expenses, range.buckets), [expenses, range]);
   const labels = range.buckets.map((b) => b.label);
   const titles = range.buckets.map((b) => b.title);
+  // On the day view, the 1st of each month keeps its label so the axis shows where the month changes.
+  const pinned =
+    period === 'day' ? range.buckets.flatMap((b, i) => (b.start.getDate() === 1 ? [i] : [])) : [];
   const total = values.reduce((sum, v) => sum + v, 0);
   const peakIndex = values.reduce((best, v, i) => (v > values[best] ? i : best), 0);
   const hasData = total > 0;
@@ -154,10 +161,7 @@ export default function StatsScreen() {
               value={formatPaise(values[peakIndex])}
               note={range.buckets[peakIndex].title}
             />
-            <Stat
-              label={`${UNIT_PLURAL[period]} with spending`}
-              value={`${activeCount} of ${values.length}`}
-            />
+            <Stat label={UNIT_PLURAL[period]} value={`${activeCount} of ${values.length}`} />
           </View>
         ) : null}
       </View>
@@ -167,6 +171,7 @@ export default function StatsScreen() {
           <LineChart
             key={period}
             average={average}
+            pinned={pinned}
             values={values}
             labels={labels}
             titles={titles}
@@ -226,7 +231,7 @@ const styles = StyleSheet.create({
     padding: 4,
     marginBottom: 20,
   },
-  segment: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 10 },
+  segment: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 10 },
   segmentActive: { backgroundColor: colors.accentSoft },
   segmentText: { fontSize: 16, fontFamily: font.regular, color: colors.muted },
   segmentTextActive: { color: colors.accent, fontFamily: font.semibold },

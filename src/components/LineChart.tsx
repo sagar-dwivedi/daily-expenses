@@ -25,10 +25,19 @@ type Props = {
   formatValue: (value: number) => string;
   accessibilityLabel: string;
   average?: number; // drawn as a dashed reference line
+  pinned?: number[]; // indices whose axis label must always show
 };
 
 // Single-series line chart. Touch anywhere on it to read the nearest point.
-export function LineChart({ values, labels, titles, formatValue, accessibilityLabel, average }: Props) {
+export function LineChart({
+  values,
+  labels,
+  titles,
+  formatValue,
+  accessibilityLabel,
+  average,
+  pinned = [],
+}: Props) {
   // Sized so the whole stats screen fits one tall phone (about 890 dp) without scrolling.
   const HEIGHT = Math.round(Math.min(Math.max(useWindowDimensions().height * 0.22, MIN_HEIGHT), MAX_HEIGHT));
   const [width, setWidth] = useState(0);
@@ -69,6 +78,18 @@ export function LineChart({ values, labels, titles, formatValue, accessibilityLa
   const step = Math.max(1, Math.ceil(labels.length / maxLabels));
   const labelIdx: number[] = [];
   for (let i = labels.length - 1; i >= 0; i -= step) labelIdx.unshift(i);
+  // Pinned points (the 1st of a month on the day view) are always labelled: each replaces the
+  // nearest regular label, so the axis never reads "26 2 8" with no hint that the month changed.
+  pinned.forEach((i) => {
+    if (labelIdx.includes(i)) return;
+    let near = -1;
+    labelIdx.forEach((j, k) => {
+      if (Math.abs(j - i) < step && (near < 0 || Math.abs(j - i) < Math.abs(labelIdx[near] - i))) near = k;
+    });
+    if (near >= 0) labelIdx[near] = i;
+    else labelIdx.push(i);
+  });
+  labelIdx.sort((x, y) => x - y);
 
   // Mark the highest point, but only when there is spending to mark.
   const peakIdx = values.length > 0 && Math.max(...values) > 0 ? values.indexOf(Math.max(...values)) : null;
