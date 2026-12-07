@@ -1,12 +1,25 @@
 import { StatusBar } from 'expo-status-bar';
+import { SQLiteProvider } from 'expo-sqlite';
+import { Suspense } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { migrateDbIfNeeded } from './src/db/database';
 
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <Suspense
+      fallback={
+        <View style={styles.container}>
+          <Text>Loading...</Text>
+        </View>
+      }
+    >
+      <SQLiteProvider databaseName="expenses.db" onInit={migrateDbIfNeeded} useSuspense>
+        <View style={styles.container}>
+          <Text>Expense Tracker</Text>
+          <StatusBar style="auto" />
+        </View>
+      </SQLiteProvider>
+    </Suspense>
   );
 }
 

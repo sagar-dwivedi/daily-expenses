@@ -1,0 +1,98 @@
+import * as Crypto from 'expo-crypto'
+import type { SQLiteDatabase } from 'expo-sqlite'
+
+import type { Expense } from '../types/expense'
+
+// Raw SQLite row shape; mapped to the app's Expense type below.
+type ExpenseRow = {
+  id: string
+  amount_paise: number
+  description: string
+  created_at: string
+  updated_at: string
+}
+
+function toExpense(row: ExpenseRow): Expense {
+  return {
+    id: row.id,
+    amountPaise: row.amount_paise,
+    description: row.description,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  }
+}
+
+function assertValidAmount(amountPaise: number) {
+  if (!Number.isInteger(amountPaise) || amountPaise <= 0) {
+    throw new Error(`Amount must be a positive whole number of paise, got ${amountPaise}`)
+  }
+}
+
+export async function addExpense(
+  db: SQLiteDatabase,
+  input: { amountPaise: number; description?: string },
+): Promise<Expense> {
+  assertValidAmount(input.amountPaise)
+  const now = new Date().toISOString()
+  const expense: Expense = {
+    id: Crypto.randomUUID(),
+    amountPaise: input.amountPaise,
+    description: input.description ?? '',
+    createdAt: now,
+    updatedAt: now,
+  }
+
+  await db.runAsync(
+    `INSERT INTO expenses (id, amount_paise, description, created_at, updated_at, sync_status)
+     VALUES (?, ?, ?, ?, ?, 'pending')`,
+    expense.id,
+    expense.amountPaise,
+    expense.description,
+    expense.createdAt,
+    expense.updatedAt,
+  )
+
+  return expense
+}
+
+export async function listExpenses(db: SQLiteDatabase): Promise<Expense[]> {
+  const rows = await db.getAllAsync<ExpenseRow>(
+    `SELECT id, amount_paise, description, created_at, updated_at
+     FROM expenses
+     WHERE deleted_at IS NULL
+     ORDER BY created_at DESC`,
+  )
+  return rows.map(toExpense)
+}
+
+export async function updateExpense(
+  db: SQLiteDatabase,
+  id: string,
+  input: { amountPaise: number; description: string },
+): Promise<boolean> {
+  assertValidAmount(input.amountPaise)
+  const result = await db.runAsync(
+    `UPDATE expenses
+     SET amount_paise = ?, description = ?, updated_at = ?, sync_status = 'pending'
+     WHERE id = ? AND deleted_at IS NULL`,
+    input.amountPaise,
+    input.description,
+    new Date().toISOString(),
+    id,
+  )
+  return result.changes > 0
+}
+
+// Soft delete so the deletion can be synced to Supabase later.
+export async function deleteExpense(db: SQLiteDatabase, id: string): Promise<boolean> {
+  const now = new Date().toISOString()
+  const result = await db.runAsync(
+    `UPDATE expenses
+     SET deleted_at = ?, updated_at = ?, sync_status = 'pending'
+     WHERE id = ? AND deleted_at IS NULL`,
+    now,
+    now,
+    id,
+  )
+  return result.changes > 0
+}
