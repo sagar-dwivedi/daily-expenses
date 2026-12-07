@@ -13,6 +13,25 @@ import { formatPaise } from '../utils/money';
 import { bucketTotals, comparisons, periodRange, spanLabel, type Period } from '../utils/stats';
 
 const UNIT: Record<Period, string> = { day: 'day', week: 'week', year: 'year' };
+const UNIT_PLURAL: Record<Period, string> = { day: 'Days', week: 'Weeks', year: 'Years' };
+
+function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <View style={styles.tile} accessible accessibilityLabel={`${label}: ${value}${note ? `, ${note}` : ''}`}>
+      <Text style={styles.tileLabel} numberOfLines={2}>
+        {label}
+      </Text>
+      <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
+      {note ? (
+        <Text style={styles.tileNote} numberOfLines={1}>
+          {note}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
 
 const PERIODS: { key: Period; label: string; title: string }[] = [
   { key: 'day', label: 'Day', title: 'Last 30 days' },
@@ -26,6 +45,7 @@ export default function StatsScreen() {
   const [period, setPeriod] = useState<Period>('day');
   const [firstDate, setFirstDate] = useState<Date | null>(null);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [loaded, setLoaded] = useState(false); // avoids flashing the empty state before the first load
   const [compare, setCompare] = useState({ dayNow: 0, dayPrev: 0, weekNow: 0, weekPrev: 0 });
 
   // Recomputed when the period or the first expense date changes.
@@ -42,6 +62,7 @@ export default function StatsScreen() {
         if (active) {
           setFirstDate(first);
           setExpenses(rows);
+          setLoaded(true);
         }
       })();
       return () => {
@@ -84,6 +105,7 @@ export default function StatsScreen() {
   const total = values.reduce((sum, v) => sum + v, 0);
   const peakIndex = values.reduce((best, v, i) => (v > values[best] ? i : best), 0);
   const hasData = total > 0;
+  const activeCount = values.filter((v) => v > 0).length;
   // Average per bucket, counting empty days or months, so it's a true per-period figure.
   const average = range.buckets.length > 0 ? Math.round(total / range.buckets.length) : 0;
   // The comparison dates shown on the cards; recomputed on each render, which is cheap.
@@ -92,6 +114,8 @@ export default function StatsScreen() {
   return (
     <ScrollView
       style={styles.screen}
+      showsVerticalScrollIndicator={false}
+      alwaysBounceVertical={false}
       contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }}
     >
       <View style={styles.topBar}>
@@ -123,10 +147,11 @@ export default function StatsScreen() {
         <Text style={styles.summaryLabel}>{periodTitle}</Text>
         <Text style={styles.summaryTotal}>{formatPaise(total)}</Text>
         {hasData ? (
-          <Text style={styles.summaryMeta}>
-            Average {formatPaise(average)} per {UNIT[period]} · Highest {range.buckets[peakIndex].title}:{' '}
-            {formatPaise(values[peakIndex])}
-          </Text>
+          <View style={styles.tiles}>
+            <Stat label={`Avg per ${UNIT[period]}`} value={formatPaise(average)} />
+            <Stat label="Highest" value={formatPaise(values[peakIndex])} note={range.buckets[peakIndex].title} />
+            <Stat label={`${UNIT_PLURAL[period]} with spending`} value={`${activeCount} of ${values.length}`} />
+          </View>
         ) : null}
       </View>
 
@@ -141,6 +166,8 @@ export default function StatsScreen() {
             formatValue={formatPaise}
             accessibilityLabel={`${periodTitle}, total ${formatPaise(total)}`}
           />
+        ) : !loaded ? (
+          <View style={styles.empty} />
         ) : (
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>No spending in this view</Text>
@@ -195,7 +222,7 @@ const styles = StyleSheet.create({
   },
   segment: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 10 },
   segmentActive: { backgroundColor: colors.accentSoft },
-  segmentText: { fontSize: 15, fontFamily: font.regular, color: colors.muted },
+  segmentText: { fontSize: 16, fontFamily: font.regular, color: colors.muted },
   segmentTextActive: { color: colors.accent, fontFamily: font.semibold },
   compareRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
   summary: { marginBottom: 16 },
@@ -207,13 +234,30 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   summaryTotal: {
-    fontSize: 36,
+    fontSize: 32,
     fontFamily: font.bold,
     color: colors.text,
     marginTop: 4,
     fontVariant: ['tabular-nums'],
   },
-  summaryMeta: { fontSize: 15, fontFamily: font.regular, color: colors.muted, marginTop: 4 },
+  tiles: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  tile: {
+    flex: 1,
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: 12,
+  },
+  tileLabel: { fontSize: 14, fontFamily: font.regular, color: colors.muted },
+  tileValue: {
+    fontSize: 17,
+    fontFamily: font.bold,
+    color: colors.text,
+    marginTop: 4,
+    fontVariant: ['tabular-nums'],
+  },
+  tileNote: { fontSize: 14, fontFamily: font.regular, color: colors.muted, marginTop: 2 },
   card: {
     backgroundColor: colors.card,
     borderRadius: 20,
@@ -231,6 +275,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 18,
   },
-  emptyButtonText: { color: colors.onAccent, fontSize: 15, fontFamily: font.semibold },
-  emptyBody: { fontSize: 15, fontFamily: font.regular, color: colors.muted, marginTop: 4 },
+  emptyButtonText: { color: colors.onAccent, fontSize: 16, fontFamily: font.semibold },
+  emptyBody: { fontSize: 16, fontFamily: font.regular, color: colors.muted, marginTop: 4 },
 });

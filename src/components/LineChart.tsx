@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent, type GestureResponderEvent } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { colors, font } from '../theme';
 
-const HEIGHT = 180;
+const MIN_HEIGHT = 170;
+const MAX_HEIGHT = 280;
 const PAD = 12;
+const TOP = 22; // room above the plot for the max label
 // Room for one axis label, e.g. "12 Dec", so neighbours don't overlap.
 const LABEL_W = 64;
 
@@ -20,15 +22,17 @@ type Props = {
 
 // Single-series line chart. Touch anywhere on it to read the nearest point.
 export function LineChart({ values, labels, titles, formatValue, accessibilityLabel, average }: Props) {
+  // Sized so the whole stats screen fits one tall phone (about 890 dp) without scrolling.
+  const HEIGHT = Math.round(Math.min(Math.max(useWindowDimensions().height * 0.22, MIN_HEIGHT), MAX_HEIGHT));
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
 
   const max = Math.max(...values, 1);
   const innerW = Math.max(width - PAD * 2, 0);
-  const innerH = HEIGHT - PAD * 2;
+  const innerH = HEIGHT - TOP - PAD;
   const xAt = (i: number) =>
     values.length > 1 ? PAD + (i * innerW) / (values.length - 1) : PAD + innerW / 2;
-  const yAt = (v: number) => PAD + innerH - (v / max) * innerH;
+  const yAt = (v: number) => TOP + innerH - (v / max) * innerH;
 
   const points = values.map((v, i) => ({ x: xAt(i), y: yAt(v) }));
   const linePath = points
@@ -67,6 +71,16 @@ export function LineChart({ values, labels, titles, formatValue, accessibilityLa
 
   return (
     <View onLayout={onLayout} style={styles.wrap}>
+      <View style={styles.readout} accessibilityLiveRegion="polite">
+        {sel !== null ? (
+          <>
+            <Text style={styles.readoutLabel}>{titles[sel]}</Text>
+            <Text style={styles.readoutValue}>{formatValue(values[sel])}</Text>
+          </>
+        ) : (
+          <Text style={styles.readoutHint}>Touch and drag on the chart to read any point</Text>
+        )}
+      </View>
       <View
         style={{ height: HEIGHT }}
         onStartShouldSetResponder={() => true}
@@ -86,6 +100,14 @@ export function LineChart({ values, labels, titles, formatValue, accessibilityLa
                 <Stop offset="1" stopColor={colors.accent} stopOpacity="0" />
               </LinearGradient>
             </Defs>
+            <Line
+              x1={PAD}
+              x2={width - PAD}
+              y1={TOP}
+              y2={TOP}
+              stroke={colors.border}
+              strokeWidth={StyleSheet.hairlineWidth}
+            />
             <Line
               x1={PAD}
               x2={width - PAD}
@@ -117,27 +139,42 @@ export function LineChart({ values, labels, titles, formatValue, accessibilityLa
               />
             ) : null}
             {areaPath ? <Path d={areaPath} fill="url(#fill)" /> : null}
-            {peakIdx !== null ? (
-              <Circle cx={points[peakIdx].x} cy={points[peakIdx].y} r={4} fill={colors.text} />
-            ) : null}
             {linePath ? (
               <Path d={linePath} stroke={colors.accent} strokeWidth={2} fill="none" strokeLinejoin="round" />
+            ) : null}
+            {peakIdx !== null ? (
+              <Circle
+                cx={points[peakIdx].x}
+                cy={points[peakIdx].y}
+                r={5}
+                fill={colors.text}
+                stroke={colors.card}
+                strokeWidth={2}
+              />
             ) : null}
             {sel !== null ? (
               <>
                 <Line
                   x1={points[sel].x}
                   x2={points[sel].x}
-                  y1={PAD}
+                  y1={TOP}
                   y2={HEIGHT - PAD}
                   stroke={colors.muted}
                   strokeWidth={StyleSheet.hairlineWidth}
                 />
-                <Circle cx={points[sel].x} cy={points[sel].y} r={5} fill={colors.accent} />
+                <Circle
+                  cx={points[sel].x}
+                  cy={points[sel].y}
+                  r={6}
+                  fill={colors.accent}
+                  stroke={colors.card}
+                  strokeWidth={2}
+                />
               </>
             ) : null}
           </Svg>
         ) : null}
+        {width > 0 ? <Text style={styles.maxLabel}>{formatValue(max)}</Text> : null}
       </View>
 
       {average !== undefined && average > 0 && width > 0 ? (
@@ -165,12 +202,6 @@ export function LineChart({ values, labels, titles, formatValue, accessibilityLa
         </View>
       ) : null}
 
-      {sel !== null ? (
-        <View style={styles.tooltip} pointerEvents="none">
-          <Text style={styles.tooltipLabel}>{titles[sel]}</Text>
-          <Text style={styles.tooltipValue}>{formatValue(values[sel])}</Text>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -188,18 +219,19 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   axisLabelToday: { color: colors.text, fontFamily: font.semibold },
-  averageLabel: { marginTop: 6, fontSize: 13, fontFamily: font.regular, color: colors.muted },
-  tooltip: {
+  averageLabel: { marginTop: 6, fontSize: 14, fontFamily: font.regular, color: colors.muted },
+  maxLabel: {
     position: 'absolute',
     top: 0,
-    right: 0,
-    backgroundColor: colors.elevated,
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
+    left: PAD,
+    fontSize: 12,
+    fontFamily: font.regular,
+    color: colors.muted,
+    fontVariant: ['tabular-nums'],
   },
-  tooltipLabel: { fontSize: 13, fontFamily: font.regular, color: colors.muted },
-  tooltipValue: { fontSize: 16, fontFamily: font.semibold, color: colors.text },
+  // Fixed-height readout above the plot, so a touch never hides the line.
+  readout: { height: 44, justifyContent: 'center', marginBottom: 4 },
+  readoutLabel: { fontSize: 14, fontFamily: font.regular, color: colors.muted },
+  readoutValue: { fontSize: 20, fontFamily: font.bold, color: colors.text, fontVariant: ['tabular-nums'] },
+  readoutHint: { fontSize: 14, fontFamily: font.regular, color: colors.muted },
 });

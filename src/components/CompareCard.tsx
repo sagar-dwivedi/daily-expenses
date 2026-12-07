@@ -69,15 +69,15 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   title: {
-    fontSize: 13,
+    fontSize: 14,
     fontFamily: font.semibold,
     color: colors.muted,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
-  subtitle: { fontSize: 13, fontFamily: font.regular, color: colors.muted, marginTop: 2 },
+  subtitle: { fontSize: 14, fontFamily: font.regular, color: colors.muted, marginTop: 2 },
   total: {
-    fontSize: 24,
+    fontSize: 22,
     fontFamily: font.bold,
     color: colors.text,
     marginTop: 8,
