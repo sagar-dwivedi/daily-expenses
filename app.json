@@ -24,7 +24,8 @@
     "plugins": [
       "expo-sqlite",
       "expo-font",
-      "expo-router"
+      "expo-router",
+      "expo-splash-screen"
     ],
     "scheme": "daily-expenses"
   }

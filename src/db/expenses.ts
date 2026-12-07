@@ -55,6 +55,14 @@ export async function addExpense(
   return expense
 }
 
+// Earliest live expense, used to decide how many years the yearly view covers.
+export async function firstExpenseDate(db: SQLiteDatabase): Promise<Date | null> {
+  const row = await db.getFirstAsync<{ first: string | null }>(
+    `SELECT MIN(created_at) AS first FROM expenses WHERE deleted_at IS NULL`,
+  )
+  return row?.first ? new Date(row.first) : null
+}
+
 // Half-open range on UTC ISO timestamps: fromIso <= created_at < toIso.
 export async function listExpensesBetween(
   db: SQLiteDatabase,

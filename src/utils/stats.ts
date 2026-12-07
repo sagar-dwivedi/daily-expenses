@@ -1,0 +1,125 @@
+import type { Expense } from '../types/expense';
+
+export type Period = 'day' | 'week' | 'year';
+
+export const DAYS_SHOWN = 30;
+export const WEEKS_SHOWN = 12;
+
+// label is the short x-axis text; title is the full text for tooltips and lists.
+export type Bucket = { label: string; title: string; start: Date; end: Date };
+
+export type PeriodRange = { from: Date; to: Date; buckets: Bucket[] };
+
+// The series each tab plots: the last 30 days, the last 12 weeks (Monday start),
+// and every year from the first expense through this year.
+export function periodRange(period: Period, now: Date, firstExpense: Date | null): PeriodRange {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  if (period === 'day') {
+    const first = addDays(today, -(DAYS_SHOWN - 1));
+    return buckets(first, DAYS_SHOWN, 1, dayAxisLabel, dayLabel);
+  }
+
+  if (period === 'week') {
+    // getDay() is 0 for Sunday; shift so Monday is the first day of the week.
+    const monday = addDays(today, -((today.getDay() + 6) % 7));
+    const first = addDays(monday, -7 * (WEEKS_SHOWN - 1));
+    return buckets(first, WEEKS_SHOWN, 7, dayLabel, dayLabel);
+  }
+
+  const thisYear = now.getFullYear();
+  const startYear = firstExpense ? Math.min(firstExpense.getFullYear(), thisYear) : thisYear;
+  const years = Array.from({ length: thisYear - startYear + 1 }, (_, i) => startYear + i);
+  const yearBuckets = years.map((y) => ({
+    label: String(y),
+    title: String(y),
+    start: new Date(y, 0, 1),
+    end: new Date(y + 1, 0, 1),
+  }));
+  return { from: yearBuckets[0].start, to: yearBuckets[yearBuckets.length - 1].end, buckets: yearBuckets };
+}
+
+// Consecutive buckets of `step` days each, starting at `first`.
+function buckets(
+  first: Date,
+  count: number,
+  step: number,
+  axisLabelFor: (d: Date) => string,
+  titleFor: (d: Date) => string,
+): PeriodRange {
+  const list = Array.from({ length: count }, (_, i) => {
+    const start = addDays(first, i * step);
+    return {
+      label: axisLabelFor(start),
+      title: titleFor(start),
+      start,
+      end: addDays(start, step),
+    };
+  });
+  return { from: list[0].start, to: list[list.length - 1].end, buckets: list };
+}
+
+// Date arithmetic via the Date constructor, so month and year rollovers are handled.
+function addDays(d: Date, days: number): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
+}
+
+function dayLabel(d: Date): string {
+  return `${d.getDate()} ${d.toLocaleString(undefined, { month: 'short' })}`;
+}
+
+// Human date range for a half-open span, e.g. "7–9 Dec" or "30 Nov – 2 Dec".
+// The end is exclusive, so the last covered day is one millisecond before it.
+export function spanLabel(start: Date, end: Date): string {
+  const last = new Date(end.getTime() - 1);
+  const short = (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  if (start.toDateString() === last.toDateString()) return short(start);
+  if (start.getMonth() === last.getMonth()) {
+    return `${start.getDate()}–${short(last)}`;
+  }
+  return `${short(start)} – ${short(last)}`;
+}
+
+// Axis text for daily points: the day number, with the month name at the start
+// of a month so the reader can tell where each month begins.
+function dayAxisLabel(d: Date): string {
+  return d.getDate() === 1 ? dayLabel(d) : String(d.getDate());
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Comparisons up to "now", time-aligned so a partial period is compared with the
+// same part of the earlier one: today vs the same time last week, and this week
+// so far vs the same time 4 weeks earlier.
+export function comparisons(now: Date) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const monday = addDays(today, -((today.getDay() + 6) % 7));
+  return {
+    day: {
+      current: { start: today, end: now },
+      previous: {
+        start: addDays(today, -7),
+        end: new Date(now.getTime() - 7 * DAY_MS),
+      },
+    },
+    week: {
+      current: { start: monday, end: now },
+      previous: {
+        start: addDays(monday, -28),
+        end: new Date(now.getTime() - 28 * DAY_MS),
+      },
+    },
+  };
+}
+
+// Sums paise per bucket. Buckets are half-open: start <= createdAt < end.
+export function bucketTotals(expenses: Expense[], buckets: Bucket[]): number[] {
+  return buckets.map((bucket) => {
+    const from = bucket.start.getTime();
+    const to = bucket.end.getTime();
+    return expenses.reduce((sum, e) => {
+      const at = new Date(e.createdAt).getTime();
+      return at >= from && at < to ? sum + e.amountPaise : sum;
+    }, 0);
+  });
+}

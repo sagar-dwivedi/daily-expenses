@@ -1,6 +1,7 @@
+import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import { AppState, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ExpenseForm } from '../components/ExpenseForm';
@@ -88,6 +89,15 @@ export default function ExpenseScreen() {
       style={[styles.screen, { paddingTop: insets.top + 16, paddingBottom: insets.bottom }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <Pressable
+        onPress={() => router.push('/stats')}
+        style={styles.statsLink}
+        accessibilityRole="button"
+        accessibilityLabel="Open spending stats"
+        hitSlop={10}
+      >
+        <Text style={styles.statsLinkText}>Stats ›</Text>
+      </Pressable>
       <ExpenseHeader
         totalPaise={total}
         count={expenses.length}
@@ -106,4 +116,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     paddingHorizontal: 20,
   },
+  statsLink: { alignSelf: 'flex-end', marginBottom: 8 },
+  statsLinkText: { color: colors.accent, fontSize: 15, fontFamily: 'Inter_600SemiBold' },
 });

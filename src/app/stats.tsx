@@ -1,0 +1,241 @@
+import { router, useFocusEffect } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useCallback, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { CompareCard } from '../components/CompareCard';
+import { LineChart } from '../components/LineChart';
+import { firstExpenseDate, listExpensesBetween } from '../db/expenses';
+import type { Expense } from '../types/expense';
+import { colors, font } from '../theme';
+import { formatPaise } from '../utils/money';
+import { bucketTotals, comparisons, periodRange, spanLabel, type Period } from '../utils/stats';
+
+const PERIODS: { key: Period; label: string; title: string }[] = [
+  { key: 'day', label: 'Day', title: 'Last 30 days' },
+  { key: 'week', label: 'Week', title: 'Last 12 weeks' },
+  { key: 'year', label: 'Year', title: 'Every year' },
+];
+
+export default function StatsScreen() {
+  const db = useSQLiteContext();
+  const insets = useSafeAreaInsets();
+  const [period, setPeriod] = useState<Period>('day');
+  const [firstDate, setFirstDate] = useState<Date | null>(null);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [compare, setCompare] = useState({ dayNow: 0, dayPrev: 0, weekNow: 0, weekPrev: 0 });
+
+  // Recomputed when the period or the first expense date changes.
+  const range = useMemo(() => periodRange(period, new Date(), firstDate), [period, firstDate]);
+
+  // Reload whenever the screen gains focus, so adds and deletes show up.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      (async () => {
+        const first = await firstExpenseDate(db);
+        const current = periodRange(period, new Date(), first);
+        const rows = await listExpensesBetween(db, current.from.toISOString(), current.to.toISOString());
+        if (active) {
+          setFirstDate(first);
+          setExpenses(rows);
+        }
+      })();
+      return () => {
+        active = false;
+      };
+    }, [db, period]),
+  );
+
+  // Comparison widget: today vs the same time last week, and this week so far vs
+  // the same time 4 weeks earlier. One query covers both, then buckets split it.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      (async () => {
+        const now = new Date();
+        const c = comparisons(now);
+        const rows = await listExpensesBetween(db, c.week.previous.start.toISOString(), now.toISOString());
+        const sum = (span: { start: Date; end: Date }) =>
+          bucketTotals(rows, [{ label: '', title: '', ...span }])[0];
+        if (active) {
+          setCompare({
+            dayNow: sum(c.day.current),
+            dayPrev: sum(c.day.previous),
+            weekNow: sum(c.week.current),
+            weekPrev: sum(c.week.previous),
+          });
+        }
+      })();
+      return () => {
+        active = false;
+      };
+    }, [db]),
+  );
+
+  const periodTitle = PERIODS.find((p) => p.key === period)?.title ?? '';
+
+  const values = useMemo(() => bucketTotals(expenses, range.buckets), [expenses, range]);
+  const labels = range.buckets.map((b) => b.label);
+  const titles = range.buckets.map((b) => b.title);
+  const total = values.reduce((sum, v) => sum + v, 0);
+  const peakIndex = values.reduce((best, v, i) => (v > values[best] ? i : best), 0);
+  const hasData = total > 0;
+  // The comparison dates shown on the cards; recomputed on each render, which is cheap.
+  const cmp = comparisons(new Date());
+
+  return (
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }}
+    >
+      <View style={styles.topBar}>
+        <Pressable onPress={() => router.back()} accessibilityRole="button" hitSlop={12}>
+          <Text style={styles.back}>‹ Back</Text>
+        </Pressable>
+        <Text style={styles.title}>Spending</Text>
+        <View style={styles.spacer} />
+      </View>
+
+      <View style={styles.segmented}>
+        {PERIODS.map((p) => {
+          const active = p.key === period;
+          return (
+            <Pressable
+              key={p.key}
+              onPress={() => setPeriod(p.key)}
+              style={[styles.segment, active && styles.segmentActive]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+            >
+              <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{p.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={styles.summary}>
+        <Text style={styles.summaryLabel}>{periodTitle}</Text>
+        <Text style={styles.summaryTotal}>{formatPaise(total)}</Text>
+        {hasData ? (
+          <Text style={styles.summaryMeta}>
+            Highest {range.buckets[peakIndex].title}: {formatPaise(values[peakIndex])}
+          </Text>
+        ) : null}
+      </View>
+
+      <View style={styles.card}>
+        {hasData ? (
+          <LineChart
+            values={values}
+            labels={labels}
+            titles={titles}
+            formatValue={formatPaise}
+            accessibilityLabel={`${periodTitle}, total ${formatPaise(total)}`}
+          />
+        ) : (
+          <View style={styles.empty}>
+            <Text style={styles.emptyTitle}>No spending in this view</Text>
+            <Text style={styles.emptyBody}>Expenses you add will appear here.</Text>
+          </View>
+        )}
+      </View>
+
+      <View style={styles.compareRow}>
+        <CompareCard
+          title="Today"
+          subtitle={spanLabel(cmp.day.current.start, cmp.day.current.end)}
+          current={compare.dayNow}
+          previous={compare.dayPrev}
+          previousLabel={`last week, ${spanLabel(cmp.day.previous.start, cmp.day.previous.end)}`}
+        />
+        <CompareCard
+          title="This week so far"
+          subtitle={spanLabel(cmp.week.current.start, cmp.week.current.end)}
+          current={compare.weekNow}
+          previous={compare.weekPrev}
+          previousLabel={`4 weeks ago, ${spanLabel(cmp.week.previous.start, cmp.week.previous.end)}`}
+        />
+      </View>
+
+      {hasData ? (
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Breakdown</Text>
+          {range.buckets.map((b, i) =>
+            values[i] > 0 ? (
+              <View key={`${b.label}-${i}`} style={styles.row}>
+                <Text style={styles.rowLabel}>{b.title}</Text>
+                <Text style={styles.rowAmount}>{formatPaise(values[i])}</Text>
+              </View>
+            ) : null,
+          )}
+        </View>
+      ) : null}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 20 },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  back: { color: colors.accent, fontSize: 16, fontFamily: font.semibold },
+  title: { fontSize: 17, fontFamily: font.semibold, color: colors.text },
+  spacer: { width: 56 },
+  segmented: {
+    flexDirection: 'row',
+    backgroundColor: colors.card,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: 4,
+    marginBottom: 20,
+  },
+  segment: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 10 },
+  segmentActive: { backgroundColor: colors.accentSoft },
+  segmentText: { fontSize: 14, fontFamily: font.regular, color: colors.muted },
+  segmentTextActive: { color: colors.accent, fontFamily: font.semibold },
+  compareRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
+  summary: { marginBottom: 16 },
+  summaryLabel: {
+    fontSize: 13,
+    fontFamily: font.regular,
+    color: colors.muted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  summaryTotal: {
+    fontSize: 36,
+    fontFamily: font.bold,
+    color: colors.text,
+    marginTop: 4,
+    fontVariant: ['tabular-nums'],
+  },
+  summaryMeta: { fontSize: 14, fontFamily: font.regular, color: colors.muted, marginTop: 4 },
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: 16,
+    marginBottom: 16,
+  },
+  empty: { alignItems: 'center', paddingVertical: 36 },
+  emptyTitle: { fontSize: 16, fontFamily: font.semibold, color: colors.text },
+  emptyBody: { fontSize: 14, fontFamily: font.regular, color: colors.muted, marginTop: 4 },
+  sectionTitle: { fontSize: 15, fontFamily: font.semibold, color: colors.text, marginBottom: 4 },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  rowLabel: { fontSize: 15, fontFamily: font.regular, color: colors.text },
+  rowAmount: {
+    fontSize: 15,
+    fontFamily: font.semibold,
+    color: colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+});
