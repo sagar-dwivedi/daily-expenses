@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text } from 'react-native';
@@ -45,9 +45,19 @@ export default function ExpenseScreen() {
     if (userId) void syncPendingExpenses(db, userId);
   }, [db, userId]);
 
-  useEffect(() => {
-    reload();
-  }, [reload]);
+  // Load on first show and whenever the screen regains focus.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      const { from, to } = todayRange();
+      listExpensesBetween(db, from, to).then((rows) => {
+        if (active) setExpenses(rows);
+      });
+      return () => {
+        active = false;
+      };
+    }, [db]),
+  );
 
   // Sync once signed in, and again whenever the app returns to the foreground.
   useEffect(() => {
