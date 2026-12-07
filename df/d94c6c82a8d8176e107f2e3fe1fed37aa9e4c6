@@ -1,0 +1,31 @@
+src/hooks/useAnonymousUserId.ts
+  s_7460b109f4d32e::t_f1b7cf0d62d312 1-37
+App.tsx
+  s_7460b109f4d32e::t_da1d7f3843c0dc 5
+  s_7460b109f4d32e::t_ce26b4d93c50d7 10
+  s_7460b109f4d32e::t_1a6947487ecc0c 30-31,38-42,47-55,59,65
+  s_7460b109f4d32e::t_9cd214589188e9 13
+src/db/sync.ts
+  s_7460b109f4d32e::t_66dbae79099373 1-66
+src/db/sync.test.ts
+  s_7460b109f4d32e::t_cf761e98703321 5,32,41-42,64
+  s_7460b109f4d32e::t_f8ad5e32a6eb99 9
+  s_7460b109f4d32e::t_e8a5c9833aa3a4 6
+  s_7460b109f4d32e::t_e84000d152f8a7 1-4,7-8,10-31,33-40,43-63,65-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "dfd94c6c82a8d8176e107f2e3fe1fed37aa9e4c6",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
