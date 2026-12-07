@@ -1,0 +1,27 @@
+src/app/_layout.tsx
+  s_7460b109f4d32e::t_b4b1b6c5a3dae3 1-47
+app.json
+  s_7460b109f4d32e::t_194e70b1232bfc 26-29
+package.json
+  s_7460b109f4d32e::t_194e70b1232bfc 4,9,12-13,21
+bun.lock
+  s_7460b109f4d32e::t_3932c491821bd2 11,14-15,23,263-264,409-440,673-674,785-786,789-790,801-802,1207-1213,1217-1218,1227-1228,1287-1288,1325-1326,1411-1412,1427-1428,1507-1508,1651-1652,1657-1660,1733-1734,1783-1784,1801-1802,1883-1884,1945-1946,1981-1982,1991-1992
+src/app/index.tsx
+  s_7460b109f4d32e::t_423d6884df94f2 1-15,26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "ca9c6e33cd0c1eb73460d1541c2bbd5c326f4090",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
