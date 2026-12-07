@@ -24,6 +24,17 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": ["expo-sqlite", "expo-font", "expo-router", "expo-splash-screen"],
-    "scheme": "daily-expenses"
+    "scheme": "daily-expenses",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "79a9e834-2ac6-4154-a7c3-1e8e6a1ec8d0"
+      }
+    },
+    "owner": "sagar2526"
   }
 }
