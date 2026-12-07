@@ -2,13 +2,15 @@ import { Inter_400Regular, Inter_600SemiBold, Inter_700Bold, useFonts } from '@e
 import { StatusBar } from 'expo-status-bar';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { Suspense, useCallback, useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
+import { AppState, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExpenseForm } from './src/components/ExpenseForm';
 import { ExpenseHeader } from './src/components/ExpenseHeader';
 import { ExpenseList } from './src/components/ExpenseList';
+import { useAnonymousUserId } from './src/hooks/useAnonymousUserId';
 import { migrateDbIfNeeded } from './src/db/database';
 import { addExpense, deleteExpense, listExpensesBetween } from './src/db/expenses';
+import { syncPendingExpenses } from './src/db/sync';
 import type { Expense } from './src/types/expense';
 import { colors } from './src/theme';
 
@@ -25,24 +27,42 @@ function ExpenseScreen() {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  // Null until the background anonymous sign-in succeeds; the local app never waits on it.
+  const userId = useAnonymousUserId();
 
   const reload = useCallback(async () => {
     const { from, to } = todayRange();
     setExpenses(await listExpensesBetween(db, from, to));
   }, [db]);
 
+  // Pushes pending local changes; safe to call often, failures retry on the next call.
+  const pushChanges = useCallback(() => {
+    if (userId) void syncPendingExpenses(db, userId);
+  }, [db, userId]);
+
   useEffect(() => {
     reload();
   }, [reload]);
 
+  // Sync once signed in, and again whenever the app returns to the foreground.
+  useEffect(() => {
+    pushChanges();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') pushChanges();
+    });
+    return () => subscription.remove();
+  }, [pushChanges]);
+
   async function handleAdd(amountPaise: number, description: string) {
     await addExpense(db, { amountPaise, description });
     await reload();
+    pushChanges();
   }
 
   async function handleDelete(id: string) {
     await deleteExpense(db, id);
     await reload();
+    pushChanges();
   }
 
   const total = expenses.reduce((sum, e) => sum + e.amountPaise, 0);
