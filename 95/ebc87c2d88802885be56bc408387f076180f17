@@ -1,0 +1,59 @@
+src/theme.ts
+  s_7460b109f4d32e::t_5f7232401f1a4f 1,3-4,6-14
+  s_7460b109f4d32e::t_b46a6c523b759b 5
+src/components/ExpenseList.tsx
+  s_7460b109f4d32e::t_0106a26b6b6c09 3
+  s_7460b109f4d32e::t_fccd31400ac3ce 122-124
+  s_7460b109f4d32e::t_8c083b2961ca0d 73-75,80
+  s_7460b109f4d32e::t_368f806744f436 11
+  s_7460b109f4d32e::t_613072b403c789 128-129,132-138,141
+  s_7460b109f4d32e::t_6909fa8ef2f2fc 21-42
+  s_7460b109f4d32e::t_97d82937e03e2b 1-2,50,69-72,76-77,79,81,83-95,97,126-127,130-131,142
+  s_7460b109f4d32e::t_aed025b200cc56 78
+  s_7460b109f4d32e::t_49b520c0fdc114 125
+package.json
+  s_7460b109f4d32e::t_08b47a27cb5e15 15
+  s_7460b109f4d32e::t_a479476303357b 16
+  s_7460b109f4d32e::t_555bb1408babf8 18-19
+App.tsx
+  s_7460b109f4d32e::t_bcb015d73e2eb9 69-71,76-85
+  s_7460b109f4d32e::t_4dab9bd24f53d3 112
+  s_7460b109f4d32e::t_555bb1408babf8 113-125
+  s_7460b109f4d32e::t_7a76955d7b1af4 101
+  s_7460b109f4d32e::t_71bb77a53becc4 33-34
+  s_7460b109f4d32e::t_9a7cd5919e7bc6 3
+  s_7460b109f4d32e::t_c5cdd1b9c01d7c 102
+  s_7460b109f4d32e::t_1e0c14045274ae 126
+  s_7460b109f4d32e::t_2c9ba663fbd40e 14-15
+  s_7460b109f4d32e::t_4e35f35260cf06 86
+src/components/ExpenseForm.tsx
+  s_7460b109f4d32e::t_7bcb8c7da6e717 86-90
+  s_7460b109f4d32e::t_e900347a85fadf 124
+src/db/expenses.ts
+  s_7460b109f4d32e::t_1f845e21527b1b 88-100
+app.json
+  s_7460b109f4d32e::t_f5688e54670288 8
+src/components/UndoBar.tsx
+  s_7460b109f4d32e::t_083fdf1c6416a8 1-66
+src/db/expenses.test.ts
+  s_7460b109f4d32e::t_7fc04de6f1f96c 3
+  s_7460b109f4d32e::t_59fd67c1d4a57f 80-96
+bun.lock
+  s_7460b109f4d32e::t_aa12305cb62d51 17-18,21,131-132,179-182,185-186,189-192,407-408,425-428,481-482,1165-1170,1175-1176,1453-1454,1465-1466,1599-1600,1647-1654,1767-1794,1861-1876,1907-1916,1930-1933
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "95ebc87c2d88802885be56bc408387f076180f17",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
