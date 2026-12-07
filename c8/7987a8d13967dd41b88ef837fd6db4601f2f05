@@ -1,0 +1,51 @@
+App.tsx
+  s_7460b109f4d32e::t_267f8de6443124 6,26,51-53,58-59,68-71,73-80,87,94
+  s_7460b109f4d32e::t_1e9bc110421d38 11
+  s_7460b109f4d32e::t_91f2616fd7ab99 3-4,12,15-25,27-37,41-42,48,60-62,85,88-90
+  s_7460b109f4d32e::t_637e6afeb67ceb 43-47
+  s_7460b109f4d32e::t_9636c761c1ea9f 57
+  s_7460b109f4d32e::t_c31eabf6d13c8c 1,5,7-9,13,38-40,55-56,72,96
+  s_7460b109f4d32e::t_c89aa3e01e0808 64-66
+  s_7460b109f4d32e::t_cda208b66d866e 14
+  s_7460b109f4d32e::t_85100a3813697f 63
+  s_7460b109f4d32e::t_d4dbb534d01f15 67
+  s_7460b109f4d32e::t_81ab36b00134ce 86
+src/db/expenses.ts
+  s_7460b109f4d32e::t_b3463bc17935a2 68-84
+src/utils/money.ts
+  s_7460b109f4d32e::t_c5dc1f383aa02a 1-13
+src/components/ExpenseForm.tsx
+  s_7460b109f4d32e::t_b218369a4f35c6 1-128
+app.json
+  s_7460b109f4d32e::t_532a89c1f70e34 25-26
+package.json
+  s_7460b109f4d32e::t_40102974e2611f 15
+  s_7460b109f4d32e::t_532a89c1f70e34 6,10
+src/components/ExpenseList.tsx
+  s_7460b109f4d32e::t_b218369a4f35c6 2-3,5,11,25,27,77-79,84,91,100-102,120-121,126-131,143,150
+  s_7460b109f4d32e::t_7ba67f8e9e6bed 1,4,6-10,12-24,26,28-76,80-83,85-90,92-99,103-119,122-125,132-142,144-149
+src/theme.ts
+  s_7460b109f4d32e::t_b218369a4f35c6 1-19
+src/utils/money.test.ts
+  s_7460b109f4d32e::t_562199b6053e6f 1-23
+src/components/ExpenseHeader.tsx
+  s_7460b109f4d32e::t_b218369a4f35c6 1-45
+bun.lock
+  s_7460b109f4d32e::t_6483b515f849d4 8,12,17,204-205,1142-1143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "c87987a8d13967dd41b88ef837fd6db4601f2f05",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-haiku-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
