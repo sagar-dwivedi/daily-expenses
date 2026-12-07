@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "daily-expenses",
+    "name": "Spend",
     "slug": "daily-expenses",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -11,7 +11,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#09090B",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -26,10 +26,16 @@
       "expo-sqlite",
       "expo-font",
       "expo-router",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        { "backgroundColor": "#09090B", "image": "./assets/splash-icon.png", "imageWidth": 148 }
+      ],
       "expo-observe",
       "expo-system-ui"
     ],
+    "experiments": {
+      "reactCompiler": true
+    },
     "scheme": "daily-expenses",
     "extra": {
       "router": {
