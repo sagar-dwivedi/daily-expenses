@@ -1,5 +1,5 @@
 import { Inter_400Regular, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
-import { Stack } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { SQLiteProvider } from 'expo-sqlite';
@@ -9,10 +9,28 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { migrateDbIfNeeded } from '../db/database';
+import { Observe, ObserveRoot } from '../observe';
 import { colors, font } from '../theme';
+
+// React Navigation paints its own background behind sliding screens (light by default), which
+// showed as a white flash between screens. Use the app's dark colours for it.
+const navigationTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: colors.background,
+    card: colors.background,
+    border: colors.border,
+    primary: colors.accent,
+    text: colors.text,
+  },
+};
 
 // Keep the native splash up until the app is actually ready to draw.
 SplashScreen.preventAutoHideAsync();
+
+// Per-route timings for Expo Router. This must run once, before any screen mounts.
+Observe.configure({ integrations: { 'expo-router': true } });
 
 // Rendered inside the database provider, so it only mounts once the database is
 // ready. Hiding the splash here means the user never sees a blank or partial screen.
@@ -30,19 +48,34 @@ export default function RootLayout() {
   if (!fontsLoaded) return null;
 
   return (
-    <GestureHandlerRootView style={styles.root}>
-      <SafeAreaProvider>
-        <Suspense fallback={<LoadingScreen />}>
-          <SQLiteProvider databaseName="expenses.db" onInit={migrateDbIfNeeded} useSuspense>
-            <SplashGate />
-            <StatusBar style="light" />
-            <Stack
-              screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
-            />
-          </SQLiteProvider>
-        </Suspense>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <ObserveRoot errorBoundaryFallback={<ErrorScreen />}>
+      <GestureHandlerRootView style={styles.root}>
+        <SafeAreaProvider>
+          <Suspense fallback={<LoadingScreen />}>
+            <SQLiteProvider databaseName="expenses.db" onInit={migrateDbIfNeeded} useSuspense>
+              <SplashGate />
+              <StatusBar style="light" />
+              <ThemeProvider value={navigationTheme}>
+                <Stack
+                  screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
+                />
+              </ThemeProvider>
+            </SQLiteProvider>
+          </Suspense>
+        </SafeAreaProvider>
+      </GestureHandlerRootView>
+    </ObserveRoot>
+  );
+}
+
+// Shown instead of a blank screen if rendering throws. Expenses live in the local
+// database, so nothing is lost.
+function ErrorScreen() {
+  return (
+    <View style={styles.centered}>
+      <Text style={styles.errorTitle}>Something went wrong</Text>
+      <Text style={styles.errorBody}>Close and reopen the app. Your expenses are saved on this device.</Text>
+    </View>
   );
 }
 
@@ -58,7 +91,7 @@ function LoadingScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
+  root: { flex: 1, backgroundColor: colors.background },
   centered: {
     flex: 1,
     alignItems: 'center',
@@ -67,4 +100,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   loading: { color: colors.muted, fontSize: 15, fontFamily: font.regular },
+  errorTitle: { color: colors.text, fontSize: 18, fontFamily: font.semibold },
+  errorBody: {
+    color: colors.muted,
+    fontSize: 15,
+    fontFamily: font.regular,
+    textAlign: 'center',
+    paddingHorizontal: 32,
+  },
 });

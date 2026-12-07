@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { Observe } from '../observe';
 import { supabase } from './supabase';
 
 const BATCH_SIZE = 100;
@@ -47,6 +48,9 @@ export function syncPendingExpenses(db: SQLiteDatabase, userId: string): Promise
       () => setFailing(false),
       (e) => {
         console.warn('Expense sync failed; will retry', e);
+        // Report only the code: Postgres error details can quote the failing row, i.e. the expense.
+        const code = typeof e === 'object' && e !== null && 'code' in e ? String(e.code) : 'unknown';
+        Observe.reportError(new Error(`Expense sync failed (${code})`));
         setFailing(true);
       },
     );

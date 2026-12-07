@@ -8,6 +8,7 @@ import { CompareCard } from '../components/CompareCard';
 import { LineChart } from '../components/LineChart';
 import { firstExpenseDate, listExpensesBetween } from '../db/expenses';
 import type { Expense } from '../types/expense';
+import { useObserve } from '../observe';
 import { colors, font } from '../theme';
 import { formatPaise } from '../utils/money';
 import { bucketTotals, comparisons, periodRange, spanLabel, type Period } from '../utils/stats';
@@ -46,6 +47,7 @@ const PERIODS: { key: Period; label: string; title: string }[] = [
 export default function StatsScreen() {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
+  const { markInteractive } = useObserve();
   const [period, setPeriod] = useState<Period>('day');
   const [firstDate, setFirstDate] = useState<Date | null>(null);
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -67,12 +69,13 @@ export default function StatsScreen() {
           setFirstDate(first);
           setExpenses(rows);
           setLoaded(true);
+          markInteractive();
         }
       })();
       return () => {
         active = false;
       };
-    }, [db, period]),
+    }, [db, period, markInteractive]),
   );
 
   // Comparison widget: today vs the same time last week, and this week so far vs

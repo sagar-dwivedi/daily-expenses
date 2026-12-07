@@ -13,6 +13,7 @@ import { useSyncFailing } from '../hooks/useSyncFailing';
 import { addExpense, deleteExpense, listExpensesBetween, restoreExpense } from '../db/expenses';
 import { syncPendingExpenses } from '../db/sync';
 import type { Expense } from '../types/expense';
+import { useObserve } from '../observe';
 import { colors, space } from '../theme';
 
 // Local midnight to next local midnight, as UTC ISO strings for the query.
@@ -27,6 +28,7 @@ function todayRange() {
 export default function ExpenseScreen() {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
+  const { markInteractive } = useObserve();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   // The most recent delete, offered for undo for a few seconds.
   const [lastDeleted, setLastDeleted] = useState<Expense | null>(null);
@@ -51,12 +53,16 @@ export default function ExpenseScreen() {
       let active = true;
       const { from, to } = todayRange();
       listExpensesBetween(db, from, to).then((rows) => {
-        if (active) setExpenses(rows);
+        if (active) {
+          setExpenses(rows);
+          // The screen is usable once today's expenses are on it. Only the first call counts.
+          markInteractive();
+        }
       });
       return () => {
         active = false;
       };
-    }, [db]),
+    }, [db, markInteractive]),
   );
 
   // Sync once signed in, and again whenever the app returns to the foreground.

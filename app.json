@@ -16,14 +16,20 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false,
-      "package": "com.dailyexpenses.app",
-      "versionCode": 1
+      "predictiveBackGestureEnabled": true,
+      "package": "com.dailyexpenses.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": ["expo-sqlite", "expo-font", "expo-router", "expo-splash-screen"],
+    "plugins": [
+      "expo-sqlite",
+      "expo-font",
+      "expo-router",
+      "expo-splash-screen",
+      "expo-observe",
+      "expo-system-ui"
+    ],
     "scheme": "daily-expenses",
     "extra": {
       "router": {
@@ -35,6 +41,7 @@
         "projectId": "79a9e834-2ac6-4154-a7c3-1e8e6a1ec8d0"
       }
     },
-    "owner": "sagar2526"
+    "owner": "sagar2526",
+    "backgroundColor": "#09090B"
   }
 }

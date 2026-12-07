@@ -21,7 +21,8 @@
       "environment": "production",
       "android": {
         "buildType": "apk"
-      }
+      },
+      "uploadSourceMaps": true
     }
   }
 }

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, type TextInputInstance, View } from 'react-native';
 
+import { Observe } from '../observe';
 import { colors, font, space } from '../theme';
 import { parseRupeesToPaise } from '../utils/money';
 
@@ -33,6 +34,7 @@ export function ExpenseForm({ onAdd }: Props) {
       // Keep the keyboard up and return to the amount, so several expenses can be logged in a row.
       amountRef.current?.focus();
     } catch (e) {
+      Observe.reportError(e);
       setError(e instanceof Error ? e.message : 'Could not save expense');
     } finally {
       setSaving(false);

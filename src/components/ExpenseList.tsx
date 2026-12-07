@@ -3,10 +3,10 @@ import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeabl
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
 import { colors, font, space } from '../theme';
-
-const AVATAR = 36;
 import type { Expense } from '../types/expense';
 import { formatPaise } from '../utils/money';
+
+const AVATAR = 36;
 
 type Props = {
   expenses: Expense[];
