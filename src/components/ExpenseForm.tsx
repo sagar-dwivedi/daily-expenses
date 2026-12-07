@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, type TextInputInstance, View } from 'react-native';
 
-import { colors, font } from '../theme';
+import { colors, font, space } from '../theme';
 import { parseRupeesToPaise } from '../utils/money';
 
 type Props = {
@@ -81,7 +81,9 @@ export function ExpenseForm({ onAdd }: Props) {
         accessibilityRole="button"
         accessibilityState={{ disabled: !canSave }}
       >
-        <Text style={styles.buttonText}>{saving ? 'Saving…' : 'Add expense'}</Text>
+        <Text style={[styles.buttonText, !canSave && styles.buttonTextDisabled]}>
+          {saving ? 'Saving…' : 'Add expense'}
+        </Text>
       </Pressable>
     </View>
   );
@@ -93,8 +95,8 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    padding: 20,
-    gap: 14,
+    padding: space.xl,
+    gap: space.md,
   },
   amountRow: { flexDirection: 'row', alignItems: 'center' },
   currency: {
@@ -117,16 +119,19 @@ const styles = StyleSheet.create({
     color: colors.text,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
-    paddingTop: 12,
+    paddingTop: space.md,
   },
   error: { color: colors.danger, fontSize: 15, fontFamily: font.regular },
   button: {
     backgroundColor: colors.accent,
     borderRadius: 12,
     paddingVertical: 14,
+    marginTop: space.xs, // 16 dp from the field above: the primary action gets a little more air
     alignItems: 'center',
   },
   buttonPressed: { backgroundColor: colors.accentPressed },
   buttonDisabled: { backgroundColor: colors.disabled },
+  // The dark on-accent label is unreadable on the grey disabled background.
+  buttonTextDisabled: { color: colors.muted },
   buttonText: { color: colors.onAccent, fontSize: 16, fontFamily: font.semibold },
 });

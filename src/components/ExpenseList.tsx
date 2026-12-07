@@ -2,7 +2,9 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
-import { colors, font } from '../theme';
+import { colors, font, space } from '../theme';
+
+const AVATAR = 36;
 import type { Expense } from '../types/expense';
 import { formatPaise } from '../utils/money';
 
@@ -82,12 +84,23 @@ export function ExpenseList({ expenses, onDelete }: Props) {
                 />
               )}
             >
-              <View style={styles.row}>
+              <View
+                style={styles.row}
+                accessible
+                accessibilityLabel={`${item.description || 'No description'}, ${formatPaise(item.amountPaise)}, ${formatTime(item.createdAt)}`}
+                accessibilityActions={[{ name: 'delete', label: 'Delete expense' }]}
+                onAccessibilityAction={(e) => {
+                  if (e.nativeEvent.actionName === 'delete') void onDelete(item);
+                }}
+              >
                 <View style={styles.avatar}>
                   <Text style={styles.avatarText}>{(item.description.trim()[0] ?? '₹').toUpperCase()}</Text>
                 </View>
                 <View style={styles.rowMain}>
-                  <Text style={styles.rowDescription} numberOfLines={1}>
+                  <Text
+                    style={[styles.rowDescription, !item.description && styles.rowDescriptionEmpty]}
+                    numberOfLines={1}
+                  >
                     {item.description || 'No description'}
                   </Text>
                   <Text style={styles.rowTime}>{formatTime(item.createdAt)}</Text>
@@ -107,15 +120,15 @@ function Separator() {
 }
 
 const styles = StyleSheet.create({
-  wrapper: { flex: 1, marginTop: 24 },
+  wrapper: { flex: 1, marginTop: space.xxl },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'baseline',
-    marginBottom: 8,
+    marginBottom: space.md,
   },
   sectionTitle: { fontSize: 16, fontFamily: font.semibold, color: colors.text },
-  hint: { fontSize: 13, fontFamily: font.regular, color: colors.muted },
+  hint: { fontSize: 14, fontFamily: font.regular, color: colors.muted },
   card: {
     flex: 1,
     backgroundColor: colors.card,
@@ -144,27 +157,29 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
     backgroundColor: colors.card,
   },
   separator: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.border,
-    marginLeft: 68,
+    marginLeft: space.lg + AVATAR + space.md, // lines up with the text, past the avatar
   },
   avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: AVATAR,
+    height: AVATAR,
+    borderRadius: AVATAR / 2,
     backgroundColor: colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: space.md,
   },
   avatarText: { fontSize: 16, fontFamily: font.semibold, color: colors.accent },
-  rowMain: { flex: 1, marginRight: 12 },
+  rowMain: { flex: 1, marginRight: space.md },
   rowDescription: { fontSize: 16, fontFamily: font.regular, color: colors.text },
+  // A placeholder should recede behind real descriptions.
+  rowDescriptionEmpty: { color: colors.muted },
   rowTime: { fontSize: 14, fontFamily: font.regular, color: colors.muted, marginTop: 2 },
   rowAmount: {
     fontSize: 16,
@@ -187,6 +202,7 @@ const styles = StyleSheet.create({
   emptyBody: {
     color: colors.muted,
     marginTop: 4,
+    fontSize: 15,
     fontFamily: font.regular,
     textAlign: 'center',
   },

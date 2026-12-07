@@ -19,3 +19,6 @@ export const font = {
   semibold: 'Inter_600SemiBold',
   bold: 'Inter_700Bold',
 };
+
+// 4-pt spacing scale, so gaps between and inside sections stay consistent.
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 };

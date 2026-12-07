@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text } from 'react-native';
+import { AppState, KeyboardAvoidingView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ExpenseForm } from '../components/ExpenseForm';
@@ -13,7 +13,7 @@ import { useSyncFailing } from '../hooks/useSyncFailing';
 import { addExpense, deleteExpense, listExpensesBetween, restoreExpense } from '../db/expenses';
 import { syncPendingExpenses } from '../db/sync';
 import type { Expense } from '../types/expense';
-import { colors } from '../theme';
+import { colors, space } from '../theme';
 
 // Local midnight to next local midnight, as UTC ISO strings for the query.
 function todayRange() {
@@ -60,13 +60,17 @@ export default function ExpenseScreen() {
   );
 
   // Sync once signed in, and again whenever the app returns to the foreground.
+  // Reloading there too moves "today" forward if the app stayed open past midnight.
   useEffect(() => {
     pushChanges();
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') pushChanges();
+      if (state === 'active') {
+        void reload();
+        pushChanges();
+      }
     });
     return () => subscription.remove();
-  }, [pushChanges]);
+  }, [pushChanges, reload]);
 
   async function handleAdd(amountPaise: number, description: string) {
     await addExpense(db, { amountPaise, description });
@@ -96,23 +100,16 @@ export default function ExpenseScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.screen, { paddingTop: insets.top + 16, paddingBottom: insets.bottom }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={[styles.screen, { paddingTop: insets.top + space.md, paddingBottom: insets.bottom }]}
+      // Android is edge-to-edge, so the window doesn't resize for the keyboard: it needs padding too.
+      behavior="padding"
     >
-      <Pressable
-        onPress={() => router.push('/stats')}
-        style={styles.statsLink}
-        accessibilityRole="button"
-        accessibilityLabel="Open spending stats"
-        hitSlop={10}
-      >
-        <Text style={styles.statsLinkText}>Stats ›</Text>
-      </Pressable>
       <ExpenseHeader
         totalPaise={total}
         count={expenses.length}
         backupFailing={syncFailing}
         signingIn={userId === null}
+        onOpenStats={() => router.push('/stats')}
       />
       <ExpenseForm onAdd={handleAdd} />
       <ExpenseList expenses={expenses} onDelete={handleDelete} />
@@ -125,8 +122,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
-    paddingHorizontal: 20,
+    paddingHorizontal: space.xl,
   },
-  statsLink: { alignSelf: 'flex-end', marginBottom: 8 },
-  statsLinkText: { color: colors.accent, fontSize: 16, fontFamily: 'Inter_600SemiBold' },
 });
