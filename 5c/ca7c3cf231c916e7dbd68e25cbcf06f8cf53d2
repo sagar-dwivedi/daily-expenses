@@ -1,0 +1,42 @@
+src/app/index.tsx
+  s_7460b109f4d32e::t_25872f3ee864bc 4
+  s_7460b109f4d32e::t_9cfc2a2d9d83df 16
+  s_7460b109f4d32e::t_fc4ab842966453 112
+  s_7460b109f4d32e::t_189d0e094afd7e 103,125
+  s_7460b109f4d32e::t_5a799ac579448c 63,67-70,73
+  s_7460b109f4d32e::t_b40726b7f3db2d 104-105
+src/components/ExpenseForm.tsx
+  s_7460b109f4d32e::t_cd23ae6c73e3ea 99,129
+  s_7460b109f4d32e::t_189d0e094afd7e 4,98,122
+  s_7460b109f4d32e::t_f206a941e7cc75 134-135
+  s_7460b109f4d32e::t_a140053feaa18e 84-86
+src/components/ExpenseHeader.tsx
+  s_7460b109f4d32e::t_189d0e094afd7e 3,73,78,91,104,118-121
+  s_7460b109f4d32e::t_cd23ae6c73e3ea 97,100-101,107-113
+  s_7460b109f4d32e::t_0c64129b46c02a 14-18,28-29,33,36,40,43-66,74-77,79-80,82-83,85-90,92-93,95-96,99,114-117,122-130
+  s_7460b109f4d32e::t_fc4ab842966453 1,24,27,32,34-35,37-39,41-42
+src/theme.ts
+  s_7460b109f4d32e::t_189d0e094afd7e 22-24
+src/components/ExpenseList.tsx
+  s_7460b109f4d32e::t_838cc2ae2c643d 87-95
+  s_7460b109f4d32e::t_b48ed1f70427d8 100-103
+  s_7460b109f4d32e::t_cd23ae6c73e3ea 128
+  s_7460b109f4d32e::t_09a883c69d00c7 181-182
+  s_7460b109f4d32e::t_189d0e094afd7e 5-7,123,131,160-161,167,170-172,176,179,205
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "5cca7c3cf231c916e7dbd68e25cbcf06f8cf53d2",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
