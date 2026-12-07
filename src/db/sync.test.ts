@@ -5,7 +5,7 @@ import { isSyncFailing, syncPendingExpenses } from './sync'
 const mockUpsert = jest.fn()
 const mockFrom = jest.fn((_table: string) => ({ upsert: mockUpsert }))
 
-jest.mock('../../utils/supabase', () => ({
+jest.mock('./supabase', () => ({
   supabase: { from: (table: string) => mockFrom(table) },
 }))
 

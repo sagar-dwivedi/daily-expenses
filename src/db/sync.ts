@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite'
 
-import { supabase } from '../../utils/supabase'
+import { supabase } from './supabase'
 
 const BATCH_SIZE = 100
 

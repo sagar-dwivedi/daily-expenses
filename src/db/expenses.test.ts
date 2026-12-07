@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite'
 
-import { addExpense, deleteExpense, listExpenses } from './expenses'
+import { addExpense, deleteExpense, listExpensesBetween } from './expenses'
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'test-uuid' }))
 
@@ -44,7 +44,7 @@ describe('addExpense', () => {
   })
 })
 
-describe('listExpenses', () => {
+describe('listExpensesBetween', () => {
   it('maps snake_case rows to camelCase Expense objects', async () => {
     const db = fakeDb({
       getAllAsync: jest.fn().mockResolvedValue([
@@ -58,7 +58,7 @@ describe('listExpenses', () => {
       ]),
     })
 
-    expect(await listExpenses(db)).toEqual([
+    expect(await listExpensesBetween(db, '2026-01-01T00:00:00.000Z', '2026-01-02T00:00:00.000Z')).toEqual([
       {
         id: 'a',
         amountPaise: 500,

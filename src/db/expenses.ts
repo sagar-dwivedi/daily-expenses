@@ -55,16 +55,6 @@ export async function addExpense(
   return expense
 }
 
-export async function listExpenses(db: SQLiteDatabase): Promise<Expense[]> {
-  const rows = await db.getAllAsync<ExpenseRow>(
-    `SELECT id, amount_paise, description, created_at, updated_at
-     FROM expenses
-     WHERE deleted_at IS NULL
-     ORDER BY created_at DESC, id DESC`,
-  )
-  return rows.map(toExpense)
-}
-
 // Half-open range on UTC ISO timestamps: fromIso <= created_at < toIso.
 export async function listExpensesBetween(
   db: SQLiteDatabase,

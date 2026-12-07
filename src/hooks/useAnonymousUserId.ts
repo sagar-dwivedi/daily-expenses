@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AppState } from 'react-native'
 
-import { ensureAnonymousSession } from '../../utils/supabase'
+import { ensureAnonymousSession } from '../db/supabase'
 
 // Signs the install in anonymously in the background and returns the user id
 // once known. Returns null while offline or before the first sign-in succeeds,
