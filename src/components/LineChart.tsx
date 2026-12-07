@@ -94,6 +94,9 @@ export function LineChart({
   // Mark the highest point, but only when there is spending to mark.
   const peakIdx = values.length > 0 && Math.max(...values) > 0 ? values.indexOf(Math.max(...values)) : null;
 
+  // With a single point the average is that point, so the dashed line would only repeat it.
+  const showAverage = average !== undefined && average > 0 && values.length > 1;
+
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   const sel = selected !== null && points[selected] ? selected : null;
 
@@ -155,7 +158,7 @@ export function LineChart({
                 strokeWidth={StyleSheet.hairlineWidth}
               />
             ))}
-            {average !== undefined && average > 0 ? (
+            {showAverage ? (
               <Line
                 x1={PAD}
                 x2={width - PAD}
@@ -205,7 +208,7 @@ export function LineChart({
         {width > 0 ? <Text style={styles.maxLabel}>{formatValue(max)}</Text> : null}
       </View>
 
-      {average !== undefined && average > 0 && width > 0 ? (
+      {showAverage && width > 0 ? (
         <Text style={styles.averageLabel} numberOfLines={1}>
           Dashed line: average {formatValue(average)}
         </Text>
