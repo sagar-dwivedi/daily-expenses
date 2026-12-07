@@ -1,0 +1,55 @@
+src/db/database.ts
+  s_7460b109f4d32e::t_b125fe1412c934 1,3,6,8-10,26,29-30
+src/utils/stats.test.ts
+  s_7460b109f4d32e::t_b125fe1412c934 103,111
+src/app/stats.tsx
+  s_7460b109f4d32e::t_b125fe1412c934 152-160
+src/hooks/useSyncFailing.ts
+  s_7460b109f4d32e::t_b125fe1412c934 1,3,7
+src/types/expense.ts
+  s_7460b109f4d32e::t_b125fe1412c934 2-7
+src/app/_layout.tsx
+  s_7460b109f4d32e::t_b125fe1412c934 39-41
+src/components/ExpenseList.tsx
+  s_7460b109f4d32e::t_b125fe1412c934 87
+src/utils/money.test.ts
+  s_7460b109f4d32e::t_b125fe1412c934 1,5-8,11-17,21-23
+src/components/UndoBar.tsx
+  s_7460b109f4d32e::t_b125fe1412c934 1-3,5-7,10,20,23-26,28,40,66
+src/utils/money.ts
+  s_7460b109f4d32e::t_b125fe1412c934 3-4,6-8,12
+src/db/expenses.ts
+  s_7460b109f4d32e::t_b125fe1412c934 1-2,4,8-13,22,27,35-36,43,53,55,62-63,79-80,85,93-94,106-107
+app.json
+  s_7460b109f4d32e::t_b125fe1412c934 26
+src/db/expenses.test.ts
+  s_7460b109f4d32e::t_b125fe1412c934 1,3,5,13-15,20,22-25,28,30,38-41,55,65-67,71,73-75,79,81-83,88,90-92
+src/db/sync.ts
+  s_7460b109f4d32e::t_b125fe1412c934 1,3,5,8-14,17,21-22,25-27,31,35,37-38,49-50,52-53,65-66,79-80,85,92-93,95,99-100
+src/components/LineChart.tsx
+  s_7460b109f4d32e::t_b125fe1412c934 2-9
+src/db/supabase.ts
+  s_7460b109f4d32e::t_b125fe1412c934 1-2,4,6-7,10,20,23,25-26,28,30-32
+src/hooks/useAnonymousUserId.ts
+  s_7460b109f4d32e::t_b125fe1412c934 1-2,4,11,14,18-19,21,25,27-28,31-34,36
+src/db/sync.test.ts
+  s_7460b109f4d32e::t_b125fe1412c934 1,3,5-6,10,19,24-30,34-36,40,42,44,58,63-64,67-68,70,72-74,77,79,81-82,85-86,88,90-93,97-98,100,102-104
+src/components/CompareCard.tsx
+  s_7460b109f4d32e::t_b125fe1412c934 39-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "29f0e099ba55acaea02f579a09bc3571d56885f1",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
