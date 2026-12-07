@@ -8,6 +8,7 @@ import { ExpenseForm } from './src/components/ExpenseForm';
 import { ExpenseHeader } from './src/components/ExpenseHeader';
 import { ExpenseList } from './src/components/ExpenseList';
 import { useAnonymousUserId } from './src/hooks/useAnonymousUserId';
+import { useSyncFailing } from './src/hooks/useSyncFailing';
 import { migrateDbIfNeeded } from './src/db/database';
 import { addExpense, deleteExpense, listExpensesBetween } from './src/db/expenses';
 import { syncPendingExpenses } from './src/db/sync';
@@ -29,6 +30,8 @@ function ExpenseScreen() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   // Null until the background anonymous sign-in succeeds; the local app never waits on it.
   const userId = useAnonymousUserId();
+  // Backup is paused if we aren't signed in yet or the last attempt failed.
+  const syncFailing = useSyncFailing();
 
   const reload = useCallback(async () => {
     const { from, to } = todayRange();
@@ -72,7 +75,11 @@ function ExpenseScreen() {
       style={[styles.screen, { paddingTop: insets.top + 16, paddingBottom: insets.bottom }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ExpenseHeader totalPaise={total} count={expenses.length} />
+      <ExpenseHeader
+        totalPaise={total}
+        count={expenses.length}
+        backupPaused={syncFailing || userId === null}
+      />
       <ExpenseForm onAdd={handleAdd} />
       <ExpenseList expenses={expenses} onDelete={handleDelete} />
       <StatusBar style="dark" />

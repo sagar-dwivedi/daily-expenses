@@ -11,15 +11,18 @@ function todayLabel() {
   });
 }
 
-type Props = { totalPaise: number; count: number };
+type Props = { totalPaise: number; count: number; backupPaused: boolean };
 
-export function ExpenseHeader({ totalPaise, count }: Props) {
+export function ExpenseHeader({ totalPaise, count, backupPaused }: Props) {
   return (
     <View style={styles.header}>
       <Text style={styles.dateLabel}>{todayLabel()}</Text>
       <Text style={styles.title}>Today&apos;s spending</Text>
       <Text style={styles.total}>{formatPaise(totalPaise)}</Text>
       <Text style={styles.count}>{count === 1 ? '1 expense' : `${count} expenses`}</Text>
+      {backupPaused ? (
+        <Text style={styles.backup}>Backup paused. Changes are saved on this device.</Text>
+      ) : null}
     </View>
   );
 }
@@ -42,4 +45,5 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   count: { color: colors.muted, marginTop: 2, fontFamily: font.regular },
+  backup: { color: colors.danger, marginTop: 8, fontSize: 13, fontFamily: font.regular },
 });
