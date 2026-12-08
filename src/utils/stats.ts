@@ -22,8 +22,7 @@ export function periodRange(period: Period, now: Date): PeriodRange {
   }
 
   if (period === 'week') {
-    // getDay() is 0 for Sunday; shift so Monday is the first day of the week.
-    const monday = addDays(today, -((today.getDay() + 6) % 7));
+    const monday = mondayOf(today);
     const first = addDays(monday, -7 * (WEEKS_SHOWN - 1));
     return buckets(first, WEEKS_SHOWN, 7, dayLabel, dayLabel);
   }
@@ -66,6 +65,11 @@ function addDays(d: Date, days: number): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
 }
 
+// The Monday on or before `day`. getDay() is 0 for Sunday, so shift to make Monday the week's start.
+function mondayOf(day: Date): Date {
+  return addDays(day, -((day.getDay() + 6) % 7));
+}
+
 function dayLabel(d: Date): string {
   return `${d.getDate()} ${d.toLocaleString(undefined, { month: 'short' })}`;
 }
@@ -95,7 +99,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // so far vs the same point of last week.
 export function comparisons(now: Date) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const monday = addDays(today, -((today.getDay() + 6) % 7));
+  const monday = mondayOf(today);
   return {
     day: {
       current: { start: today, end: now },

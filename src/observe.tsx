@@ -1,14 +1,12 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ComponentProps, ComponentType } from 'react';
+import type * as Real from 'expo-observe';
 
-// The part of expo-observe this app uses.
+// The part of expo-observe this app uses, typed from the package itself so a changed signature
+// fails the typecheck. Type-only imports are erased, so this is safe in Expo Go.
 type ObserveApi = {
-  Observe: {
-    configure(config: { integrations?: Record<string, boolean>; dispatchingEnabled?: boolean }): void;
-    reportError(error: unknown): void;
-    logEvent(name: string, options?: { attributes?: Record<string, string | number | boolean> }): void;
-  };
-  ObserveRoot: (props: { children?: ReactNode; errorBoundaryFallback?: ReactElement }) => ReactElement | null;
-  useObserve(): { markInteractive(): void };
+  Observe: Pick<typeof Real.Observe, 'configure' | 'reportError' | 'logEvent'>;
+  ObserveRoot: ComponentType<ComponentProps<typeof Real.ObserveRoot>>;
+  useObserve(): Pick<ReturnType<typeof Real.useObserve>, 'markInteractive'>;
 };
 
 // Used when the native module is missing.

@@ -56,17 +56,27 @@ export function useExpenses() {
 
   const remove = useCallback(
     async (expense: Expense) => {
-      await deleteExpense(db, expense.id);
-      setLastDeleted(expense);
+      // Callers fire this without awaiting, so a failed write is reported here; the row simply stays.
+      try {
+        await deleteExpense(db, expense.id);
+        setLastDeleted(expense);
+      } catch (e) {
+        Observe.reportError(e);
+      }
     },
     [db],
   );
 
   const undo = useCallback(async () => {
     if (!lastDeleted) return;
-    const { id } = lastDeleted;
+    const deleted = lastDeleted;
     setLastDeleted(null);
-    await restoreExpense(db, id);
+    try {
+      await restoreExpense(db, deleted.id);
+    } catch (e) {
+      Observe.reportError(e);
+      setLastDeleted(deleted); // still offered, so the tap isn't silently lost
+    }
   }, [db, lastDeleted]);
 
   const dismissUndo = useCallback(() => setLastDeleted(null), []);
