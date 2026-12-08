@@ -18,8 +18,11 @@ create index if not exists expenses_user_updated_idx
 
 alter table public.expenses enable row level security;
 
--- The client only upserts and selects. There is deliberately no delete policy.
-grant select, insert, update on public.expenses to authenticated;
+-- Existing projects hand every Data API role full privileges on new tables by default. Start from
+-- nothing and grant only what the client uses: it upserts and selects, and never deletes.
+revoke all on table public.expenses from anon, authenticated;
+grant select, insert, update on table public.expenses to authenticated;
+grant select, insert, update, delete on table public.expenses to service_role;
 
 -- (select auth.uid()) is evaluated once per query instead of once per row.
 drop policy if exists "expenses_select_own" on public.expenses;
