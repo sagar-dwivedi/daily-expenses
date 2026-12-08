@@ -1,0 +1,23 @@
+.gitignore
+  s_7460b109f4d32e::t_37198f5be534fa 47
+src/db/database.test.ts
+  s_7460b109f4d32e::t_63ace1bcbfb3fe 1-96
+src/game/engine.test.ts
+  s_7460b109f4d32e::t_c46cf38ae44576 27-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "2e045cfd341983194f19f46657255072e6542319",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "unknown"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
