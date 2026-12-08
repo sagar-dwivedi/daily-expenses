@@ -3,3 +3,5 @@ dist
 .expo
 bun.lock
 expo-env.d.ts
+coverage
+.eslintcache

@@ -41,12 +41,10 @@
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web",
     "test": "jest",
     "lint": "expo lint -- --cache",
     "typecheck": "tsc --noEmit",
-    "check": "tsc --noEmit && expo lint -- --cache && jest",
+    "check": "tsc --noEmit && prettier --check . && expo lint -- --cache && jest",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
