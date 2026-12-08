@@ -11,14 +11,16 @@ export function friendlyAuthError(err: AuthFailure): string {
       return 'Wrong email or password.';
     case 'email_not_confirmed':
       return 'Confirm your email first: check your inbox for the link.';
-    case 'weak_password':
-      return 'Choose a stronger password, at least 6 characters.';
     case 'over_request_rate_limit':
     case 'over_email_send_rate_limit':
       return 'Too many attempts. Wait a few minutes and try again.';
     case 'signup_disabled':
+    case 'email_provider_disabled':
       return 'New accounts are turned off right now.';
+    case 'user_banned':
+      return 'This account has been blocked.';
     default:
+      // Includes weak_password: the server's message states the project's actual password rules.
       return err.message;
   }
 }

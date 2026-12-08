@@ -12,6 +12,16 @@ describe('friendlyAuthError', () => {
     );
   });
 
+  it("shows the server's own wording for a weak password, since the project sets the rules", () => {
+    const message = 'Password should contain at least one uppercase letter.';
+    expect(friendlyAuthError({ code: 'weak_password', message })).toBe(message);
+  });
+
+  it('explains disabled sign-ups and banned accounts', () => {
+    expect(friendlyAuthError({ code: 'email_provider_disabled', message: 'x' })).toMatch(/turned off/);
+    expect(friendlyAuthError({ code: 'user_banned', message: 'x' })).toMatch(/blocked/);
+  });
+
   it('falls back to the original message for unknown errors', () => {
     expect(friendlyAuthError({ code: 'something_new', message: 'Original' })).toBe('Original');
   });
