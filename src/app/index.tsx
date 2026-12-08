@@ -10,12 +10,11 @@ import { GameBar } from '../components/GameBar';
 import { ExpenseHeader } from '../components/ExpenseHeader';
 import { ExpenseList } from '../components/ExpenseList';
 import { UndoBar } from '../components/UndoBar';
-import { dayKey } from '../game/engine';
-import { useAnonymousUserId } from '../hooks/useAnonymousUserId';
+import { useAuthUser } from '../hooks/useAuthUser';
 import { useGame } from '../hooks/useGame';
 import { useSyncFailing } from '../hooks/useSyncFailing';
 import { addExpense, deleteExpense, listExpensesBetween, restoreExpense } from '../db/expenses';
-import { syncPendingExpenses } from '../db/sync';
+import { bumpDataVersion, useDataVersion } from '../db/dataVersion';
 import type { Expense } from '../types/expense';
 import { Observe, useObserve } from '../observe';
 import { colors, space } from '../theme';
@@ -39,29 +38,13 @@ export default function ExpenseScreen() {
   const splashHidden = useRef(false);
   // The most recent delete, offered for undo for a few seconds.
   const [lastDeleted, setLastDeleted] = useState<Expense | null>(null);
-  // Null until the background anonymous sign-in succeeds; the local app never waits on it.
-  const userId = useAnonymousUserId(loaded);
-  // Sign-in is quick and invisible in the normal case, so only say "Setting up backup…" if it drags.
-  const [signInSlow, setSignInSlow] = useState(false);
-  useEffect(() => {
-    if (!loaded) return;
-    const timer = setTimeout(() => setSignInSlow(true), 2000);
-    return () => clearTimeout(timer);
-  }, [loaded]);
-  // Backup is paused if we aren't signed in yet or the last attempt failed.
+  // Undefined until the stored session is read, null when signed out; the local app never waits on it.
+  const user = useAuthUser(loaded);
+  const version = useDataVersion();
+  // Backup is paused if the last attempt failed.
   const syncFailing = useSyncFailing();
 
-  const reload = useCallback(async () => {
-    const { from, to } = todayRange();
-    setExpenses(await listExpensesBetween(db, from, to));
-  }, [db]);
-
-  // Pushes pending local changes; safe to call often, failures retry on the next call.
-  const pushChanges = useCallback(() => {
-    if (userId) void syncPendingExpenses(db, userId);
-  }, [db, userId]);
-
-  // Load on first show and whenever the screen regains focus.
+  // Load on first show, when the screen regains focus, and whenever the expense data changes.
   useFocusEffect(
     useCallback(() => {
       let active = true;
@@ -84,33 +67,26 @@ export default function ExpenseScreen() {
       return () => {
         active = false;
       };
-    }, [db, markInteractive]),
+      // `version` is a deliberate trigger: reload when the expense data changes.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [db, markInteractive, version]),
   );
 
-  // Sync once signed in, and again whenever the app returns to the foreground.
-  // Reloading there too moves "today" forward if the app stayed open past midnight.
+  // A new day may have started while the app was in the background: bump so "today" moves on.
   useEffect(() => {
-    pushChanges();
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') {
-        void reload();
-        pushChanges();
-      }
+      if (state === 'active') bumpDataVersion();
     });
     return () => subscription.remove();
-  }, [pushChanges, reload]);
+  }, []);
 
   async function handleAdd(amountPaise: number, description: string) {
     await addExpense(db, { amountPaise, description });
-    await reload();
-    pushChanges();
   }
 
   async function handleDelete(expense: Expense) {
     await deleteExpense(db, expense.id);
     setLastDeleted(expense);
-    await reload();
-    pushChanges();
   }
 
   async function handleUndo() {
@@ -118,13 +94,11 @@ export default function ExpenseScreen() {
     const { id } = lastDeleted;
     setLastDeleted(null);
     await restoreExpense(db, id);
-    await reload();
-    pushChanges();
   }
 
   const handleUndoExpire = useCallback(() => setLastDeleted(null), []);
 
-  const game = useGame(`${expenses.map((e) => e.id).join()}|${dayKey(new Date())}`, loaded);
+  const game = useGame(loaded);
   const total = expenses.reduce((sum, e) => sum + e.amountPaise, 0);
 
   return (
@@ -137,8 +111,9 @@ export default function ExpenseScreen() {
         totalPaise={total}
         count={expenses.length}
         backupFailing={syncFailing}
-        signingIn={signInSlow && userId === null}
+        signedIn={user === undefined ? undefined : user !== null}
         onOpenStats={() => router.navigate('/stats')}
+        onOpenAccount={() => router.navigate('/account')}
       />
       <GameBar game={game} onPress={() => router.navigate('/badges')} />
       <ExpenseForm onAdd={handleAdd} />

@@ -120,7 +120,7 @@ function Separator() {
 }
 
 const styles = StyleSheet.create({
-  wrapper: { flex: 1, marginTop: space.xxl },
+  wrapper: { flex: 1, marginTop: space.lg },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',

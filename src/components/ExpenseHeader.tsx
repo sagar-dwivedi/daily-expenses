@@ -5,7 +5,7 @@ import { formatPaise } from '../utils/money';
 
 function todayLabel() {
   return new Date().toLocaleDateString(undefined, {
-    weekday: 'long',
+    weekday: 'short',
     day: 'numeric',
     month: 'short',
   });
@@ -20,20 +20,50 @@ type Props = {
   totalPaise: number;
   count: number;
   backupFailing: boolean; // the last backup attempt failed
-  signingIn: boolean; // the anonymous sign-in hasn't completed yet
+  signedIn?: boolean; // undefined while the stored session is still being read
   onOpenStats: () => void;
+  onOpenAccount: () => void;
 };
 
-export function ExpenseHeader({ totalPaise, count, backupFailing, signingIn, onOpenStats }: Props) {
+export function ExpenseHeader({
+  totalPaise,
+  count,
+  backupFailing,
+  signedIn,
+  onOpenStats,
+  onOpenAccount,
+}: Props) {
   const total = formatPaise(totalPaise);
+  // Backup state only earns space when it needs action: the last backup failed, or not signed in.
+  const chip = backupFailing
+    ? { text: 'Backup paused', label: 'Backup paused, open account', failing: true }
+    : signedIn === false
+      ? { text: 'Sign in', label: 'Not backed up, sign in', failing: false }
+      : null;
 
   return (
     <View style={styles.header}>
       <View style={styles.topRow}>
-        <Text style={styles.date}>{todayLabel()}</Text>
+        <Text style={styles.date} numberOfLines={1}>
+          {todayLabel()} · {countLabel(count)}
+        </Text>
+        {chip ? (
+          <Pressable
+            onPress={onOpenAccount}
+            style={({ pressed }) => [
+              styles.chip,
+              chip.failing && styles.chipFailing,
+              pressed && styles.pressed,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={chip.label}
+          >
+            <Text style={[styles.chipText, chip.failing && styles.chipTextFailing]}>{chip.text}</Text>
+          </Pressable>
+        ) : null}
         <Pressable
           onPress={onOpenStats}
-          style={({ pressed }) => [styles.statsButton, pressed && styles.statsButtonPressed]}
+          style={({ pressed }) => [styles.chip, styles.statsChip, pressed && styles.pressed]}
           accessibilityRole="button"
           accessibilityLabel="Open spending stats"
         >
@@ -41,7 +71,6 @@ export function ExpenseHeader({ totalPaise, count, backupFailing, signingIn, onO
         </Pressable>
       </View>
 
-      <Text style={styles.label}>Today&apos;s spending</Text>
       {/* One line that shrinks for large amounts instead of wrapping. */}
       <Text
         style={styles.total}
@@ -51,81 +80,41 @@ export function ExpenseHeader({ totalPaise, count, backupFailing, signingIn, onO
       >
         {total}
       </Text>
-      <Text style={styles.count}>{countLabel(count)}</Text>
-
-      {backupFailing || signingIn ? (
-        <View
-          style={[styles.status, backupFailing && styles.statusFailing]}
-          accessibilityRole={backupFailing ? 'alert' : undefined}
-          accessibilityLiveRegion="polite"
-        >
-          <View style={[styles.dot, { backgroundColor: backupFailing ? colors.danger : colors.muted }]} />
-          <Text style={[styles.statusText, backupFailing && styles.statusTextFailing]}>
-            {backupFailing ? 'Backup paused · saved on this device' : 'Setting up backup…'}
-          </Text>
-        </View>
-      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { marginBottom: space.xxl },
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: space.lg,
-  },
+  header: { marginBottom: space.sm },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   date: {
+    flex: 1,
     color: colors.muted,
-    fontSize: 14,
+    fontSize: 13,
     fontFamily: font.semibold,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
   },
-  // A real tap target (at least 40 dp tall) rather than bare text.
-  statsButton: {
+  // Real tap targets (40 dp tall) rather than bare text.
+  chip: {
     minHeight: 40,
     justifyContent: 'center',
     paddingHorizontal: space.lg,
     borderRadius: 20,
-    backgroundColor: colors.accentSoft,
+    backgroundColor: colors.elevated,
   },
-  statsButtonPressed: { opacity: 0.7 },
+  chipFailing: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.danger },
+  chipText: { color: colors.text, fontSize: 14, fontFamily: font.semibold },
+  chipTextFailing: { color: colors.danger },
+  statsChip: { backgroundColor: colors.accentSoft },
+  pressed: { opacity: 0.7 },
   statsText: { color: colors.accent, fontSize: 15, fontFamily: font.semibold },
-  label: { fontSize: 16, lineHeight: 22, fontFamily: font.regular, color: colors.muted },
   total: {
     fontSize: 44,
     lineHeight: 52,
     includeFontPadding: false, // Android adds extra space around the glyphs otherwise
     fontFamily: font.bold,
     color: colors.text,
-    marginTop: space.xs,
     fontVariant: ['tabular-nums'],
   },
-  count: {
-    color: colors.muted,
-    fontSize: 15,
-    lineHeight: 20,
-    fontFamily: font.regular,
-    marginTop: space.xs,
-  },
-  status: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: space.sm,
-    marginTop: space.md,
-    paddingVertical: space.sm - 2,
-    paddingHorizontal: space.md,
-    borderRadius: 14,
-    backgroundColor: colors.card,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  statusFailing: { borderColor: colors.danger },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  statusText: { color: colors.muted, fontSize: 14, fontFamily: font.regular },
-  statusTextFailing: { color: colors.danger },
 });

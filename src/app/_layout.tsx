@@ -11,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { migrateDbIfNeeded } from '../db/database';
 import { Observe, ObserveRoot } from '../observe';
 import { colors, font } from '../theme';
+import { useBackup } from '../hooks/useBackup';
 
 // React Navigation paints its own background behind sliding screens (light by default), which
 // showed as a white flash between screens. Use the app's dark colours for it.
@@ -44,6 +45,12 @@ function SplashGate() {
   return null;
 }
 
+// Runs the cloud backup for the whole app; it needs the database, so it sits inside the provider.
+function Backup() {
+  useBackup();
+  return null;
+}
+
 // Root layout: fonts, gestures, safe areas and the local database wrap every route.
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_600SemiBold, Inter_700Bold });
@@ -57,6 +64,7 @@ export default function RootLayout() {
           <Suspense fallback={<LoadingScreen />}>
             <SQLiteProvider databaseName="expenses.db" onInit={migrateDbIfNeeded} useSuspense>
               <SplashGate />
+              <Backup />
               <StatusBar style="light" />
               <ThemeProvider value={navigationTheme}>
                 <Stack

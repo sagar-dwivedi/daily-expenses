@@ -43,50 +43,51 @@ export function ExpenseForm({ onAdd }: Props) {
 
   return (
     <View style={styles.card}>
-      <View style={styles.amountRow}>
-        <Text style={styles.currency}>₹</Text>
+      <View style={styles.row}>
+        <View style={styles.amountRow}>
+          <Text style={styles.currency}>₹</Text>
+          <TextInput
+            ref={amountRef}
+            style={styles.amountInput}
+            placeholder="0.00"
+            placeholderTextColor={colors.muted}
+            keyboardType="decimal-pad"
+            value={amount}
+            onChangeText={(text) => {
+              setAmount(text);
+              if (error) setError(null);
+            }}
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => descriptionRef.current?.focus()}
+          />
+        </View>
         <TextInput
-          ref={amountRef}
-          style={styles.amountInput}
-          placeholder="0.00"
+          ref={descriptionRef}
+          style={styles.descriptionInput}
+          placeholder="What for? (optional)"
           placeholderTextColor={colors.muted}
-          keyboardType="decimal-pad"
-          value={amount}
-          onChangeText={(text) => {
-            setAmount(text);
-            if (error) setError(null);
-          }}
-          returnKeyType="next"
-          submitBehavior="submit"
-          onSubmitEditing={() => descriptionRef.current?.focus()}
+          value={description}
+          onChangeText={setDescription}
+          returnKeyType="done"
+          onSubmitEditing={handleAdd}
         />
+        <Pressable
+          onPress={handleAdd}
+          disabled={!canSave}
+          style={({ pressed }) => [
+            styles.button,
+            !canSave && styles.buttonDisabled,
+            pressed && canSave && styles.buttonPressed,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel={saving ? 'Saving' : 'Add expense'}
+          accessibilityState={{ disabled: !canSave }}
+        >
+          <Text style={[styles.buttonText, !canSave && styles.buttonTextDisabled]}>+</Text>
+        </Pressable>
       </View>
-      <TextInput
-        ref={descriptionRef}
-        style={styles.descriptionInput}
-        placeholder="What was it for? (optional)"
-        placeholderTextColor={colors.muted}
-        value={description}
-        onChangeText={setDescription}
-        returnKeyType="done"
-        onSubmitEditing={handleAdd}
-      />
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Pressable
-        onPress={handleAdd}
-        disabled={!canSave}
-        style={({ pressed }) => [
-          styles.button,
-          !canSave && styles.buttonDisabled,
-          pressed && canSave && styles.buttonPressed,
-        ]}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !canSave }}
-      >
-        <Text style={[styles.buttonText, !canSave && styles.buttonTextDisabled]}>
-          {saving ? 'Saving…' : 'Add expense'}
-        </Text>
-      </Pressable>
     </View>
   );
 }
@@ -97,43 +98,42 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    padding: space.xl,
-    gap: space.md,
+    padding: space.md,
+    gap: space.sm,
   },
-  amountRow: { flexDirection: 'row', alignItems: 'center' },
-  currency: {
-    fontSize: 28,
-    fontFamily: font.semibold,
-    color: colors.muted,
-    marginRight: 6,
-  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  amountRow: { flexDirection: 'row', alignItems: 'center', width: 116 },
+  currency: { fontSize: 22, fontFamily: font.semibold, color: colors.muted, marginRight: 4 },
   amountInput: {
     flex: 1,
-    fontSize: 28,
+    fontSize: 22,
     fontFamily: font.semibold,
     color: colors.text,
     paddingVertical: 4,
     fontVariant: ['tabular-nums'],
   },
   descriptionInput: {
+    flex: 1,
     fontSize: 16,
     fontFamily: font.regular,
     color: colors.text,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-    paddingTop: space.md,
+    paddingVertical: space.sm,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderLeftColor: colors.border,
+    paddingLeft: space.md,
   },
-  error: { color: colors.danger, fontSize: 15, fontFamily: font.regular },
+  error: { color: colors.danger, fontSize: 14, fontFamily: font.regular },
+  // A 48 dp round button: a "+" says "add" without a label row of its own.
   button: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: colors.accent,
-    borderRadius: 12,
-    paddingVertical: 14,
-    marginTop: space.xs, // 16 dp from the field above: the primary action gets a little more air
     alignItems: 'center',
+    justifyContent: 'center',
   },
   buttonPressed: { backgroundColor: colors.accentPressed },
   buttonDisabled: { backgroundColor: colors.disabled },
-  // The dark on-accent label is unreadable on the grey disabled background.
   buttonTextDisabled: { color: colors.muted },
-  buttonText: { color: colors.onAccent, fontSize: 16, fontFamily: font.semibold },
+  buttonText: { color: colors.onAccent, fontSize: 28, lineHeight: 32, fontFamily: font.semibold },
 });

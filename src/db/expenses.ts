@@ -2,6 +2,7 @@ import * as Crypto from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import type { Expense } from '../types/expense';
+import { bumpDataVersion } from './dataVersion';
 
 // Raw SQLite row shape; mapped to the app's Expense type below.
 type ExpenseRow = {
@@ -51,6 +52,7 @@ export async function addExpense(
     expense.createdAt,
     expense.updatedAt,
   );
+  bumpDataVersion();
 
   return expense;
 }
@@ -91,6 +93,7 @@ export async function deleteExpense(db: SQLiteDatabase, id: string): Promise<boo
     now,
     id,
   );
+  bumpDataVersion();
   return result.changes > 0;
 }
 
@@ -104,6 +107,7 @@ export async function restoreExpense(db: SQLiteDatabase, id: string): Promise<bo
     new Date().toISOString(),
     id,
   );
+  bumpDataVersion();
   return result.changes > 0;
 }
 
@@ -113,4 +117,12 @@ export async function listAllEntries(db: SQLiteDatabase): Promise<{ createdAt: s
     `SELECT created_at FROM expenses WHERE deleted_at IS NULL`,
   );
   return rows.map((r) => ({ createdAt: r.created_at }));
+}
+
+// How many expenses still wait to be backed up.
+export async function pendingCount(db: SQLiteDatabase): Promise<number> {
+  const row = await db.getFirstAsync<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM expenses WHERE sync_status = 'pending'`,
+  );
+  return row?.n ?? 0;
 }

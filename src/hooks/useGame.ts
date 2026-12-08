@@ -1,14 +1,15 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 
+import { useDataVersion } from '../db/dataVersion';
 import { listAllEntries } from '../db/expenses';
 import { computeGame, type GameState } from '../game/engine';
 
-// Recomputes when `refreshKey` changes. The main screen passes a key that changes on add, delete and
-// midnight, and holds the scan (`enabled` false) until its own first load is done, so the two
-// queries don't compete at launch. The badges screen omits both and loads once.
-export function useGame(refreshKey?: unknown, enabled = true): GameState | null {
+// Recomputes whenever the expense data changes. `enabled` lets the main screen hold the scan off
+// until its own first load is done, so the two queries don't compete at launch.
+export function useGame(enabled = true): GameState | null {
   const db = useSQLiteContext();
+  const version = useDataVersion();
   const [game, setGame] = useState<GameState | null>(null);
   useEffect(() => {
     if (!enabled) return;
@@ -19,6 +20,6 @@ export function useGame(refreshKey?: unknown, enabled = true): GameState | null 
     return () => {
       active = false;
     };
-  }, [db, refreshKey, enabled]);
+  }, [db, version, enabled]);
   return game;
 }

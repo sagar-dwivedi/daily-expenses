@@ -1,6 +1,8 @@
+import * as Crypto from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { Observe } from '../observe';
+import { bumpDataVersion } from './dataVersion';
 import { supabase } from './supabase';
 
 const BATCH_SIZE = 100;
@@ -43,6 +45,7 @@ export function subscribeSyncStatus(listener: () => void): () => void {
 // rows pending, flags sync as failing, and the next trigger retries them.
 export function syncPendingExpenses(db: SQLiteDatabase, userId: string): Promise<void> {
   queue = queue
+    .then(() => rekeyForeignRows(db, userId))
     .then(() => pushPending(db, userId))
     .then(
       () => setFailing(false),
@@ -55,6 +58,121 @@ export function syncPendingExpenses(db: SQLiteDatabase, userId: string): Promise
       },
     );
   return queue;
+}
+
+// Rows last backed up under another account (or the old anonymous user) can't be written by this
+// one: row-level security rejects an upsert onto an id someone else owns. Give them fresh ids and
+// queue them again, so signing in uploads everything on this device to the new account.
+async function rekeyForeignRows(db: SQLiteDatabase, userId: string) {
+  const rows = await db.getAllAsync<{ id: string }>(
+    'SELECT id FROM expenses WHERE owner IS NOT NULL AND owner != ?',
+    userId,
+  );
+  if (rows.length === 0) return;
+  await db.withTransactionAsync(async () => {
+    for (const { id } of rows) {
+      await db.runAsync(
+        `UPDATE expenses SET id = ?, owner = ?, sync_status = 'pending' WHERE id = ?`,
+        Crypto.randomUUID(),
+        userId,
+        id,
+      );
+    }
+  });
+}
+
+const PULL_PAGE = 1000;
+
+type RemoteRow = {
+  id: string;
+  amount_paise: number | string;
+  description: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+// Postgres hands timestamps back as "2026-01-01T00:00:00+00:00"; the local database stores and
+// compares the "...Z" form from toISOString, so normalise before writing.
+const iso = (value: string) => new Date(value).toISOString();
+
+// Copies this account's expenses from Supabase into the local database: a new phone gets its
+// history back, and edits made on another device arrive. Only rows newer than the latest one
+// already backed up are fetched. A local row with unsent changes is never overwritten, and a
+// remote row only replaces a local one that is older. Returns how many local rows changed;
+// never rejects, so a failure just means the next call tries again.
+export async function restoreExpenses(db: SQLiteDatabase, userId: string): Promise<number> {
+  const run = queue.then(() => pullRemote(db, userId));
+  queue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  try {
+    const changed = await run;
+    if (changed > 0) bumpDataVersion();
+    return changed;
+  } catch (e) {
+    console.warn('Expense restore failed; will retry', e);
+    const code = typeof e === 'object' && e !== null && 'code' in e ? String(e.code) : 'unknown';
+    Observe.reportError(new Error(`Expense restore failed (${code})`));
+    return 0;
+  }
+}
+
+async function pullRemote(db: SQLiteDatabase, userId: string): Promise<number> {
+  const cursor = await db.getFirstAsync<{ latest: string | null }>(
+    `SELECT MAX(updated_at) AS latest FROM expenses WHERE sync_status = 'synced' AND owner = ?`,
+    userId,
+  );
+  let changed = 0;
+  // Keyset paging on (updated_at, id): each page starts after the last row of the previous one, so
+  // it stays fast and never skips or repeats a row (offset paging does both on a changing table).
+  let after: RemoteRow | null = null;
+  while (true) {
+    let query = supabase.from('expenses').select('*').eq('user_id', userId);
+    if (after) {
+      query = query.or(
+        `updated_at.gt.${after.updated_at},and(updated_at.eq.${after.updated_at},id.gt.${after.id})`,
+      );
+    } else if (cursor?.latest) {
+      query = query.gte('updated_at', cursor.latest);
+    }
+    const { data, error } = await query
+      .order('updated_at')
+      .order('id')
+      .limit(PULL_PAGE)
+      .overrideTypes<RemoteRow[], { merge: false }>();
+    if (error) throw error;
+    const rows = data ?? [];
+
+    await db.withTransactionAsync(async () => {
+      for (const row of rows) {
+        const result = await db.runAsync(
+          `INSERT INTO expenses (id, amount_paise, description, created_at, updated_at, deleted_at, sync_status, owner)
+           VALUES (?, ?, ?, ?, ?, ?, 'synced', ?)
+           ON CONFLICT(id) DO UPDATE SET
+             amount_paise = excluded.amount_paise,
+             description = excluded.description,
+             created_at = excluded.created_at,
+             updated_at = excluded.updated_at,
+             deleted_at = excluded.deleted_at,
+             sync_status = 'synced',
+             owner = excluded.owner
+           WHERE expenses.sync_status = 'synced' AND excluded.updated_at > expenses.updated_at`,
+          row.id,
+          Number(row.amount_paise),
+          row.description ?? '',
+          iso(row.created_at),
+          iso(row.updated_at),
+          row.deleted_at ? iso(row.deleted_at) : null,
+          userId,
+        );
+        changed += result.changes;
+      }
+    });
+    if (rows.length < PULL_PAGE) return changed;
+    after = rows[rows.length - 1];
+  }
 }
 
 async function pushPending(db: SQLiteDatabase, userId: string) {
@@ -90,7 +208,8 @@ async function pushPending(db: SQLiteDatabase, userId: string) {
     await db.withTransactionAsync(async () => {
       for (const row of rows) {
         const result = await db.runAsync(
-          `UPDATE expenses SET sync_status = 'synced' WHERE id = ? AND updated_at = ?`,
+          `UPDATE expenses SET sync_status = 'synced', owner = ? WHERE id = ? AND updated_at = ?`,
+          userId,
           row.id,
           row.updated_at,
         );

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CompareCard } from '../components/CompareCard';
 import { LineChart } from '../components/LineChart';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { useDataVersion } from '../db/dataVersion';
 import { firstExpenseDate, listExpensesBetween } from '../db/expenses';
 import type { Expense } from '../types/expense';
 import { useObserve } from '../observe';
@@ -47,6 +48,7 @@ const PERIODS: { key: Period; label: string; title: string }[] = [
 
 export default function StatsScreen() {
   const db = useSQLiteContext();
+  const version = useDataVersion(); // reload when rows change, e.g. a restore finishing in the background
   const insets = useSafeAreaInsets();
   const { markInteractive } = useObserve();
   const [period, setPeriod] = useState<Period>('day');
@@ -76,7 +78,9 @@ export default function StatsScreen() {
       return () => {
         active = false;
       };
-    }, [db, period, markInteractive]),
+      // `version` is a deliberate trigger: reload when the expense data changes.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [db, period, markInteractive, version]),
   );
 
   // Comparison widget: today vs the same time last week, and this week so far vs
@@ -102,7 +106,9 @@ export default function StatsScreen() {
       return () => {
         active = false;
       };
-    }, [db]),
+      // `version` is a deliberate trigger: reload when the expense data changes.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [db, version]),
   );
 
   const periodTitle = PERIODS.find((p) => p.key === period)?.title ?? '';

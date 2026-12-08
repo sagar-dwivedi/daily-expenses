@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase) {
   await db.execAsync('PRAGMA journal_mode = WAL');
@@ -23,6 +23,15 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
             CHECK (sync_status IN ('pending', 'synced'))
         );
         CREATE INDEX expenses_created_at_idx ON expenses (created_at);
+      `);
+    }
+
+    if (currentVersion < 2) {
+      // Which account a row was last backed up under. Rows from before accounts existed
+      // may sit in the cloud under a throwaway anonymous user, so they are marked 'legacy' and re-keyed on sign-in.
+      await db.execAsync(`
+        ALTER TABLE expenses ADD COLUMN owner TEXT;
+        UPDATE expenses SET owner = 'legacy';
       `);
     }
 

@@ -1,9 +1,28 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { isSyncFailing, syncPendingExpenses } from './sync';
+import { isSyncFailing, restoreExpenses, syncPendingExpenses } from './sync';
+
+jest.mock('expo-crypto', () => ({ randomUUID: () => 'new-id' }));
 
 const mockUpsert = jest.fn();
-const mockFrom = jest.fn((_table: string) => ({ upsert: mockUpsert }));
+const mockPull = jest.fn();
+// The select chain: every step returns itself and the last one resolves to what mockPull returns.
+const pullChain: {
+  eq: jest.Mock;
+  gte: jest.Mock;
+  or: jest.Mock;
+  order: jest.Mock;
+  limit: jest.Mock;
+  overrideTypes: () => unknown;
+} = {
+  eq: jest.fn(() => pullChain),
+  gte: jest.fn(() => pullChain),
+  or: jest.fn(() => pullChain),
+  order: jest.fn(() => pullChain),
+  limit: jest.fn(() => pullChain),
+  overrideTypes: () => mockPull(),
+};
+const mockFrom = jest.fn((_table: string) => ({ upsert: mockUpsert, select: () => pullChain }));
 
 jest.mock('./supabase', () => ({
   supabase: { from: (table: string) => mockFrom(table) },
@@ -18,10 +37,12 @@ const pendingRow = {
   deleted_at: null,
 };
 
-// pages: successive results for each read of pending rows, then empty.
+// pages: successive results for each read of pending rows, then empty. The first read of every
+// pass looks for rows owned by another account; none here unless a test queues them itself.
 // changes: rows the UPDATE reports as changed.
 function fakeDb(pages: unknown[][], changes = 1) {
   const getAllAsync = jest.fn();
+  getAllAsync.mockResolvedValueOnce([]);
   pages.forEach((page) => getAllAsync.mockResolvedValueOnce(page));
   getAllAsync.mockResolvedValue([]);
   const runAsync = jest.fn().mockResolvedValue({ changes, lastInsertRowId: 0 });
@@ -58,8 +79,24 @@ describe('syncPendingExpenses', () => {
     );
     expect(runAsync).toHaveBeenCalledWith(
       expect.stringContaining("sync_status = 'synced'"),
+      'user-1',
       'a',
       pendingRow.updated_at,
+    );
+  });
+
+  it('gives rows owned by another account fresh ids and queues them again', async () => {
+    const { db, runAsync, getAllAsync } = fakeDb([]);
+    getAllAsync.mockReset();
+    getAllAsync.mockResolvedValueOnce([{ id: 'old' }]).mockResolvedValue([]);
+
+    await syncPendingExpenses(db, 'user-1');
+
+    expect(runAsync).toHaveBeenCalledWith(
+      expect.stringContaining("sync_status = 'pending'"),
+      'new-id',
+      'user-1',
+      'old',
     );
   });
 
@@ -100,5 +137,73 @@ describe('syncPendingExpenses', () => {
     await syncPendingExpenses(db, 'user-1');
 
     expect(mockUpsert).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('restoreExpenses', () => {
+  const remote = {
+    id: 'r1',
+    amount_paise: '2500',
+    description: null,
+    created_at: '2026-01-01T05:30:00+00:00',
+    updated_at: '2026-01-02T00:00:00+00:00',
+    deleted_at: null,
+  };
+
+  function restoreDb(latest: string | null, changes = 1) {
+    const getFirstAsync = jest.fn().mockResolvedValue({ latest });
+    const runAsync = jest.fn().mockResolvedValue({ changes, lastInsertRowId: 0 });
+    const withTransactionAsync = jest.fn((task: () => Promise<void>) => task());
+    const db = { getFirstAsync, runAsync, withTransactionAsync } as unknown as SQLiteDatabase;
+    return { db, runAsync };
+  }
+
+  it('writes remote rows locally with normalised timestamps and returns how many changed', async () => {
+    mockPull.mockResolvedValue({ data: [remote], error: null });
+    const { db, runAsync } = restoreDb(null);
+
+    expect(await restoreExpenses(db, 'user-1')).toBe(1);
+
+    expect(runAsync).toHaveBeenCalledWith(
+      expect.stringContaining('ON CONFLICT(id) DO UPDATE'),
+      'r1',
+      2500,
+      '',
+      '2026-01-01T05:30:00.000Z',
+      '2026-01-02T00:00:00.000Z',
+      null,
+      'user-1',
+    );
+    expect(pullChain.gte).not.toHaveBeenCalled(); // empty phone: fetch everything
+  });
+
+  it('only asks for rows newer than the latest one already backed up', async () => {
+    mockPull.mockResolvedValue({ data: [], error: null });
+    const { db } = restoreDb('2026-01-01T00:00:00.000Z');
+
+    expect(await restoreExpenses(db, 'user-1')).toBe(0);
+
+    expect(pullChain.gte).toHaveBeenCalledWith('updated_at', '2026-01-01T00:00:00.000Z');
+  });
+
+  it('never rejects: a failed fetch returns 0 and changes nothing', async () => {
+    mockPull.mockResolvedValue({ data: null, error: { code: '500', message: 'down' } });
+    const { db, runAsync } = restoreDb(null);
+
+    expect(await restoreExpenses(db, 'user-1')).toBe(0);
+    expect(runAsync).not.toHaveBeenCalled();
+  });
+
+  it('pages by (updated_at, id) so a full page is followed by the rows after its last one', async () => {
+    const page = Array.from({ length: 1000 }, (_, i) => ({ ...remote, id: `r${i}` }));
+    mockPull
+      .mockResolvedValueOnce({ data: page, error: null })
+      .mockResolvedValueOnce({ data: [], error: null });
+    const { db } = restoreDb(null);
+
+    await restoreExpenses(db, 'user-1');
+
+    expect(mockPull).toHaveBeenCalledTimes(2);
+    expect(pullChain.or).toHaveBeenCalledWith(expect.stringContaining('id.gt.r999'));
   });
 });
