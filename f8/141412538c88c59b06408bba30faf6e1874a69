@@ -1,0 +1,21 @@
+src/hooks/useExpenses.ts
+  s_7460b109f4d32e::t_c5d43856b63030 1-77
+src/app/index.tsx
+  s_7460b109f4d32e::t_c5d43856b63030 1,3,13,16-17,23-24,29,31-40,57,66-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "f8141412538c88c59b06408bba30faf6e1874a69",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
