@@ -1,0 +1,26 @@
+src/app/_layout.tsx
+  s_7460b109f4d32e::t_0ff7d71fa84eed 34-40
+src/db/sync.ts
+  s_7460b109f4d32e::t_fdc7fedbe8c6d0 49-56,112,120-125,199,201,211,245-247
+src/observe.tsx
+  s_7460b109f4d32e::t_fdc7fedbe8c6d0 8,16
+  s_7460b109f4d32e::t_99ac4feb400358 6
+eas.json
+  s_7460b109f4d32e::t_0ff7d71fa84eed 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "d9eed23ada4b827b64c2acfcde6ed074af3cf3da",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
