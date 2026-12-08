@@ -19,6 +19,9 @@ export function sanitizeAmountInput(input: string): string {
   return rest.length > 0 ? `${head}.${decimals}` : head;
 }
 
+// Indian digit grouping (₹12,34,567.00). One shared formatter: building one per call is slow in lists.
+const rupees = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 export function formatPaise(paise: number): string {
-  return `₹${(paise / 100).toFixed(2)}`;
+  return `₹${rupees.format(paise / 100)}`;
 }

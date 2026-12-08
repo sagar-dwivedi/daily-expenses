@@ -19,6 +19,13 @@ describe('parseRupeesToPaise', () => {
 describe('formatPaise', () => {
   it('formats paise as rupees with two decimals', () => {
     expect(formatPaise(15050)).toBe('₹150.50');
+    expect(formatPaise(0)).toBe('₹0.00');
+  });
+
+  it('groups digits the Indian way: thousands, then lakhs and crores', () => {
+    expect(formatPaise(123456)).toBe('₹1,234.56');
+    expect(formatPaise(12345650)).toBe('₹1,23,456.50');
+    expect(formatPaise(1234567800)).toBe('₹1,23,45,678.00');
   });
 });
 
