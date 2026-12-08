@@ -25,7 +25,7 @@ const pullChain: {
 const mockFrom = jest.fn((_table: string) => ({ upsert: mockUpsert, select: () => pullChain }));
 
 jest.mock('./supabase', () => ({
-  supabase: { from: (table: string) => mockFrom(table) },
+  getSupabase: () => ({ from: (table: string) => mockFrom(table) }),
 }));
 
 const pendingRow = {

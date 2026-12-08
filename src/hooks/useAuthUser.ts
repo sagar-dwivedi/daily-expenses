@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { supabase } from '../db/supabase';
+import { getSupabase } from '../db/supabase';
 
 export type AuthUser = { id: string; email: string };
 
@@ -12,6 +12,12 @@ export function useAuthUser(enabled = true): AuthUser | null | undefined {
 
   useEffect(() => {
     if (!enabled) return;
+    const supabase = getSupabase();
+    if (!supabase) {
+      // No cloud config in this build: offline-only, which is the same as signed out.
+      void Promise.resolve().then(() => setUser(null));
+      return;
+    }
     // Fires once straight away with the stored session, then on every sign-in, sign-out and refresh.
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       const u = session?.user;

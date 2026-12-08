@@ -3,7 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { Observe } from '../observe';
 import { bumpDataVersion } from './dataVersion';
-import { supabase } from './supabase';
+import { getSupabase } from './supabase';
 
 const BATCH_SIZE = 100;
 
@@ -120,6 +120,7 @@ export async function restoreExpenses(db: SQLiteDatabase, userId: string): Promi
 }
 
 async function pullRemote(db: SQLiteDatabase, userId: string): Promise<number> {
+  const supabase = client();
   const cursor = await db.getFirstAsync<{ latest: string | null }>(
     `SELECT MAX(updated_at) AS latest FROM expenses WHERE sync_status = 'synced' AND owner = ?`,
     userId,
@@ -175,7 +176,15 @@ async function pullRemote(db: SQLiteDatabase, userId: string): Promise<number> {
   }
 }
 
+// A userId only exists when someone is signed in, which needs a configured client.
+function client() {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error('Supabase is not configured');
+  return supabase;
+}
+
 async function pushPending(db: SQLiteDatabase, userId: string) {
+  const supabase = client();
   while (true) {
     const rows = await db.getAllAsync<PendingRow>(
       `SELECT id, amount_paise, description, created_at, updated_at, deleted_at

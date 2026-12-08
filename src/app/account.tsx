@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '../components/ScreenHeader';
 import { backupCounts } from '../db/expenses';
-import { supabase } from '../db/supabase';
+import { getSupabase } from '../db/supabase';
 import { syncPendingExpenses } from '../db/sync';
 import { useAuthUser, type AuthUser } from '../hooks/useAuthUser';
 import { useSyncFailing } from '../hooks/useSyncFailing';
@@ -74,7 +74,7 @@ function SignedIn({ user }: { user: AuthUser }) {
         text: 'Sign out',
         style: 'destructive',
         onPress: async () => {
-          const { error: err } = await supabase.auth.signOut();
+          const { error: err } = (await getSupabase()?.auth.signOut()) ?? {};
           if (err) setError(friendlyAuthError(err));
         },
       },
@@ -175,6 +175,12 @@ function SignInForm() {
     setError(null);
     setNotice(null);
     const credentials = { email: email.trim(), password };
+    const supabase = getSupabase();
+    if (!supabase) {
+      setBusy(false);
+      setError('Backup is not set up in this build.');
+      return;
+    }
     const { data, error: err } = creating
       ? await supabase.auth.signUp(credentials)
       : await supabase.auth.signInWithPassword(credentials);
