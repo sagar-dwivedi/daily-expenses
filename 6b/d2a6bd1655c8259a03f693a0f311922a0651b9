@@ -1,0 +1,22 @@
+supabase/migrations/20261209000000_expenses.sql
+  s_7460b109f4d32e::t_7edd5a801226f6 21-25
+src/db/supabase.test.ts
+  s_7460b109f4d32e::t_a18b410009c8ea 1-7,11-42
+  s_7460b109f4d32e::t_e26f5c56df00d6 8-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "6bd2a6bd1655c8259a03f693a0f311922a0651b9",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
