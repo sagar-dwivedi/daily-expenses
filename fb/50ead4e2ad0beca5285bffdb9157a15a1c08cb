@@ -1,0 +1,37 @@
+src/app/_layout.tsx
+  s_7460b109f4d32e::t_d94be0167dd818 13,116
+src/app/account.tsx
+  s_7460b109f4d32e::t_286343961f76c0 332-337,347,359,368,381
+src/app/stats.tsx
+  s_7460b109f4d32e::t_40f68c1c661956 260,263,277,292,311
+src/components/ExpenseForm.tsx
+  s_7460b109f4d32e::t_91c68f17a16533 117,124
+src/components/ExpenseList.tsx
+  s_7460b109f4d32e::t_fa56047422e43e 5,151,190,198,204
+src/components/GameBar.tsx
+  s_7460b109f4d32e::t_27bc8386db1e08 76
+src/components/LineChart.tsx
+  s_7460b109f4d32e::t_ae8773a373c289 6,259,281
+src/components/ScreenHeader.tsx
+  s_7460b109f4d32e::t_d38ebf04e4568e 4,27-32
+src/components/UndoBar.tsx
+  s_7460b109f4d32e::t_0776bf3a2f973c 5,52,56,60
+src/theme.ts
+  s_7460b109f4d32e::t_f0436994bdcc59 39-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "fb50ead4e2ad0beca5285bffdb9157a15a1c08cb",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "unknown"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
