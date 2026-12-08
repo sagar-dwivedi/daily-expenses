@@ -41,6 +41,16 @@ export function subscribeSyncStatus(listener: () => void): () => void {
   };
 }
 
+// Logs a failed pass and reports it to Observe. Report only the code: Postgres error details can
+// quote the failing row, i.e. the expense. An empty code means no response came back (offline or a
+// timeout), which is a normal state for a local-first app and not worth an error report.
+function reportFailure(what: 'sync' | 'restore', e: unknown) {
+  console.warn(`Expense ${what} failed; will retry`, e);
+  const code = typeof e === 'object' && e !== null && 'code' in e ? String(e.code) : 'unknown';
+  if (code === '') return;
+  Observe.reportError(new Error(`Expense ${what} failed (${code})`));
+}
+
 // Pushes locally pending expenses to Supabase. Never rejects: a failure leaves
 // rows pending, flags sync as failing, and the next trigger retries them.
 export function syncPendingExpenses(db: SQLiteDatabase, userId: string): Promise<void> {
@@ -57,10 +67,7 @@ export function syncPendingExpenses(db: SQLiteDatabase, userId: string): Promise
     .then(
       () => setFailing(false),
       (e) => {
-        console.warn('Expense sync failed; will retry', e);
-        // Report only the code: Postgres error details can quote the failing row, i.e. the expense.
-        const code = typeof e === 'object' && e !== null && 'code' in e ? String(e.code) : 'unknown';
-        Observe.reportError(new Error(`Expense sync failed (${code})`));
+        reportFailure('sync', e);
         setFailing(true);
       },
     );
@@ -125,9 +132,7 @@ export async function restoreExpenses(db: SQLiteDatabase, userId: string): Promi
     }
     return changed;
   } catch (e) {
-    console.warn('Expense restore failed; will retry', e);
-    const code = typeof e === 'object' && e !== null && 'code' in e ? String(e.code) : 'unknown';
-    Observe.reportError(new Error(`Expense restore failed (${code})`));
+    reportFailure('restore', e);
     return 0;
   }
 }

@@ -4,6 +4,11 @@ import { isSyncFailing, restoreExpenses, syncPendingExpenses } from './sync';
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'new-id' }));
 
+const mockReportError = jest.fn();
+jest.mock('../observe', () => ({
+  Observe: { reportError: (e: unknown) => mockReportError(e), logEvent: jest.fn() },
+}));
+
 const mockUpsert = jest.fn();
 const mockPull = jest.fn();
 // The select chain: every step returns itself and the last one resolves to what mockPull returns.
@@ -108,6 +113,27 @@ describe('syncPendingExpenses', () => {
 
     expect(runAsync).not.toHaveBeenCalled();
     expect(isSyncFailing()).toBe(true);
+  });
+
+  it('does not report being offline as an error, but still flags the failure', async () => {
+    // postgrest-js gives code '' when no response came back at all (offline, timeout).
+    mockUpsert.mockResolvedValue({ error: { message: 'TypeError: Network request failed', code: '' } });
+    const { db } = fakeDb([[pendingRow]]);
+
+    await syncPendingExpenses(db, 'user-1');
+
+    expect(mockReportError).not.toHaveBeenCalled();
+    expect(isSyncFailing()).toBe(true);
+  });
+
+  it('reports a failure the server answered with, by code only', async () => {
+    mockUpsert.mockResolvedValue({ error: { message: 'row "Lunch" violates policy', code: '42501' } });
+    const { db } = fakeDb([[pendingRow]]);
+
+    await syncPendingExpenses(db, 'user-1');
+
+    expect(mockReportError).toHaveBeenCalledTimes(1);
+    expect(String(mockReportError.mock.calls[0][0])).toBe('Error: Expense sync failed (42501)');
   });
 
   it('clears the failing flag once a pass succeeds', async () => {
