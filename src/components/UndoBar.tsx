@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, font } from '../theme';
+import { colors, font, radius, space } from '../theme';
 import type { Expense } from '../types/expense';
 import { formatPaise } from '../utils/money';
 
@@ -49,15 +49,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: colors.elevated,
-    borderRadius: 14,
+    borderRadius: radius.control,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     paddingVertical: 14,
-    paddingHorizontal: 16,
+    paddingHorizontal: space.lg,
   },
   message: {
     flex: 1,
-    marginRight: 12,
+    marginRight: space.md,
     fontSize: 16,
     fontFamily: font.regular,
     color: colors.text,

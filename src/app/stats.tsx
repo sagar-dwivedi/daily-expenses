@@ -257,10 +257,10 @@ const styles = StyleSheet.create({
   segmented: {
     flexDirection: 'row',
     backgroundColor: colors.card,
-    borderRadius: 14,
+    borderRadius: radius.control,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 4,
+    padding: space.xs,
     marginBottom: space.xl,
   },
   segment: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 10 },
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontFamily: font.bold,
     color: colors.text,
-    marginTop: 4,
+    marginTop: space.xs,
     fontVariant: ['tabular-nums'],
   },
   tiles: { flexDirection: 'row', gap: space.md, marginTop: space.md },
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', paddingVertical: 36 },
   emptyTitle: { fontSize: 16, fontFamily: font.semibold, color: colors.text },
   emptyButton: {
-    marginTop: 16,
+    marginTop: space.lg,
     backgroundColor: colors.accent,
     borderRadius: 12,
     paddingVertical: 10,
@@ -308,5 +308,5 @@ const styles = StyleSheet.create({
   noteName: { fontSize: 16, fontFamily: font.semibold, color: colors.text },
   noteCount: { fontSize: 14, fontFamily: font.regular, color: colors.muted, marginTop: 2 },
   noteTotal: { fontSize: 16, fontFamily: font.bold, color: colors.text, fontVariant: ['tabular-nums'] },
-  emptyBody: { fontSize: 16, fontFamily: font.regular, color: colors.muted, marginTop: 4 },
+  emptyBody: { fontSize: 16, fontFamily: font.regular, color: colors.muted, marginTop: space.xs },
 });

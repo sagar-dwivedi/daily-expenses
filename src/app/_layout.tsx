@@ -10,7 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { migrateDbIfNeeded } from '../db/database';
 import { Observe, ObserveRoot } from '../observe';
-import { colors, font } from '../theme';
+import { colors, font, space } from '../theme';
 import { useBackup } from '../hooks/useBackup';
 
 // React Navigation paints its own background behind sliding screens (light by default), which
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
+    gap: space.md,
     backgroundColor: colors.background,
   },
   loading: { color: colors.muted, fontSize: 15, fontFamily: font.regular },

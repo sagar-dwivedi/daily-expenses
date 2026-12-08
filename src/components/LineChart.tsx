@@ -3,7 +3,7 @@ import { StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } f
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
-import { colors, font } from '../theme';
+import { colors, font, space } from '../theme';
 
 const MIN_HEIGHT = 170;
 const MAX_HEIGHT = 280;
@@ -256,7 +256,7 @@ export function LineChart({
 
 const styles = StyleSheet.create({
   wrap: { width: '100%' },
-  axis: { height: 18, marginTop: 8 },
+  axis: { height: 18, marginTop: space.sm },
   axisLabel: {
     position: 'absolute',
     top: 0,
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   // Fixed-height readout above the plot, so a touch never hides the line.
-  readout: { height: 44, justifyContent: 'center', marginBottom: 4 },
+  readout: { height: 44, justifyContent: 'center', marginBottom: space.xs },
   readoutLabel: { fontSize: 14, fontFamily: font.regular, color: colors.muted },
   readoutValue: { fontSize: 20, fontFamily: font.bold, color: colors.text, fontVariant: ['tabular-nums'] },
   readoutHint: { fontSize: 14, fontFamily: font.regular, color: colors.muted },

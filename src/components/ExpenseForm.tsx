@@ -114,14 +114,14 @@ const styles = StyleSheet.create({
   cardFocused: { borderColor: colors.accent },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   amountRow: { flexDirection: 'row', alignItems: 'center', flex: 1 },
-  currency: { fontSize: 22, fontFamily: font.semibold, color: colors.muted, marginRight: 4 },
+  currency: { fontSize: 22, fontFamily: font.semibold, color: colors.muted, marginRight: space.xs },
   currencyActive: { color: colors.accent },
   amountInput: {
     flex: 1,
     fontSize: 22,
     fontFamily: font.semibold,
     color: colors.text,
-    paddingVertical: 4,
+    paddingVertical: space.xs,
     fontVariant: ['tabular-nums'],
   },
   descriptionInput: {

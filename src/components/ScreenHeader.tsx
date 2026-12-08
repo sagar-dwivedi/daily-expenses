@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, font } from '../theme';
+import { colors, font, space } from '../theme';
 
 // Back button on the left, centred title: shared by the secondary screens.
 export function ScreenHeader({ title }: { title: string }) {
@@ -24,7 +24,12 @@ export function ScreenHeader({ title }: { title: string }) {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: space.lg,
+  },
   back: { color: colors.accent, fontSize: 16, fontFamily: font.semibold },
   title: { fontSize: 17, fontFamily: font.semibold, color: colors.text },
   spacer: { width: 56 },

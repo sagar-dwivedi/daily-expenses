@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
   streak: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: space.xs,
     minWidth: 48,
     justifyContent: 'center',
     paddingVertical: space.xs,

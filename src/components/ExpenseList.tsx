@@ -2,7 +2,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
-import { colors, font, space } from '../theme';
+import { colors, font, radius, space } from '../theme';
 import type { Expense } from '../types/expense';
 import { formatPaise } from '../utils/money';
 
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   deletePill: {
     height: 44,
     width: 88,
-    borderRadius: 14,
+    borderRadius: radius.control,
     backgroundColor: colors.danger,
     overflow: 'hidden',
   },
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },
-  empty: { alignItems: 'center', paddingVertical: 36, paddingHorizontal: 24 },
+  empty: { alignItems: 'center', paddingVertical: 36, paddingHorizontal: space.xxl },
   emptyIcon: {
     width: 48,
     height: 48,
@@ -195,13 +195,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+    marginBottom: space.md,
   },
   emptyIconText: { fontSize: 20, fontFamily: font.semibold, color: colors.accent },
   emptyTitle: { fontSize: 16, fontFamily: font.semibold, color: colors.text },
   emptyBody: {
     color: colors.muted,
-    marginTop: 4,
+    marginTop: space.xs,
     fontSize: 15,
     fontFamily: font.regular,
     textAlign: 'center',
