@@ -11,7 +11,7 @@ import { ScreenHeader } from '../components/ScreenHeader';
 import { useDataVersion } from '../db/dataVersion';
 import { firstExpenseDate, listExpensesBetween } from '../db/expenses';
 import type { Expense } from '../types/expense';
-import { useObserve } from '../observe';
+import { Observe, useObserve } from '../observe';
 import { colors, font, radius, space } from '../theme';
 import { formatPaise } from '../utils/money';
 import {
@@ -66,7 +66,7 @@ export default function StatsScreen() {
           setLoaded(true);
           markInteractive();
         }
-      })();
+      })().catch((e) => Observe.reportError(e)); // a failed load leaves the screen as it was
       return () => {
         active = false;
       };
@@ -76,7 +76,7 @@ export default function StatsScreen() {
   );
 
   // Comparison widget: today vs the same time last week, and this week so far vs
-  // the same time 4 weeks earlier. One query covers both, then buckets split it.
+  // the same point of last week. One query covers both, then buckets split it.
   useFocusEffect(
     useCallback(() => {
       let active = true;
@@ -94,7 +94,7 @@ export default function StatsScreen() {
             weekPrev: sum(c.week.previous),
           });
         }
-      })();
+      })().catch((e) => Observe.reportError(e)); // a failed load leaves the screen as it was
       return () => {
         active = false;
       };

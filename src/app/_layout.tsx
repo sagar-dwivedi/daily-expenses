@@ -28,7 +28,7 @@ const navigationTheme = {
 };
 
 // Keep the native splash up until the app is actually ready to draw.
-SplashScreen.preventAutoHideAsync();
+void SplashScreen.preventAutoHideAsync();
 
 // Per-route timings for Expo Router. This must run once, before any screen mounts.
 // Data is sent only from builds made with the production EAS profile (it sets EXPO_PUBLIC_OBSERVE in

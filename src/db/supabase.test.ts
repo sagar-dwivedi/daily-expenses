@@ -14,7 +14,6 @@ function load(env: Record<string, string | undefined>) {
   jest.resetModules();
   mockCreate.mockClear();
   process.env = { ...ENV, ...env };
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- fresh module per test
   return require('./supabase') as typeof import('./supabase');
 }
 
