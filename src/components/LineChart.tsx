@@ -1,12 +1,6 @@
-import { useState } from 'react';
-import {
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-  type LayoutChangeEvent,
-  type GestureResponderEvent,
-} from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { colors, font } from '../theme';
@@ -26,6 +20,7 @@ type Props = {
   accessibilityLabel: string;
   average?: number; // drawn as a dashed reference line
   pinned?: number[]; // indices whose axis label must always show
+  onActiveChange?: (active: boolean) => void; // true while a finger is dragging on the chart
 };
 
 // Single-series line chart. Touch anywhere on it to read the nearest point.
@@ -37,8 +32,9 @@ export function LineChart({
   accessibilityLabel,
   average,
   pinned = [],
+  onActiveChange,
 }: Props) {
-  // Sized so the whole stats screen fits one tall phone (about 890 dp) without scrolling.
+  // Scales with the screen height, within limits; the stats screen scrolls for the rest.
   const HEIGHT = Math.round(Math.min(Math.max(useWindowDimensions().height * 0.22, MIN_HEIGHT), MAX_HEIGHT));
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -59,18 +55,35 @@ export function LineChart({
       ? `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${HEIGHT - PAD} L ${points[0].x.toFixed(1)} ${HEIGHT - PAD} Z`
       : '';
 
-  function nearestIndex(locationX: number) {
-    if (values.length === 0) return null;
-    let best = 0;
-    for (let i = 1; i < values.length; i++) {
-      if (Math.abs(points[i].x - locationX) < Math.abs(points[best].x - locationX)) best = i;
-    }
-    return best;
+  // If the chart goes away mid-drag, never leave the page locked.
+  useEffect(() => () => onActiveChange?.(false), [onActiveChange]);
+
+  // Points are evenly spaced, so the nearest one comes straight from the x position.
+  function select(x: number) {
+    if (values.length === 0) return;
+    const i = values.length > 1 ? Math.round(((x - PAD) / innerW) * (values.length - 1)) : 0;
+    setSelected(Math.min(Math.max(i, 0), values.length - 1));
   }
 
-  function onTouch(e: GestureResponderEvent) {
-    setSelected(nearestIndex(e.nativeEvent.locationX));
-  }
+  // The gesture system reports x relative to the chart itself, unlike a responder's locationX,
+  // which is relative to whichever child was touched and jumps around. Horizontal drags read the
+  // chart; a mostly vertical drag fails this gesture and scrolls the page.
+  const pan = usePanGesture({
+    runOnJS: true,
+    activeOffsetX: [-6, 6],
+    failOffsetY: [-12, 12],
+    onActivate: (e) => {
+      // Tell the page to stop scrolling: without this, a little vertical drift hands the touch
+      // to the scroll view and the chart stops reading mid-drag.
+      onActiveChange?.(true);
+      select(e.x);
+    },
+    onUpdate: (e) => select(e.x),
+    onFinalize: () => {
+      onActiveChange?.(false);
+      setSelected(null);
+    },
+  });
 
   // Label every `step`-th point counting back from the last one, so today (the
   // last point) is always labelled and the spacing stays even.
@@ -109,104 +122,109 @@ export function LineChart({
             <Text style={styles.readoutValue}>{formatValue(values[sel])}</Text>
           </>
         ) : (
-          <Text style={styles.readoutHint}>Touch and drag on the chart to read any point</Text>
+          <Text style={styles.readoutHint}>Drag across the chart to read any point</Text>
         )}
       </View>
-      <View
-        style={{ height: HEIGHT }}
-        onStartShouldSetResponder={() => true}
-        onResponderGrant={onTouch}
-        onResponderMove={onTouch}
-        onResponderRelease={() => setSelected(null)}
-        onResponderTerminate={() => setSelected(null)}
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={accessibilityLabel}
-      >
-        {width > 0 ? (
-          <Svg width={width} height={HEIGHT}>
-            <Defs>
-              <LinearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={colors.accent} stopOpacity="0.25" />
-                <Stop offset="1" stopColor={colors.accent} stopOpacity="0" />
-              </LinearGradient>
-            </Defs>
-            <Line
-              x1={PAD}
-              x2={width - PAD}
-              y1={TOP}
-              y2={TOP}
-              stroke={colors.border}
-              strokeWidth={StyleSheet.hairlineWidth}
-            />
-            <Line
-              x1={PAD}
-              x2={width - PAD}
-              y1={HEIGHT - PAD}
-              y2={HEIGHT - PAD}
-              stroke={colors.border}
-              strokeWidth={StyleSheet.hairlineWidth}
-            />
-            {labelIdx.map((i) => (
-              <Line
-                key={`tick-${i}`}
-                x1={points[i].x}
-                x2={points[i].x}
-                y1={HEIGHT - PAD}
-                y2={HEIGHT - PAD + 4}
-                stroke={colors.muted}
-                strokeWidth={StyleSheet.hairlineWidth}
-              />
-            ))}
-            {showAverage ? (
+      <GestureDetector gesture={pan}>
+        <View
+          style={{ height: HEIGHT }}
+          collapsable={false}
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={accessibilityLabel}
+        >
+          {width > 0 ? (
+            <Svg width={width} height={HEIGHT}>
+              <Defs>
+                <LinearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor={colors.accent} stopOpacity="0.25" />
+                  <Stop offset="1" stopColor={colors.accent} stopOpacity="0" />
+                </LinearGradient>
+              </Defs>
               <Line
                 x1={PAD}
                 x2={width - PAD}
-                y1={yAt(average)}
-                y2={yAt(average)}
-                stroke={colors.muted}
-                strokeWidth={1}
-                strokeDasharray="4 4"
+                y1={TOP}
+                y2={TOP}
+                stroke={colors.border}
+                strokeWidth={StyleSheet.hairlineWidth}
               />
-            ) : null}
-            {areaPath ? <Path d={areaPath} fill="url(#fill)" /> : null}
-            {linePath ? (
-              <Path d={linePath} stroke={colors.accent} strokeWidth={2} fill="none" strokeLinejoin="round" />
-            ) : null}
-            {peakIdx !== null ? (
-              <Circle
-                cx={points[peakIdx].x}
-                cy={points[peakIdx].y}
-                r={5}
-                fill={colors.text}
-                stroke={colors.card}
-                strokeWidth={2}
+              <Line
+                x1={PAD}
+                x2={width - PAD}
+                y1={HEIGHT - PAD}
+                y2={HEIGHT - PAD}
+                stroke={colors.border}
+                strokeWidth={StyleSheet.hairlineWidth}
               />
-            ) : null}
-            {sel !== null ? (
-              <>
+              {labelIdx.map((i) => (
                 <Line
-                  x1={points[sel].x}
-                  x2={points[sel].x}
-                  y1={TOP}
-                  y2={HEIGHT - PAD}
+                  key={`tick-${i}`}
+                  x1={points[i].x}
+                  x2={points[i].x}
+                  y1={HEIGHT - PAD}
+                  y2={HEIGHT - PAD + 4}
                   stroke={colors.muted}
                   strokeWidth={StyleSheet.hairlineWidth}
                 />
+              ))}
+              {showAverage ? (
+                <Line
+                  x1={PAD}
+                  x2={width - PAD}
+                  y1={yAt(average)}
+                  y2={yAt(average)}
+                  stroke={colors.muted}
+                  strokeWidth={1}
+                  strokeDasharray="4 4"
+                />
+              ) : null}
+              {areaPath ? <Path d={areaPath} fill="url(#fill)" /> : null}
+              {linePath ? (
+                <Path
+                  d={linePath}
+                  stroke={colors.accent}
+                  strokeWidth={2}
+                  fill="none"
+                  strokeLinejoin="round"
+                />
+              ) : null}
+              {peakIdx !== null ? (
                 <Circle
-                  cx={points[sel].x}
-                  cy={points[sel].y}
-                  r={6}
-                  fill={colors.accent}
+                  cx={points[peakIdx].x}
+                  cy={points[peakIdx].y}
+                  r={5}
+                  fill={colors.text}
                   stroke={colors.card}
                   strokeWidth={2}
                 />
-              </>
-            ) : null}
-          </Svg>
-        ) : null}
-        {width > 0 ? <Text style={styles.maxLabel}>{formatValue(max)}</Text> : null}
-      </View>
+              ) : null}
+            </Svg>
+          ) : null}
+          {/* The cursor is its own layer, so moving it doesn't redraw the chart underneath. */}
+          {width > 0 && sel !== null ? (
+            <Svg width={width} height={HEIGHT} style={StyleSheet.absoluteFill} pointerEvents="none">
+              <Line
+                x1={points[sel].x}
+                x2={points[sel].x}
+                y1={TOP}
+                y2={HEIGHT - PAD}
+                stroke={colors.muted}
+                strokeWidth={StyleSheet.hairlineWidth}
+              />
+              <Circle
+                cx={points[sel].x}
+                cy={points[sel].y}
+                r={6}
+                fill={colors.accent}
+                stroke={colors.card}
+                strokeWidth={2}
+              />
+            </Svg>
+          ) : null}
+          {width > 0 ? <Text style={styles.maxLabel}>{formatValue(max)}</Text> : null}
+        </View>
+      </GestureDetector>
 
       {showAverage && width > 0 ? (
         <Text style={styles.averageLabel} numberOfLines={1}>

@@ -4,6 +4,7 @@ export type Period = 'day' | 'week' | 'year';
 
 export const DAYS_SHOWN = 30;
 export const WEEKS_SHOWN = 12;
+export const MONTHS_SHOWN = 12;
 
 // label is the short x-axis text; title is the full text for tooltips and lists.
 export type Bucket = { label: string; title: string; start: Date; end: Date };
@@ -11,8 +12,8 @@ export type Bucket = { label: string; title: string; start: Date; end: Date };
 export type PeriodRange = { from: Date; to: Date; buckets: Bucket[] };
 
 // The series each tab plots: the last 30 days, the last 12 weeks (Monday start),
-// and every year from the first expense through this year.
-export function periodRange(period: Period, now: Date, firstExpense: Date | null): PeriodRange {
+// and the last 12 months.
+export function periodRange(period: Period, now: Date): PeriodRange {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
   if (period === 'day') {
@@ -27,16 +28,17 @@ export function periodRange(period: Period, now: Date, firstExpense: Date | null
     return buckets(first, WEEKS_SHOWN, 7, dayLabel, dayLabel);
   }
 
-  const thisYear = now.getFullYear();
-  const startYear = firstExpense ? Math.min(firstExpense.getFullYear(), thisYear) : thisYear;
-  const years = Array.from({ length: thisYear - startYear + 1 }, (_, i) => startYear + i);
-  const yearBuckets = years.map((y) => ({
-    label: String(y),
-    title: String(y),
-    start: new Date(y, 0, 1),
-    end: new Date(y + 1, 0, 1),
-  }));
-  return { from: yearBuckets[0].start, to: yearBuckets[yearBuckets.length - 1].end, buckets: yearBuckets };
+  // The last 12 months, ending with this one: always twelve points, however long you've used the app.
+  const monthBuckets = Array.from({ length: MONTHS_SHOWN }, (_, i) => {
+    const start = new Date(now.getFullYear(), now.getMonth() - (MONTHS_SHOWN - 1 - i), 1);
+    return {
+      label: start.toLocaleString(undefined, { month: 'short' }),
+      title: `${start.toLocaleString(undefined, { month: 'short' })} ${start.getFullYear()}`,
+      start,
+      end: new Date(start.getFullYear(), start.getMonth() + 1, 1),
+    };
+  });
+  return { from: monthBuckets[0].start, to: monthBuckets[MONTHS_SHOWN - 1].end, buckets: monthBuckets };
 }
 
 // Consecutive buckets of `step` days each, starting at `first`.
@@ -90,7 +92,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Comparisons up to "now", time-aligned so a partial period is compared with the
 // same part of the earlier one: today vs the same time last week, and this week
-// so far vs the same time 4 weeks earlier.
+// so far vs the same point of last week.
 export function comparisons(now: Date) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const monday = addDays(today, -((today.getDay() + 6) % 7));
@@ -105,8 +107,8 @@ export function comparisons(now: Date) {
     week: {
       current: { start: monday, end: now },
       previous: {
-        start: addDays(monday, -28),
-        end: new Date(now.getTime() - 28 * DAY_MS),
+        start: addDays(monday, -7),
+        end: new Date(now.getTime() - 7 * DAY_MS),
       },
     },
   };
@@ -114,12 +116,44 @@ export function comparisons(now: Date) {
 
 // Sums paise per bucket. Buckets are half-open: start <= createdAt < end.
 export function bucketTotals(expenses: Expense[], buckets: Bucket[]): number[] {
+  // Parse each timestamp once, not once per bucket.
+  const times = expenses.map((e) => new Date(e.createdAt).getTime());
   return buckets.map((bucket) => {
     const from = bucket.start.getTime();
     const to = bucket.end.getTime();
-    return expenses.reduce((sum, e) => {
-      const at = new Date(e.createdAt).getTime();
-      return at >= from && at < to ? sum + e.amountPaise : sum;
-    }, 0);
+    let sum = 0;
+    for (let i = 0; i < times.length; i++) {
+      if (times[i] >= from && times[i] < to) sum += expenses[i].amountPaise;
+    }
+    return sum;
   });
+}
+
+// The buckets that count towards averages: those that end after the first expense. Days before
+// you started logging aren't zero-spend days, so including them would shrink "avg per day" and
+// "active days" for anyone with less than a full window of history. Before any expense, none count.
+export function bucketsSince(buckets: Bucket[], firstExpense: Date | null): Bucket[] {
+  if (!firstExpense) return [];
+  return buckets.filter((b) => b.end.getTime() > firstExpense.getTime());
+}
+
+export type NoteTotal = { note: string; count: number; totalPaise: number };
+
+// Spending grouped by note ("Chai", "Auto"), biggest first. Notes are matched ignoring case and
+// surrounding spaces; expenses without a note are left out. The first spelling seen is shown.
+export function topNotes(expenses: Expense[], limit = 5): NoteTotal[] {
+  const groups = new Map<string, NoteTotal>();
+  for (const e of expenses) {
+    const note = e.description.trim();
+    if (!note) continue;
+    const key = note.toLowerCase();
+    const g = groups.get(key);
+    if (g) {
+      g.count += 1;
+      g.totalPaise += e.amountPaise;
+    } else {
+      groups.set(key, { note, count: 1, totalPaise: e.amountPaise });
+    }
+  }
+  return [...groups.values()].sort((a, b) => b.totalPaise - a.totalPaise).slice(0, limit);
 }

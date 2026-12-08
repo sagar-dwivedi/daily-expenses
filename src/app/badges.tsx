@@ -36,11 +36,11 @@ export default function Progress() {
   return (
     // The status-bar inset sits on the outer view and the header stays put, so scrolled content
     // stops under the header instead of sliding up beneath the clock (the app is edge-to-edge).
-    <View style={[styles.screen, { paddingTop: insets.top + space.md }]}>
+    <View style={[styles.screen, { paddingTop: insets.top + space.md, paddingBottom: insets.bottom }]}>
       <ScreenHeader title="Progress" />
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={{ paddingBottom: insets.bottom + space.xl, gap: space.md }}
+        contentContainerStyle={{ paddingBottom: space.xl, gap: space.md }}
         showsVerticalScrollIndicator={false}
       >
         <View

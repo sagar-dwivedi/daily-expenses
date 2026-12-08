@@ -1,12 +1,12 @@
 import type { Expense } from '../types/expense';
-import { bucketTotals, comparisons, periodRange, spanLabel } from './stats';
+import { bucketsSince, bucketTotals, comparisons, periodRange, spanLabel, topNotes } from './stats';
 
 // Wednesday 9 December 2026 (month is 0-based).
 const now = new Date(2026, 11, 9, 14, 0);
 
 describe('periodRange', () => {
   it('day shows the last 30 days ending today', () => {
-    const { buckets } = periodRange('day', now, null);
+    const { buckets } = periodRange('day', now);
 
     expect(buckets).toHaveLength(30);
     expect(buckets[0].start.getDate()).toBe(10); // 10 Nov
@@ -15,7 +15,7 @@ describe('periodRange', () => {
   });
 
   it('week shows the last 12 Monday-start weeks, ending with this week', () => {
-    const { buckets } = periodRange('week', now, null);
+    const { buckets } = periodRange('week', now);
 
     expect(buckets).toHaveLength(12);
     expect(buckets[11].start.getDate()).toBe(7); // Monday of this week
@@ -25,21 +25,25 @@ describe('periodRange', () => {
 
   it('week containing a Sunday still starts on the previous Monday', () => {
     const sunday = new Date(2026, 11, 13, 9, 0);
-    const { buckets } = periodRange('week', sunday, null);
+    const { buckets } = periodRange('week', sunday);
 
     expect(buckets[11].start.getDate()).toBe(7);
   });
 
-  it('year runs from the first expense year to this year', () => {
-    const { buckets } = periodRange('year', now, new Date(2024, 4, 2));
+  it('year shows the last 12 months ending with this one', () => {
+    const { buckets } = periodRange('year', now);
 
-    expect(buckets.map((b) => b.label)).toEqual(['2024', '2025', '2026']);
+    expect(buckets).toHaveLength(12);
+    expect(buckets[0].start).toEqual(new Date(2026, 0, 1)); // Jan 2026 .. Dec 2026
+    expect(buckets[11].start.getMonth()).toBe(11);
+    expect(buckets[11].end.getFullYear()).toBe(2027);
   });
 
-  it('year shows only this year when there are no expenses', () => {
-    const { buckets } = periodRange('year', now, null);
+  it('year rolls over the year boundary', () => {
+    const { buckets } = periodRange('year', new Date(2026, 1, 10)); // Feb 2026
 
-    expect(buckets.map((b) => b.label)).toEqual(['2026']);
+    expect(buckets[0].start.getFullYear()).toBe(2025);
+    expect(buckets[0].start.getMonth()).toBe(2); // Mar 2025
   });
 });
 
@@ -52,12 +56,12 @@ describe('comparisons', () => {
     expect(day.previous.end.getTime()).toBe(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   });
 
-  it('compares this week so far with the same week 4 weeks earlier', () => {
+  it('compares this week so far with the same point of last week', () => {
     const { week } = comparisons(now);
 
     expect(week.current.start.getDate()).toBe(7);
-    expect(week.previous.start.getMonth()).toBe(10); // 9 Nov
-    expect(week.previous.start.getDate()).toBe(9);
+    expect(week.previous.start).toEqual(new Date(2026, 10, 30)); // Monday 30 Nov
+    expect(week.previous.end.getTime()).toBe(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   });
 });
 
@@ -85,7 +89,7 @@ describe('bucketTotals', () => {
   });
 
   it('sums each day and leaves empty days at zero', () => {
-    const { buckets } = periodRange('day', now, null);
+    const { buckets } = periodRange('day', now);
     const expenses = [
       expense('a', 1000, new Date(2026, 11, 7, 9)),
       expense('b', 250, new Date(2026, 11, 7, 20)),
@@ -98,16 +102,72 @@ describe('bucketTotals', () => {
     expect(totals.reduce((s, v) => s + v, 0)).toBe(1750);
   });
 
-  it('sums by year', () => {
-    const { buckets } = periodRange('year', now, new Date(2025, 0, 1));
-    const expenses = [expense('a', 1000, new Date(2025, 6, 1)), expense('b', 400, new Date(2026, 1, 1))];
+  it('sums by month', () => {
+    const { buckets } = periodRange('year', now); // Jan..Dec 2026
+    const expenses = [
+      expense('a', 1000, new Date(2026, 1, 3)),
+      expense('b', 400, new Date(2026, 1, 20)),
+      expense('c', 250, new Date(2026, 11, 1)),
+    ];
+    const totals = bucketTotals(expenses, buckets);
 
-    expect(bucketTotals(expenses, buckets)).toEqual([1000, 400]);
+    expect(totals[1]).toBe(1400); // Feb
+    expect(totals[11]).toBe(250); // Dec
   });
 
   it('ignores expenses outside the range', () => {
-    const { buckets } = periodRange('day', now, null);
+    const { buckets } = periodRange('day', now);
 
     expect(bucketTotals([expense('x', 999, new Date(2025, 0, 1))], buckets).every((v) => v === 0)).toBe(true);
+  });
+});
+
+describe('bucketsSince', () => {
+  it('drops days before the first expense, keeping the day it happened on', () => {
+    const { buckets } = periodRange('day', now); // 10 Nov .. 9 Dec
+    const counted = bucketsSince(buckets, new Date(2026, 11, 7, 15, 0)); // 7 Dec, 3pm
+
+    expect(counted).toHaveLength(3); // 7, 8, 9 Dec
+    expect(counted[0].start.getDate()).toBe(7);
+  });
+
+  it('keeps everything when the first expense is older than the window', () => {
+    const { buckets } = periodRange('day', now);
+    expect(bucketsSince(buckets, new Date(2025, 0, 1))).toHaveLength(30);
+  });
+
+  it('counts nothing before the first expense exists', () => {
+    const { buckets } = periodRange('day', now);
+    expect(bucketsSince(buckets, null)).toHaveLength(0);
+  });
+});
+
+describe('topNotes', () => {
+  const e = (id: string, amountPaise: number, description: string): Expense => ({
+    id,
+    amountPaise,
+    description,
+    createdAt: new Date(2026, 11, 9).toISOString(),
+    updatedAt: new Date(2026, 11, 9).toISOString(),
+  });
+
+  it('groups by note ignoring case and spaces, biggest total first', () => {
+    const list = topNotes([
+      e('a', 2000, 'Chai'),
+      e('b', 3000, 'Auto'),
+      e('c', 1500, ' chai '),
+      e('d', 200, 'AUTO'),
+    ]);
+
+    expect(list).toEqual([
+      { note: 'Chai', count: 2, totalPaise: 3500 },
+      { note: 'Auto', count: 2, totalPaise: 3200 },
+    ]);
+  });
+
+  it('leaves out expenses without a note and respects the limit', () => {
+    const list = topNotes([e('a', 100, ''), e('b', 200, '  '), e('c', 300, 'x'), e('d', 400, 'y')], 1);
+
+    expect(list).toEqual([{ note: 'y', count: 1, totalPaise: 400 }]);
   });
 });
