@@ -1,0 +1,21 @@
+src/utils/money.test.ts
+  s_7460b109f4d32e::t_00ecba259b5d58 22-28
+src/utils/money.ts
+  s_7460b109f4d32e::t_5459d79476cc2f 22-24,26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "ef8e54aa8c319694b8bc167d892558f49a59add7",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "unknown"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
