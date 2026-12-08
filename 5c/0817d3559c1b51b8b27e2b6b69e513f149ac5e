@@ -1,0 +1,28 @@
+src/db/supabase.ts
+  s_7460b109f4d32e::t_7f286ef70a59ee 4,7-8,10-11,13,15-35
+src/db/sync.test.ts
+  s_7460b109f4d32e::t_7ed07108b3acee 28
+src/app/account.tsx
+  s_7460b109f4d32e::t_7ed07108b3acee 20,178-183
+  s_7460b109f4d32e::t_dd4406af985343 77
+src/hooks/useAuthUser.ts
+  s_7460b109f4d32e::t_7ed07108b3acee 3,15-20
+src/db/sync.ts
+  s_7460b109f4d32e::t_7ed07108b3acee 6,123,179-185,187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "5c0817d3559c1b51b8b27e2b6b69e513f149ac5e",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
