@@ -3,6 +3,8 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,44 +16,45 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '../components/ScreenHeader';
-import { pendingCount } from '../db/expenses';
+import { backupCounts } from '../db/expenses';
 import { supabase } from '../db/supabase';
 import { syncPendingExpenses } from '../db/sync';
 import { useAuthUser, type AuthUser } from '../hooks/useAuthUser';
 import { useSyncFailing } from '../hooks/useSyncFailing';
 import { colors, font, radius, space } from '../theme';
+import { friendlyAuthError, isExistingAccount, validateCredentials } from '../utils/authErrors';
 
 export default function AccountScreen() {
   const insets = useSafeAreaInsets();
   const user = useAuthUser();
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={{
-        paddingTop: insets.top + space.md,
-        paddingBottom: insets.bottom + space.xxl,
-        paddingHorizontal: space.xl,
-      }}
-      keyboardShouldPersistTaps="handled"
-    >
+    // Android is edge-to-edge, so the window doesn't resize for the keyboard: it needs padding too.
+    <KeyboardAvoidingView style={[styles.screen, { paddingTop: insets.top + space.md }]} behavior="padding">
       <ScreenHeader title="Account" />
-      {user === undefined ? null : user ? <SignedIn user={user} /> : <SignInForm />}
-    </ScrollView>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {user === undefined ? null : user ? <SignedIn user={user} /> : <SignInForm />}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 function SignedIn({ user }: { user: AuthUser }) {
   const db = useSQLiteContext();
   const failing = useSyncFailing();
-  const [pending, setPending] = useState<number | null>(null);
+  const [counts, setCounts] = useState<{ pending: number; total: number } | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Re-count whenever a backup pass succeeds or fails.
   useEffect(() => {
     let active = true;
-    void pendingCount(db).then((n) => active && setPending(n));
+    void backupCounts(db).then((c) => active && setCounts(c));
     return () => {
       active = false;
     };
@@ -60,20 +63,34 @@ function SignedIn({ user }: { user: AuthUser }) {
   async function backUpNow() {
     setSyncing(true);
     await syncPendingExpenses(db, user.id);
-    setPending(await pendingCount(db));
+    setCounts(await backupCounts(db));
     setSyncing(false);
   }
 
-  async function signOut() {
-    const { error: err } = await supabase.auth.signOut();
-    if (err) setError(err.message);
+  function confirmSignOut() {
+    Alert.alert('Sign out?', 'Your expenses stay on this device. Backup stops until you sign in again.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Sign out',
+        style: 'destructive',
+        onPress: async () => {
+          const { error: err } = await supabase.auth.signOut();
+          if (err) setError(friendlyAuthError(err));
+        },
+      },
+    ]);
   }
 
-  const status = failing
-    ? { text: 'Backup paused · will retry', color: colors.danger }
-    : pending
-      ? { text: `${pending} waiting to back up`, color: colors.muted }
-      : { text: 'All expenses backed up', color: colors.accent };
+  const status = !counts
+    ? null
+    : failing
+      ? { text: 'Backup paused. Will retry on its own.', color: colors.danger }
+      : counts.pending > 0
+        ? { text: `${counts.pending} waiting to back up`, color: colors.muted }
+        : {
+            text: counts.total === 1 ? '1 expense backed up' : `All ${counts.total} expenses backed up`,
+            color: colors.accent,
+          };
 
   return (
     <>
@@ -89,13 +106,15 @@ function SignedIn({ user }: { user: AuthUser }) {
             </Text>
           </View>
         </View>
-        {pending === null ? null : (
+
+        {status ? (
           <View style={styles.statusRow} accessibilityLiveRegion="polite">
             <View style={[styles.dot, { backgroundColor: status.color }]} />
             <Text style={[styles.statusText, { color: status.color }]}>{status.text}</Text>
           </View>
-        )}
-        {failing || pending ? (
+        ) : null}
+
+        {failing || (counts && counts.pending > 0) ? (
           <Pressable
             style={[styles.secondary, syncing && styles.disabled]}
             disabled={syncing}
@@ -111,11 +130,18 @@ function SignedIn({ user }: { user: AuthUser }) {
         ) : null}
       </View>
 
-      <Pressable style={styles.signOut} onPress={signOut} accessibilityRole="button">
+      <Text style={styles.footnote}>
+        New phone? Install the app and sign in with this email to restore your expenses.
+      </Text>
+
+      <Pressable style={styles.signOut} onPress={confirmSignOut} accessibilityRole="button">
         <Text style={styles.signOutText}>Sign out</Text>
       </Pressable>
-      <Text style={styles.footnote}>Signing out keeps your expenses on this device.</Text>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text style={styles.error} accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
     </>
   );
 }
@@ -140,6 +166,11 @@ function SignInForm() {
 
   async function submit() {
     if (!canSubmit) return;
+    const problem = validateCredentials(email, password, creating);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -148,9 +179,23 @@ function SignInForm() {
       ? await supabase.auth.signUp(credentials)
       : await supabase.auth.signInWithPassword(credentials);
     setBusy(false);
-    if (err) return setError(err.message);
+
+    if (err) {
+      if (creating && isExistingAccount(err)) {
+        // Keep what was typed and move to the right tab, so the next tap is just "Sign in".
+        switchMode(false);
+        setNotice('That email already has an account. Sign in with your password.');
+      } else {
+        setError(friendlyAuthError(err));
+      }
+      return;
+    }
     // With "Confirm email" on, sign-up returns no session until the link in the email is opened.
-    if (!data.session) return setNotice('Check your email to confirm your account, then sign in.');
+    if (!data.session) {
+      switchMode(false);
+      setNotice('Account created. Open the link we emailed you, then sign in here.');
+      return;
+    }
     router.back();
   }
 
@@ -171,7 +216,9 @@ function SignInForm() {
           </Pressable>
         ))}
       </View>
-      <Text style={styles.hint}>Back up your expenses to your account.</Text>
+      <Text style={styles.hint}>
+        Back up your expenses and restore them on a new phone. The app works fully without an account.
+      </Text>
 
       <TextInput
         style={styles.input}
@@ -179,11 +226,13 @@ function SignInForm() {
         onChangeText={setEmail}
         placeholder="Email"
         placeholderTextColor={colors.muted}
+        autoFocus
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="email"
         keyboardType="email-address"
         textContentType="emailAddress"
+        selectionColor={colors.accent}
         returnKeyType="next"
         submitBehavior="submit"
         onSubmitEditing={() => passwordRef.current?.focus()}
@@ -201,6 +250,7 @@ function SignInForm() {
           autoCorrect={false}
           autoComplete={creating ? 'new-password' : 'current-password'}
           textContentType={creating ? 'newPassword' : 'password'}
+          selectionColor={colors.accent}
           returnKeyType="go"
           onSubmitEditing={submit}
         />
@@ -221,7 +271,11 @@ function SignInForm() {
           {error}
         </Text>
       ) : null}
-      {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+      {notice ? (
+        <Text style={styles.notice} accessibilityLiveRegion="polite">
+          {notice}
+        </Text>
+      ) : null}
 
       <Pressable
         style={[styles.primary, !canSubmit && styles.primaryDisabled]}
@@ -242,13 +296,14 @@ function SignInForm() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.xl },
+  scroll: { flex: 1 },
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.card,
     padding: space.xl,
     gap: space.md,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: colors.border,
   },
   profile: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
@@ -275,6 +330,8 @@ const styles = StyleSheet.create({
   tabTextActive: { color: colors.text },
   input: {
     backgroundColor: colors.elevated,
+    borderWidth: 1,
+    borderColor: colors.border,
     color: colors.text,
     borderRadius: 14,
     paddingHorizontal: space.lg,
@@ -318,10 +375,11 @@ const styles = StyleSheet.create({
   footnote: {
     color: colors.muted,
     fontSize: 13,
+    lineHeight: 18,
     fontFamily: font.regular,
     textAlign: 'center',
-    marginTop: space.md,
+    marginTop: space.lg,
   },
-  error: { color: colors.danger, fontSize: 14, fontFamily: font.regular },
-  notice: { color: colors.accent, fontSize: 14, fontFamily: font.regular },
+  error: { color: colors.danger, fontSize: 14, lineHeight: 20, fontFamily: font.regular },
+  notice: { color: colors.accent, fontSize: 14, lineHeight: 20, fontFamily: font.regular },
 });

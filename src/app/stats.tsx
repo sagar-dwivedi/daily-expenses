@@ -129,99 +129,101 @@ export default function StatsScreen() {
   const cmp = comparisons(new Date());
 
   return (
-    <ScrollView
-      style={styles.screen}
-      showsVerticalScrollIndicator={false}
-      alwaysBounceVertical={false}
-      contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 }}
-    >
+    <View style={[styles.screen, { paddingTop: insets.top + 12 }]}>
       <ScreenHeader title="Spending" />
+      <ScrollView
+        style={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        alwaysBounceVertical={false}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+      >
+        <View style={styles.segmented}>
+          {PERIODS.map((p) => {
+            const active = p.key === period;
+            return (
+              <Pressable
+                key={p.key}
+                onPress={() => setPeriod(p.key)}
+                style={[styles.segment, active && styles.segmentActive]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+              >
+                <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{p.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
-      <View style={styles.segmented}>
-        {PERIODS.map((p) => {
-          const active = p.key === period;
-          return (
-            <Pressable
-              key={p.key}
-              onPress={() => setPeriod(p.key)}
-              style={[styles.segment, active && styles.segmentActive]}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-            >
-              <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{p.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+        <View style={styles.summary}>
+          <Text style={styles.summaryLabel}>{periodTitle}</Text>
+          <Text style={styles.summaryTotal}>{formatPaise(total)}</Text>
+          {hasData ? (
+            <View style={styles.tiles}>
+              <Stat label={`Avg per ${UNIT[period]}`} value={formatPaise(average)} />
+              <Stat
+                label="Highest"
+                value={formatPaise(values[peakIndex])}
+                note={range.buckets[peakIndex].title}
+              />
+              <Stat label={UNIT_PLURAL[period]} value={`${activeCount} of ${values.length}`} />
+            </View>
+          ) : null}
+        </View>
 
-      <View style={styles.summary}>
-        <Text style={styles.summaryLabel}>{periodTitle}</Text>
-        <Text style={styles.summaryTotal}>{formatPaise(total)}</Text>
-        {hasData ? (
-          <View style={styles.tiles}>
-            <Stat label={`Avg per ${UNIT[period]}`} value={formatPaise(average)} />
-            <Stat
-              label="Highest"
-              value={formatPaise(values[peakIndex])}
-              note={range.buckets[peakIndex].title}
+        <View style={styles.card}>
+          {hasData ? (
+            <LineChart
+              key={period}
+              average={average}
+              pinned={pinned}
+              values={values}
+              labels={labels}
+              titles={titles}
+              formatValue={formatPaise}
+              accessibilityLabel={`${periodTitle}, total ${formatPaise(total)}`}
             />
-            <Stat label={UNIT_PLURAL[period]} value={`${activeCount} of ${values.length}`} />
-          </View>
-        ) : null}
-      </View>
+          ) : !loaded ? (
+            <View style={styles.empty} />
+          ) : (
+            <View style={styles.empty}>
+              <Text style={styles.emptyTitle}>No spending in this view</Text>
+              <Text style={styles.emptyBody}>Expenses you add will appear here.</Text>
+              <Pressable
+                onPress={() => router.back()}
+                style={styles.emptyButton}
+                accessibilityRole="button"
+                accessibilityLabel="Go back and add an expense"
+              >
+                <Text style={styles.emptyButtonText}>Add an expense</Text>
+              </Pressable>
+            </View>
+          )}
+        </View>
 
-      <View style={styles.card}>
-        {hasData ? (
-          <LineChart
-            key={period}
-            average={average}
-            pinned={pinned}
-            values={values}
-            labels={labels}
-            titles={titles}
-            formatValue={formatPaise}
-            accessibilityLabel={`${periodTitle}, total ${formatPaise(total)}`}
+        <View style={styles.compareRow}>
+          <CompareCard
+            title="Today"
+            subtitle={spanLabel(cmp.day.current.start, cmp.day.current.end)}
+            current={compare.dayNow}
+            previous={compare.dayPrev}
+            previousLabel={`last week, ${spanLabel(cmp.day.previous.start, cmp.day.previous.end)}`}
           />
-        ) : !loaded ? (
-          <View style={styles.empty} />
-        ) : (
-          <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>No spending in this view</Text>
-            <Text style={styles.emptyBody}>Expenses you add will appear here.</Text>
-            <Pressable
-              onPress={() => router.back()}
-              style={styles.emptyButton}
-              accessibilityRole="button"
-              accessibilityLabel="Go back and add an expense"
-            >
-              <Text style={styles.emptyButtonText}>Add an expense</Text>
-            </Pressable>
-          </View>
-        )}
-      </View>
-
-      <View style={styles.compareRow}>
-        <CompareCard
-          title="Today"
-          subtitle={spanLabel(cmp.day.current.start, cmp.day.current.end)}
-          current={compare.dayNow}
-          previous={compare.dayPrev}
-          previousLabel={`last week, ${spanLabel(cmp.day.previous.start, cmp.day.previous.end)}`}
-        />
-        <CompareCard
-          title="This week so far"
-          subtitle={spanLabel(cmp.week.current.start, cmp.week.current.end)}
-          current={compare.weekNow}
-          previous={compare.weekPrev}
-          previousLabel={`4 weeks ago, ${spanLabel(cmp.week.previous.start, cmp.week.previous.end)}`}
-        />
-      </View>
-    </ScrollView>
+          <CompareCard
+            title="This week so far"
+            subtitle={spanLabel(cmp.week.current.start, cmp.week.current.end)}
+            current={compare.weekNow}
+            previous={compare.weekPrev}
+            previousLabel={`4 weeks ago, ${spanLabel(cmp.week.previous.start, cmp.week.previous.end)}`}
+          />
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 20 },
+  scroll: { flex: 1 },
   segmented: {
     flexDirection: 'row',
     backgroundColor: colors.card,

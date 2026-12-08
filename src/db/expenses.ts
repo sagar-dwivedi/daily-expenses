@@ -119,10 +119,11 @@ export async function listAllEntries(db: SQLiteDatabase): Promise<{ createdAt: s
   return rows.map((r) => ({ createdAt: r.created_at }));
 }
 
-// How many expenses still wait to be backed up.
-export async function pendingCount(db: SQLiteDatabase): Promise<number> {
-  const row = await db.getFirstAsync<{ n: number }>(
-    `SELECT COUNT(*) AS n FROM expenses WHERE sync_status = 'pending'`,
+// Backup progress for the Account screen: rows still waiting to upload (a pending delete counts,
+// it still has to reach the cloud) and how many live expenses there are in total.
+export async function backupCounts(db: SQLiteDatabase): Promise<{ pending: number; total: number }> {
+  const row = await db.getFirstAsync<{ pending: number | null; total: number }>(
+    `SELECT SUM(sync_status = 'pending') AS pending, SUM(deleted_at IS NULL) AS total FROM expenses`,
   );
-  return row?.n ?? 0;
+  return { pending: row?.pending ?? 0, total: row?.total ?? 0 };
 }

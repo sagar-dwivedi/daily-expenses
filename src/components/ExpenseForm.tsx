@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, type TextInputInstance, View } 
 
 import { Observe } from '../observe';
 import { colors, font, space } from '../theme';
-import { parseRupeesToPaise } from '../utils/money';
+import { parseRupeesToPaise, sanitizeAmountInput } from '../utils/money';
 
 type Props = {
   onAdd: (amountPaise: number, description: string) => Promise<void>;
@@ -14,17 +14,16 @@ export function ExpenseForm({ onAdd }: Props) {
   const [description, setDescription] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [focused, setFocused] = useState(false);
   const amountRef = useRef<TextInputInstance>(null);
   const descriptionRef = useRef<TextInputInstance>(null);
 
-  const canSave = amount.trim().length > 0 && !saving;
+  // The button enables only for an amount that will actually save, so there is no error to show for it.
+  const paise = parseRupeesToPaise(amount);
+  const canSave = paise !== null && !saving;
 
   async function handleAdd() {
-    const paise = parseRupeesToPaise(amount);
-    if (paise === null) {
-      setError('Enter an amount greater than zero, like 150 or 150.50');
-      return;
-    }
+    if (paise === null || saving) return;
     setSaving(true);
     try {
       await onAdd(paise, description.trim());
@@ -42,10 +41,10 @@ export function ExpenseForm({ onAdd }: Props) {
   }
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, focused && styles.cardFocused]}>
       <View style={styles.row}>
         <View style={styles.amountRow}>
-          <Text style={styles.currency}>₹</Text>
+          <Text style={[styles.currency, amount.length > 0 && styles.currencyActive]}>₹</Text>
           <TextInput
             ref={amountRef}
             style={styles.amountInput}
@@ -54,9 +53,14 @@ export function ExpenseForm({ onAdd }: Props) {
             keyboardType="decimal-pad"
             value={amount}
             onChangeText={(text) => {
-              setAmount(text);
+              setAmount(sanitizeAmountInput(text));
               if (error) setError(null);
             }}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            maxLength={10}
+            selectionColor={colors.accent}
+            accessibilityLabel="Amount in rupees"
             returnKeyType="next"
             submitBehavior="submit"
             onSubmitEditing={() => descriptionRef.current?.focus()}
@@ -65,10 +69,15 @@ export function ExpenseForm({ onAdd }: Props) {
         <TextInput
           ref={descriptionRef}
           style={styles.descriptionInput}
-          placeholder="What for? (optional)"
+          placeholder="Note (optional)"
           placeholderTextColor={colors.muted}
           value={description}
           onChangeText={setDescription}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          maxLength={80}
+          selectionColor={colors.accent}
+          accessibilityLabel="Note, optional"
           returnKeyType="done"
           onSubmitEditing={handleAdd}
         />
@@ -96,14 +105,17 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: colors.border,
     padding: space.md,
     gap: space.sm,
   },
+  // A brighter edge while typing shows the form is live.
+  cardFocused: { borderColor: colors.accent },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  amountRow: { flexDirection: 'row', alignItems: 'center', width: 116 },
+  amountRow: { flexDirection: 'row', alignItems: 'center', flex: 1 },
   currency: { fontSize: 22, fontFamily: font.semibold, color: colors.muted, marginRight: 4 },
+  currencyActive: { color: colors.accent },
   amountInput: {
     flex: 1,
     fontSize: 22,
@@ -113,7 +125,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   descriptionInput: {
-    flex: 1,
+    flex: 1.2,
     fontSize: 16,
     fontFamily: font.regular,
     color: colors.text,

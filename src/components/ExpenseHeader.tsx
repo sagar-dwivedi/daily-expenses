@@ -21,6 +21,7 @@ type Props = {
   count: number;
   backupFailing: boolean; // the last backup attempt failed
   signedIn?: boolean; // undefined while the stored session is still being read
+  accountInitial?: string; // first letter of the signed-in email, shown on the account button
   onOpenStats: () => void;
   onOpenAccount: () => void;
 };
@@ -30,6 +31,7 @@ export function ExpenseHeader({
   count,
   backupFailing,
   signedIn,
+  accountInitial,
   onOpenStats,
   onOpenAccount,
 }: Props) {
@@ -59,6 +61,16 @@ export function ExpenseHeader({
             accessibilityLabel={chip.label}
           >
             <Text style={[styles.chipText, chip.failing && styles.chipTextFailing]}>{chip.text}</Text>
+          </Pressable>
+        ) : signedIn ? (
+          // Signed in and healthy: a quiet initial that opens the account (status, sign out).
+          <Pressable
+            onPress={onOpenAccount}
+            style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Open account"
+          >
+            <Text style={styles.avatarText}>{(accountInitial ?? '·').toUpperCase()}</Text>
           </Pressable>
         ) : null}
         <Pressable
@@ -106,6 +118,15 @@ const styles = StyleSheet.create({
   chipFailing: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.danger },
   chipText: { color: colors.text, fontSize: 14, fontFamily: font.semibold },
   chipTextFailing: { color: colors.danger },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.elevated,
+  },
+  avatarText: { color: colors.text, fontSize: 15, fontFamily: font.semibold },
   statsChip: { backgroundColor: colors.accentSoft },
   pressed: { opacity: 0.7 },
   statsText: { color: colors.accent, fontSize: 15, fontFamily: font.semibold },

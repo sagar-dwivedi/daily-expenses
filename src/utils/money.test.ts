@@ -1,4 +1,4 @@
-import { formatPaise, parseRupeesToPaise } from './money';
+import { formatPaise, parseRupeesToPaise, sanitizeAmountInput } from './money';
 
 describe('parseRupeesToPaise', () => {
   it('converts whole and decimal rupee strings to paise', () => {
@@ -19,5 +19,25 @@ describe('parseRupeesToPaise', () => {
 describe('formatPaise', () => {
   it('formats paise as rupees with two decimals', () => {
     expect(formatPaise(15050)).toBe('₹150.50');
+  });
+});
+
+describe('sanitizeAmountInput', () => {
+  it('keeps valid amounts as typed', () => {
+    expect(sanitizeAmountInput('150')).toBe('150');
+    expect(sanitizeAmountInput('150.')).toBe('150.');
+    expect(sanitizeAmountInput('150.5')).toBe('150.5');
+    expect(sanitizeAmountInput('.5')).toBe('.5');
+  });
+
+  it('drops anything that is not a digit or a single decimal point', () => {
+    expect(sanitizeAmountInput('1a2-3')).toBe('123');
+    expect(sanitizeAmountInput('1.2.3')).toBe('1.23');
+    expect(sanitizeAmountInput('12,5')).toBe('12.5');
+  });
+
+  it('limits decimals to two and whole digits to seven', () => {
+    expect(sanitizeAmountInput('1.234')).toBe('1.23');
+    expect(sanitizeAmountInput('123456789')).toBe('1234567');
   });
 });

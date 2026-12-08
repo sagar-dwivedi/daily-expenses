@@ -112,6 +112,7 @@ export default function ExpenseScreen() {
         count={expenses.length}
         backupFailing={syncFailing}
         signedIn={user === undefined ? undefined : user !== null}
+        accountInitial={user?.email[0]}
         onOpenStats={() => router.navigate('/stats')}
         onOpenAccount={() => router.navigate('/account')}
       />
