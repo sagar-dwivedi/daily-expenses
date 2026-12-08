@@ -1,32 +1,5 @@
-import type { SQLiteDatabase } from 'expo-sqlite';
-
 import { migrateDbIfNeeded } from './database';
-
-// Node's built-in SQLite. The project has no Node typings, so describe just what is used here.
-type Statement = { get(): unknown; all(): unknown[] };
-type Raw = { exec(sql: string): void; prepare(sql: string): Statement };
-const { DatabaseSync } = require('node:sqlite') as { DatabaseSync: new (path: string) => Raw };
-
-// The real migration SQL, run on a real in-memory SQLite (Node's built-in) through the three
-// methods the migration uses.
-function memoryDb() {
-  const raw = new DatabaseSync(':memory:');
-  const db = {
-    execAsync: async (sql: string) => raw.exec(sql),
-    getFirstAsync: async (sql: string) => raw.prepare(sql).get() ?? null,
-    withTransactionAsync: async (task: () => Promise<void>) => {
-      raw.exec('BEGIN');
-      try {
-        await task();
-        raw.exec('COMMIT');
-      } catch (e) {
-        raw.exec('ROLLBACK');
-        throw e;
-      }
-    },
-  } as unknown as SQLiteDatabase;
-  return { raw, db };
-}
+import { memoryDb, type Raw } from './memoryDb';
 
 const version = (raw: Raw) =>
   (raw.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
