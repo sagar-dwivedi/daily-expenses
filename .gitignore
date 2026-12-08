@@ -44,3 +44,4 @@ yarn-error.*
 .claude
 # eslint
 .eslintcache
+coverage

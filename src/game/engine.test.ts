@@ -24,6 +24,14 @@ describe('computeGame', () => {
     expect(computeGame([at(1), at(2)], NOW)).toMatchObject({ streak: 2, loggedToday: false });
   });
 
+  it('keeps a streak going across a month and a year boundary', () => {
+    const newYear = new Date(2027, 0, 2, 15, 0);
+    const day = (y: number, m: number, d: number) => ({ createdAt: new Date(y, m, d, 12, 0).toISOString() });
+    const g = computeGame([day(2026, 11, 30), day(2026, 11, 31), day(2027, 0, 1), day(2027, 0, 2)], newYear);
+
+    expect(g).toMatchObject({ streak: 4, bestStreak: 4 });
+  });
+
   it('breaks the streak after a missed day but remembers the best one', () => {
     const g = computeGame([at(0), at(3), at(4), at(5), at(6)], NOW);
     expect(g.streak).toBe(1);
