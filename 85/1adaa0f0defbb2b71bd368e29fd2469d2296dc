@@ -1,0 +1,30 @@
+eslint.config.js
+  s_7460b109f4d32e::t_18474f3c29a9c6 25-26,32-35,39-41
+  s_7460b109f4d32e::t_e1d420a2cba94a 11-15
+  s_7460b109f4d32e::t_7e921d6755cb5f 2,7,16-24,27-31,36-38
+src/app/_layout.tsx
+  s_7460b109f4d32e::t_e1d420a2cba94a 31
+src/app/stats.tsx
+  s_7460b109f4d32e::t_e1d420a2cba94a 14,69,79,97
+package.json
+  s_7460b109f4d32e::t_122b41547a24f4 48
+  s_7460b109f4d32e::t_0649cecbb99b5b 47,49
+.gitignore
+  s_7460b109f4d32e::t_18474f3c29a9c6 44-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "851adaa0f0defbb2b71bd368e29fd2469d2296dc",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
