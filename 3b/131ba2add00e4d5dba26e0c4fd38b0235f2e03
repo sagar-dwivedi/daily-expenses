@@ -1,0 +1,25 @@
+src/hooks/useExpenses.ts
+  s_7460b109f4d32e::t_7e8e4ae4ad0774 59-65,72,74-79
+src/hooks/useGame.ts
+  s_7460b109f4d32e::t_b5b235b4971438 7,20
+src/observe.tsx
+  s_7460b109f4d32e::t_a98b718b2afc42 1-2,4-5,7-9
+src/utils/stats.ts
+  s_7460b109f4d32e::t_338e910d44f06d 25,68-72,102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "3b131ba2add00e4d5dba26e0c4fd38b0235f2e03",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "unknown"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
