@@ -31,7 +31,13 @@ const navigationTheme = {
 SplashScreen.preventAutoHideAsync();
 
 // Per-route timings for Expo Router. This must run once, before any screen mounts.
-Observe.configure({ integrations: { 'expo-router': true } });
+// Data is sent only from builds made with the production EAS profile (it sets EXPO_PUBLIC_OBSERVE in
+// eas.json). Debug builds never dispatch; this also keeps preview and development release builds out
+// of the dashboard, so its numbers are real usage.
+Observe.configure({
+  integrations: { 'expo-router': true },
+  dispatchingEnabled: process.env.EXPO_PUBLIC_OBSERVE === '1',
+});
 
 SplashScreen.setOptions({ duration: 250, fade: true });
 

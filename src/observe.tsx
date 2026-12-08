@@ -3,8 +3,9 @@ import type { ReactElement, ReactNode } from 'react';
 // The part of expo-observe this app uses.
 type ObserveApi = {
   Observe: {
-    configure(config: { integrations?: Record<string, boolean> }): void;
+    configure(config: { integrations?: Record<string, boolean>; dispatchingEnabled?: boolean }): void;
     reportError(error: unknown): void;
+    logEvent(name: string, options?: { attributes?: Record<string, string | number | boolean> }): void;
   };
   ObserveRoot: (props: { children?: ReactNode; errorBoundaryFallback?: ReactElement }) => ReactElement | null;
   useObserve(): { markInteractive(): void };
@@ -12,7 +13,7 @@ type ObserveApi = {
 
 // Used when the native module is missing.
 const noop: ObserveApi = {
-  Observe: { configure() {}, reportError() {} },
+  Observe: { configure() {}, reportError() {}, logEvent() {} },
   ObserveRoot: ({ children }) => <>{children}</>,
   useObserve: () => ({ markInteractive() {} }),
 };

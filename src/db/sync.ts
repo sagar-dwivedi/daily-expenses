@@ -46,7 +46,14 @@ export function subscribeSyncStatus(listener: () => void): () => void {
 export function syncPendingExpenses(db: SQLiteDatabase, userId: string): Promise<void> {
   queue = queue
     .then(() => rekeyForeignRows(db, userId))
-    .then(() => pushPending(db, userId))
+    .then(async () => {
+      const started = Date.now();
+      const pushed = await pushPending(db, userId);
+      // Only when rows moved: a sync runs on every foreground and would mostly log nothing useful.
+      // Counts and timings only, never expense data.
+      if (pushed > 0)
+        Observe.logEvent('backup.pushed', { attributes: { rows: pushed, durationMs: Date.now() - started } });
+    })
     .then(
       () => setFailing(false),
       (e) => {
@@ -102,6 +109,7 @@ const iso = (value: string) => new Date(value).toISOString();
 // remote row only replaces a local one that is older. Returns how many local rows changed;
 // never rejects, so a failure just means the next call tries again.
 export async function restoreExpenses(db: SQLiteDatabase, userId: string): Promise<number> {
+  const started = Date.now();
   const run = queue.then(() => pullRemote(db, userId));
   queue = run.then(
     () => undefined,
@@ -109,7 +117,12 @@ export async function restoreExpenses(db: SQLiteDatabase, userId: string): Promi
   );
   try {
     const changed = await run;
-    if (changed > 0) bumpDataVersion();
+    if (changed > 0) {
+      bumpDataVersion();
+      Observe.logEvent('backup.restored', {
+        attributes: { rows: changed, durationMs: Date.now() - started },
+      });
+    }
     return changed;
   } catch (e) {
     console.warn('Expense restore failed; will retry', e);
@@ -183,8 +196,9 @@ function client() {
   return supabase;
 }
 
-async function pushPending(db: SQLiteDatabase, userId: string) {
+async function pushPending(db: SQLiteDatabase, userId: string): Promise<number> {
   const supabase = client();
+  let pushed = 0;
   while (true) {
     const rows = await db.getAllAsync<PendingRow>(
       `SELECT id, amount_paise, description, created_at, updated_at, deleted_at
@@ -194,7 +208,7 @@ async function pushPending(db: SQLiteDatabase, userId: string) {
        LIMIT ?`,
       BATCH_SIZE,
     );
-    if (rows.length === 0) return;
+    if (rows.length === 0) return pushed;
 
     const { error } = await supabase.from('expenses').upsert(
       rows.map((row) => ({
@@ -228,7 +242,8 @@ async function pushPending(db: SQLiteDatabase, userId: string) {
 
     // Nothing marked means every row changed mid-sync. Stop here so we don't
     // re-read the same rows in a loop; the next trigger retries them.
-    if (marked === 0) return;
-    if (rows.length < BATCH_SIZE) return;
+    pushed += marked;
+    if (marked === 0) return pushed;
+    if (rows.length < BATCH_SIZE) return pushed;
   }
 }
