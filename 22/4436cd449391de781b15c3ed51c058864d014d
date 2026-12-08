@@ -1,0 +1,23 @@
+src/db/database.test.ts
+  s_7460b109f4d32e::t_2c03932d284741 2
+src/db/expensesSql.test.ts
+  s_7460b109f4d32e::t_9c904d4bec37fa 1-108
+src/db/memoryDb.ts
+  s_7460b109f4d32e::t_9dae2fe864e654 1-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "224436cd449391de781b15c3ed51c058864d014d",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "unknown"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
