@@ -28,12 +28,12 @@ export function UndoBar({ expense, onUndo, onExpire }: Props) {
   if (!expense) return null;
 
   return (
-    <View style={[styles.bar, { bottom: insets.bottom + 16 }]} accessibilityLiveRegion="polite">
+    <View style={[styles.bar, { bottom: insets.bottom + space.lg }]} accessibilityLiveRegion="polite">
       <Text style={styles.message} numberOfLines={1}>
         Deleted {formatPaise(expense.amountPaise)}
         {expense.description ? ` · ${expense.description}` : ''}
       </Text>
-      <Pressable onPress={onUndo} accessibilityRole="button" hitSlop={10}>
+      <Pressable onPress={onUndo} accessibilityRole="button" style={styles.undoButton}>
         <Text style={styles.undo}>Undo</Text>
       </Pressable>
     </View>
@@ -43,8 +43,8 @@ export function UndoBar({ expense, onUndo, onExpire }: Props) {
 const styles = StyleSheet.create({
   bar: {
     position: 'absolute',
-    left: 20,
-    right: 20,
+    left: space.xl,
+    right: space.xl,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -52,8 +52,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.control,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
-    paddingVertical: 14,
-    paddingHorizontal: space.lg,
+    paddingVertical: space.xs,
+    paddingLeft: space.lg,
+    paddingRight: space.sm,
   },
   message: {
     flex: 1,
@@ -62,5 +63,8 @@ const styles = StyleSheet.create({
     fontFamily: font.regular,
     color: colors.text,
   },
+  // The tap target is the whole padded area (44 dp tall), not just the word: there are only
+  // five seconds to hit it.
+  undoButton: { paddingVertical: space.md, paddingHorizontal: space.md },
   undo: { fontSize: 16, fontFamily: font.semibold, color: colors.accent },
 });
