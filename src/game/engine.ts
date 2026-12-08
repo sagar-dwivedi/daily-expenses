@@ -14,7 +14,7 @@ type Metric = 'expenses' | 'days' | 'bestStreak' | 'level';
 type BadgeDef = { id: string; title: string; hint: string; metric: Metric; target: number };
 
 // `progress` is the current value, capped at the target.
-export type Badge = Omit<BadgeDef, 'metric'> & { earned: boolean; progress: number };
+export type Badge = Omit<BadgeDef, 'metric' | 'id'> & { id: BadgeId; earned: boolean; progress: number };
 
 export type GameState = {
   xp: number;
@@ -54,7 +54,7 @@ export function levelFor(xp: number) {
 export const LEVEL_TITLES = ['Rookie', 'Saver', 'Tracker', 'Planner', 'Strategist', 'Master', 'Legend'];
 export const levelTitle = (level: number) => LEVEL_TITLES[Math.min(level, LEVEL_TITLES.length) - 1];
 
-const BADGES: BadgeDef[] = [
+const BADGES = [
   {
     id: 'first',
     title: 'First step',
@@ -111,7 +111,10 @@ const BADGES: BadgeDef[] = [
     metric: 'level',
     target: 5,
   },
-];
+] as const satisfies readonly BadgeDef[];
+
+// Every badge id, so UI keyed by badge (see badgeStyle) must cover each one or fail to compile.
+export type BadgeId = (typeof BADGES)[number]['id'];
 
 export function computeGame(entries: LogEntry[], now: Date = new Date()): GameState {
   // expenses per local day. Entries with an unreadable timestamp, or dated in the future (the
