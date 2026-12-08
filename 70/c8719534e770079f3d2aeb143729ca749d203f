@@ -1,0 +1,51 @@
+src/app/account.tsx
+  s_7460b109f4d32e::t_028bed2bde0ffb 6-7,19,25,32,39,43,50,57,66,70,79,84-90,92-93,109-110,115-117,133-137,140-144,169-173,182-192,194-198,219-221,229,235,253,274-278,299-300,306,333-334,378,381,383-384
+  s_7460b109f4d32e::t_ba29fa5fb5ebe4 41
+  s_7460b109f4d32e::t_1c3bdd34036dc1 33,71-78,80-81,91
+  s_7460b109f4d32e::t_1228a50764f8b0 35-38,40,42
+src/app/stats.tsx
+  s_7460b109f4d32e::t_ba29fa5fb5ebe4 140-183,185-209,211-218
+  s_7460b109f4d32e::t_c20d5348d88020 132,134-139,219-220,226
+src/app/badges.tsx
+  s_7460b109f4d32e::t_ba29fa5fb5ebe4 47,49,51-58,60-63,66,93-100,102-113
+  s_7460b109f4d32e::t_b502ba084c679a 5-6,15-16,19,21-23,28-34,36-40,65,101,115-121,124-128,132-135,137-138,142-145,147-170,172-176,181-184,190-210,224,227-235,241,246,249-255,257-259
+  s_7460b109f4d32e::t_be20c3a54cdadf 67-88,90,92
+  s_7460b109f4d32e::t_c9a1d392ec3939 64,139,141,171
+  s_7460b109f4d32e::t_41747e11d25797 41-45,114,122-123,129-131,136,140,211-212,215-223,225-226
+src/components/ExpenseForm.tsx
+  s_7460b109f4d32e::t_68961a10fabf6d 6,17,21-23,26,44,47,56,59-63,72,76-80,108,113-114,116,118,128
+src/app/index.tsx
+  s_7460b109f4d32e::t_1156e60d700880 115
+src/components/ExpenseHeader.tsx
+  s_7460b109f4d32e::t_2ea8bfbf00c4e0 24,34,65-74,121-129
+src/components/badgeStyle.ts
+  s_7460b109f4d32e::t_45dd596d201bf1 1,7,9,11-14
+src/db/expenses.ts
+  s_7460b109f4d32e::t_5ff36d6189f22c 122-126,128
+src/theme.ts
+  s_7460b109f4d32e::t_4be8785fd1d49a 2-3,6-7,10,14,20-29
+src/utils/authErrors.test.ts
+  s_7460b109f4d32e::t_f168e1fd78b82c 1-39
+src/utils/authErrors.ts
+  s_7460b109f4d32e::t_fba7313e7aaa37 1-37
+src/utils/money.test.ts
+  s_7460b109f4d32e::t_830e4ea74c84ff 1,24-43
+src/utils/money.ts
+  s_7460b109f4d32e::t_e0379a87a8fdb9 11-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "70c8719534e770079f3d2aeb143729ca749d203f",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
