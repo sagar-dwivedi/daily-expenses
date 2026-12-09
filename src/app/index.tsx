@@ -12,6 +12,7 @@ import { UndoBar } from '../components/UndoBar';
 import { useAuthUser } from '../hooks/useAuthUser';
 import { useExpenses } from '../hooks/useExpenses';
 import { dayKey } from '../game/engine';
+import { useDailyReminder } from '../hooks/useDailyReminder';
 import { useGame } from '../hooks/useGame';
 import { useSyncFailing } from '../hooks/useSyncFailing';
 import { bumpDataVersion } from '../db/dataVersion';
@@ -28,6 +29,7 @@ export default function ExpenseScreen() {
   // Backup is paused if the last attempt failed.
   const syncFailing = useSyncFailing();
   const game = useGame(loaded);
+  useDailyReminder(loaded);
 
   // Reveal the app only once the first load has finished, so "Nothing logged yet" and a zero total
   // never flash first. Time to interactive is marked right after the splash goes, as the Observe

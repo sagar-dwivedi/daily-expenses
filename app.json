@@ -59,6 +59,13 @@
         }
       ],
       [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#5EEAD4"
+        }
+      ],
+      [
         "expo-status-bar",
         {
           "style": "light"
