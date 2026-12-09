@@ -1,8 +1,3 @@
-// One import per weight: the package root pulls in all 18 font files, about 6 MB the app never uses.
-import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
-import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
-import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
-import { useFonts } from '@expo-google-fonts/inter/useFonts';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -45,27 +40,21 @@ Observe.configure({
 
 SplashScreen.setOptions({ duration: 250, fade: true });
 
-// The main screen hides the splash once today's expenses are on it. This is only a safety net
-// so a failed first load can never leave the splash up forever.
-function SplashGate() {
-  useEffect(() => {
-    const timer = setTimeout(() => void SplashScreen.hideAsync(), 3000);
-    return () => clearTimeout(timer);
-  }, []);
-  return null;
-}
-
 // Runs the cloud backup for the whole app; it needs the database, so it sits inside the provider.
 function Backup() {
   useBackup();
   return null;
 }
 
-// Root layout: fonts, gestures, safe areas and the local database wrap every route.
+// Root layout: gestures, safe areas and the local database wrap every route. The Inter fonts are
+// embedded at build time by the expo-font plugin (app.json), so they are ready on the first frame.
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_600SemiBold, Inter_700Bold });
-  // Fonts usually load within a frame; until then the native splash is still shown.
-  if (!fontsLoaded) return null;
+  // The main screen hides the splash once today's expenses are on it. This is only a safety net, so a
+  // database or render failure can never leave the splash covering the app (or its error screen).
+  useEffect(() => {
+    const timer = setTimeout(() => void SplashScreen.hideAsync(), 3000);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <ObserveRoot errorBoundaryFallback={<ErrorScreen />}>
@@ -73,7 +62,6 @@ export default function RootLayout() {
         <SafeAreaProvider>
           <Suspense fallback={<LoadingScreen />}>
             <SQLiteProvider databaseName="expenses.db" onInit={migrateDbIfNeeded} useSuspense>
-              <SplashGate />
               <Backup />
               <StatusBar style="light" />
               <ThemeProvider value={navigationTheme}>
