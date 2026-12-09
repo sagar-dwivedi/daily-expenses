@@ -1,0 +1,34 @@
+src/hooks/useDailyReminder.ts
+  s_7460b109f4d32e::t_15a07f63473ed8 1-7,14,17-22,26-47,50-52,57-58
+  s_7460b109f4d32e::t_568b276316ed01 8-13,48-49,53-56
+  s_7460b109f4d32e::t_6233638f224988 23-25
+  s_7460b109f4d32e::t_c43571c5084741 15-16
+src/hooks/useDailyReminder.test.ts
+  s_7460b109f4d32e::t_15a07f63473ed8 1-29,33-49
+  s_7460b109f4d32e::t_568b276316ed01 30-32
+src/app/index.tsx
+  s_7460b109f4d32e::t_15a07f63473ed8 15,32
+app.json
+  s_7460b109f4d32e::t_15a07f63473ed8 62-65
+  s_7460b109f4d32e::t_a2d6a18bab49cf 61,66-67
+package.json
+  s_7460b109f4d32e::t_67ef8279809531 13
+bun.lock
+  s_7460b109f4d32e::t_3d5e1797469f1b 15,650-651,728-729,956-957,968-969,1004-1005
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "b9433fc9c2cd1ca520772ea9a8f977fea889781c",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
