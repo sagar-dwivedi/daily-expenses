@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { AppState, KeyboardAvoidingView, StyleSheet } from 'react-native';
+import { AppState, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ExpenseForm } from '../components/ExpenseForm';
@@ -48,25 +48,32 @@ export default function ExpenseScreen() {
   }, []);
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.screen, { paddingTop: insets.top + space.md, paddingBottom: insets.bottom }]}
-      // Android is edge-to-edge, so the window doesn't resize for the keyboard: it needs padding too.
-      behavior="padding"
-    >
-      <ExpenseHeader
-        totalPaise={totalPaise}
-        count={expenses.length}
-        backupFailing={syncFailing}
-        signedIn={user === undefined ? undefined : user !== null}
-        accountInitial={user?.email[0]}
-        onOpenStats={() => router.navigate('/stats')}
-        onOpenAccount={() => router.navigate('/account')}
-      />
-      <GameBar game={game} onPress={() => router.navigate('/badges')} />
-      <ExpenseForm onAdd={add} />
-      <ExpenseList expenses={expenses} onDelete={remove} />
-      <UndoBar expense={lastDeleted} onUndo={undo} onExpire={dismissUndo} />
-    </KeyboardAvoidingView>
+    // The system insets sit on this outer view: KeyboardAvoidingView replaces its own bottom padding
+    // with the keyboard height, so insets put on it would be lost while the keyboard is closed.
+    <View style={[styles.screen, { paddingTop: insets.top + space.md, paddingBottom: insets.bottom }]}>
+      <KeyboardAvoidingView
+        style={styles.content}
+        // Android is edge-to-edge, so the window doesn't resize for the keyboard: it needs padding too.
+        behavior="padding"
+      >
+        <ExpenseHeader
+          totalPaise={totalPaise}
+          count={expenses.length}
+          backupFailing={syncFailing}
+          signedIn={user === undefined ? undefined : user !== null}
+          accountInitial={user?.email[0]}
+          onOpenStats={() => router.navigate('/stats')}
+          onOpenAccount={() => router.navigate('/account')}
+        />
+        <GameBar game={game} onPress={() => router.navigate('/badges')} />
+        <ExpenseForm onAdd={add} />
+        {/* The undo bar floats over the bottom of this area, so it rises with the keyboard. */}
+        <View style={styles.content}>
+          <ExpenseList expenses={expenses} onDelete={remove} />
+          <UndoBar expense={lastDeleted} onUndo={undo} onExpire={dismissUndo} />
+        </View>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -76,4 +83,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     paddingHorizontal: space.xl,
   },
+  content: { flex: 1 },
 });

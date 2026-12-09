@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, font, radius, space } from '../theme';
 import type { Expense } from '../types/expense';
@@ -17,8 +16,6 @@ type Props = {
 };
 
 export function UndoBar({ expense, onUndo, onExpire }: Props) {
-  const insets = useSafeAreaInsets();
-
   useEffect(() => {
     if (!expense) return;
     const timer = setTimeout(onExpire, UNDO_WINDOW_MS);
@@ -28,7 +25,7 @@ export function UndoBar({ expense, onUndo, onExpire }: Props) {
   if (!expense) return null;
 
   return (
-    <View style={[styles.bar, { bottom: insets.bottom + space.lg }]} accessibilityLiveRegion="polite">
+    <View style={styles.bar} accessibilityLiveRegion="polite">
       <Text style={styles.message} numberOfLines={1}>
         Deleted {formatPaise(expense.amountPaise)}
         {expense.description ? ` · ${expense.description}` : ''}
@@ -42,9 +39,12 @@ export function UndoBar({ expense, onUndo, onExpire }: Props) {
 
 const styles = StyleSheet.create({
   bar: {
+    // Floats over the bottom of its parent (the list area), which ends above the keyboard and the
+    // system bars, so the bar is never hidden behind either.
     position: 'absolute',
-    left: space.xl,
-    right: space.xl,
+    left: 0,
+    right: 0,
+    bottom: space.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
