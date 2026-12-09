@@ -13,11 +13,11 @@ type Props = {
   onDelete: (expense: Expense) => Promise<void>;
 };
 
+// Built once: toLocaleTimeString makes a new formatter on every call, and each row formats twice.
+const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+
 function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+  return timeFormat.format(new Date(iso));
 }
 
 // Revealed by swiping left. Fades and scales in with the swipe, so the action
@@ -94,7 +94,9 @@ export function ExpenseList({ expenses, onDelete }: Props) {
                 }}
               >
                 <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>{(item.description.trim()[0] ?? '₹').toUpperCase()}</Text>
+                  <Text style={styles.avatarText}>
+                    {(Array.from(item.description.trim())[0] ?? '₹').toUpperCase()}
+                  </Text>
                 </View>
                 <View style={styles.rowMain}>
                   <Text
@@ -132,7 +134,7 @@ const styles = StyleSheet.create({
   card: {
     flex: 1,
     backgroundColor: colors.card,
-    borderRadius: 20,
+    borderRadius: radius.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     overflow: 'hidden',

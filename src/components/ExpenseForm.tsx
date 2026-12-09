@@ -34,7 +34,7 @@ export function ExpenseForm({ onAdd }: Props) {
       amountRef.current?.focus();
     } catch (e) {
       Observe.reportError(e);
-      setError(e instanceof Error ? e.message : 'Could not save expense');
+      setError('Could not save the expense. Try again.'); // the raw database error means nothing here
     } finally {
       setSaving(false);
     }

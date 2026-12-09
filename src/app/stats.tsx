@@ -43,6 +43,9 @@ export default function StatsScreen() {
   const insets = useSafeAreaInsets();
   const { markInteractive } = useObserve();
   const [period, setPeriod] = useState<Period>('day');
+  // The period `expenses` was loaded for. Everything drawn follows this, not `period`, so tapping a tab
+  // never shows the old rows bucketed into the new period for the frames before the query returns.
+  const [viewPeriod, setViewPeriod] = useState<Period>('day');
   const [firstDate, setFirstDate] = useState<Date | null>(null);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [chartActive, setChartActive] = useState(false); // a finger is dragging on the chart: pause page scrolling
@@ -50,7 +53,7 @@ export default function StatsScreen() {
   const [compare, setCompare] = useState({ dayNow: 0, dayPrev: 0, weekNow: 0, weekPrev: 0 });
 
   // Recomputed when the period or the first expense date changes.
-  const range = useMemo(() => periodRange(period, new Date()), [period]);
+  const range = useMemo(() => periodRange(viewPeriod, new Date()), [viewPeriod]);
 
   // Reload whenever the screen gains focus, so adds and deletes show up.
   useFocusEffect(
@@ -63,6 +66,7 @@ export default function StatsScreen() {
         if (active) {
           setFirstDate(first);
           setExpenses(rows);
+          setViewPeriod(period);
           setLoaded(true);
           markInteractive();
         }
@@ -103,14 +107,14 @@ export default function StatsScreen() {
     }, [db, version]),
   );
 
-  const periodTitle = PERIODS.find((p) => p.key === period)?.title ?? '';
+  const periodTitle = PERIODS.find((p) => p.key === viewPeriod)?.title ?? '';
 
   const values = useMemo(() => bucketTotals(expenses, range.buckets), [expenses, range]);
   const labels = range.buckets.map((b) => b.label);
   const titles = range.buckets.map((b) => b.title);
   // On the day view, the 1st of each month keeps its label so the axis shows where the month changes.
   const pinned =
-    period === 'day' ? range.buckets.flatMap((b, i) => (b.start.getDate() === 1 ? [i] : [])) : [];
+    viewPeriod === 'day' ? range.buckets.flatMap((b, i) => (b.start.getDate() === 1 ? [i] : [])) : [];
   const total = values.reduce((sum, v) => sum + v, 0);
   const peakIndex = values.reduce((best, v, i) => (v > values[best] ? i : best), 0);
   const hasData = total > 0;
@@ -176,9 +180,9 @@ export default function StatsScreen() {
           {hasData ? (
             <View style={styles.tiles}>
               <StatTile
-                label={`Avg per ${UNIT[period]}`}
+                label={`Avg per ${UNIT[viewPeriod]}`}
                 value={formatPaise(average)}
-                note={`over ${counted} ${UNIT[period]}${counted === 1 ? '' : 's'}`}
+                note={`over ${counted} ${UNIT[viewPeriod]}${counted === 1 ? '' : 's'}`}
               />
               <StatTile
                 label="Highest"
@@ -186,7 +190,7 @@ export default function StatsScreen() {
                 note={range.buckets[peakIndex].title}
               />
               <StatTile
-                label={UNIT_PLURAL[period]}
+                label={UNIT_PLURAL[viewPeriod]}
                 value={`${activeCount} of ${counted}`}
                 note={`${Math.round((activeCount / Math.max(counted, 1)) * 100)}% had spending`}
               />
@@ -197,7 +201,7 @@ export default function StatsScreen() {
         <View style={styles.card}>
           {hasData ? (
             <LineChart
-              key={period}
+              key={viewPeriod}
               average={average}
               pinned={pinned}
               onActiveChange={setChartActive}
@@ -205,7 +209,7 @@ export default function StatsScreen() {
               labels={labels}
               titles={titles}
               formatValue={formatPaise}
-              accessibilityLabel={`${periodTitle}, total ${formatPaise(total)}, average ${formatPaise(average)} per ${UNIT[period]}, highest ${formatPaise(values[peakIndex])} on ${range.buckets[peakIndex].title}`}
+              accessibilityLabel={`${periodTitle}, total ${formatPaise(total)}, average ${formatPaise(average)} per ${UNIT[viewPeriod]}, highest ${formatPaise(values[peakIndex])} on ${range.buckets[peakIndex].title}`}
             />
           ) : !loaded ? (
             <View style={styles.empty} />
