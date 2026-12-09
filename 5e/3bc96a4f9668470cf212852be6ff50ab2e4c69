@@ -1,0 +1,28 @@
+src/game/engine.test.ts
+  s_7460b109f4d32e::t_a706b85c68a7e9 74-78,80-82
+  s_7460b109f4d32e::t_0b05e0b26d9e1a 79
+src/game/engine.ts
+  s_7460b109f4d32e::t_a706b85c68a7e9 13-14,112-113,159
+src/app/index.tsx
+  s_7460b109f4d32e::t_a706b85c68a7e9 14,44,46,48-52
+bun.lock
+  s_7460b109f4d32e::t_ebbf0241289e94 22,482,488,490,498,510,1568
+package.json
+  s_7460b109f4d32e::t_7b2adc7dcacedf 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "5e3bc96a4f9668470cf212852be6ff50ab2e4c69",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
