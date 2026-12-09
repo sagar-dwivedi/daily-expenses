@@ -1,0 +1,19 @@
+src/app/account.tsx
+  s_7460b109f4d32e::t_25bacd3ea133af 19,51,56,63,97-102,193-204,206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "f78fc0b875e059404356a668f32fe2cb5eedc175",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
