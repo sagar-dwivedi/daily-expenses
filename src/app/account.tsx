@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '../components/ScreenHeader';
+import { useDataVersion } from '../db/dataVersion';
 import { backupCounts } from '../db/expenses';
 import { getSupabase } from '../db/supabase';
 import { syncPendingExpenses } from '../db/sync';
@@ -47,18 +48,19 @@ export default function AccountScreen() {
 function SignedIn({ user }: { user: AuthUser }) {
   const db = useSQLiteContext();
   const failing = useSyncFailing();
+  const version = useDataVersion(); // a restore landing in the background changes the totals
   const [counts, setCounts] = useState<{ pending: number; total: number } | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Re-count whenever a backup pass succeeds or fails.
+  // Re-count whenever a backup pass succeeds or fails, or the expense data changes.
   useEffect(() => {
     let active = true;
     void backupCounts(db).then((c) => active && setCounts(c));
     return () => {
       active = false;
     };
-  }, [db, failing]);
+  }, [db, failing, version]);
 
   async function backUpNow() {
     setSyncing(true);
@@ -92,10 +94,12 @@ function SignedIn({ user }: { user: AuthUser }) {
       ? { text: 'Backup paused. Will retry on its own.', color: colors.danger }
       : counts.pending > 0
         ? { text: `${counts.pending} waiting to back up`, color: colors.muted }
-        : {
-            text: counts.total === 1 ? '1 expense backed up' : `All ${counts.total} expenses backed up`,
-            color: colors.accent,
-          };
+        : counts.total === 0
+          ? { text: 'Nothing to back up yet', color: colors.muted }
+          : {
+              text: counts.total === 1 ? '1 expense backed up' : `All ${counts.total} expenses backed up`,
+              color: colors.accent,
+            };
 
   return (
     <>
@@ -186,10 +190,20 @@ function SignInForm() {
       setError('Backup is not set up in this build.');
       return;
     }
-    const { data, error: err } = creating
-      ? await supabase.auth.signUp(credentials)
-      : await supabase.auth.signInWithPassword(credentials);
+    let result;
+    try {
+      result = creating
+        ? await supabase.auth.signUp(credentials)
+        : await supabase.auth.signInWithPassword(credentials);
+    } catch {
+      // auth-js normally returns failures as `error`; this is the unexpected throw. Never leave the
+      // button on its spinner.
+      setBusy(false);
+      setError('Something went wrong. Try again.');
+      return;
+    }
     setBusy(false);
+    const { data, error: err } = result;
 
     if (err) {
       if (creating && isExistingAccount(err)) {
