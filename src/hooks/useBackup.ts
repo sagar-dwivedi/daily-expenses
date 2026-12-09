@@ -6,6 +6,8 @@ import { useDataVersion } from '../db/dataVersion';
 import { restoreExpenses, syncPendingExpenses } from '../db/sync';
 import { useAuthUser } from './useAuthUser';
 
+const PULL_EVERY_MS = 5 * 60 * 1000;
+
 // Keeps the cloud copy in step for the whole app, whichever screen is open. Mounted once at the
 // root. Does nothing while signed out, and waits a moment after launch so loading the
 // Supabase client never competes with first paint.
@@ -28,7 +30,16 @@ export function useBackup() {
   // On sign-in and each return to the foreground: push, then pull what other devices changed.
   useEffect(() => {
     if (!userId) return;
-    const run = () => void syncPendingExpenses(db, userId).then(() => restoreExpenses(db, userId));
+    let lastPull = 0;
+    const run = () => {
+      // Pushing is cheap and local-first, but a pull is a network request: at most one every few
+      // minutes, so flicking between apps doesn't hit Supabase each time.
+      const pull = Date.now() - lastPull > PULL_EVERY_MS;
+      if (pull) lastPull = Date.now();
+      void syncPendingExpenses(db, userId).then(() => {
+        if (pull) void restoreExpenses(db, userId);
+      });
+    };
     run();
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') run();

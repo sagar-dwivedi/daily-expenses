@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -50,7 +50,16 @@ export default function StatsScreen() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [chartActive, setChartActive] = useState(false); // a finger is dragging on the chart: pause page scrolling
   const [loaded, setLoaded] = useState(false); // avoids flashing the empty state before the first load
-  const [compare, setCompare] = useState({ dayNow: 0, dayPrev: 0, weekNow: 0, weekPrev: 0 });
+  // The comparison cards' totals and the dates they cover, set together so they always agree.
+  const [compare, setCompare] = useState(() => ({
+    dayNow: 0,
+    dayPrev: 0,
+    weekNow: 0,
+    weekPrev: 0,
+    dates: comparisons(new Date()),
+  }));
+  // The first expense date only changes when rows do, so a period tab switch reuses it.
+  const firstCache = useRef<{ version: number; date: Date | null } | null>(null);
 
   // Recomputed when the period or the first expense date changes.
   const range = useMemo(() => periodRange(viewPeriod, new Date()), [viewPeriod]);
@@ -60,7 +69,9 @@ export default function StatsScreen() {
     useCallback(() => {
       let active = true;
       (async () => {
-        const first = await firstExpenseDate(db);
+        const cached = firstCache.current;
+        const first = cached?.version === version ? cached.date : await firstExpenseDate(db);
+        firstCache.current = { version, date: first };
         const current = periodRange(period, new Date());
         const rows = await listExpensesBetween(db, current.from.toISOString(), current.to.toISOString());
         if (active) {
@@ -74,8 +85,6 @@ export default function StatsScreen() {
       return () => {
         active = false;
       };
-      // `version` is a deliberate trigger: reload when the expense data changes.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [db, period, markInteractive, version]),
   );
 
@@ -96,6 +105,7 @@ export default function StatsScreen() {
             dayPrev: sum(c.day.previous),
             weekNow: sum(c.week.current),
             weekPrev: sum(c.week.previous),
+            dates: c,
           });
         }
       })().catch((e) => Observe.reportError(e)); // a failed load leaves the screen as it was
@@ -124,8 +134,7 @@ export default function StatsScreen() {
   const activeCount = values.filter((v) => v > 0).length;
   // Per-period figure, still counting empty days since the start.
   const average = counted > 0 ? Math.round(total / counted) : 0;
-  // The comparison dates shown on the cards; recomputed on each render, which is cheap.
-  const cmp = comparisons(new Date());
+  const cmp = compare.dates;
   const notes = useMemo(() => topNotes(expenses), [expenses]);
 
   return (
