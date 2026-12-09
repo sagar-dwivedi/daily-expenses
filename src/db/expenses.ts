@@ -3,6 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import type { Expense } from '../types/expense';
 import { bumpDataVersion } from './dataVersion';
+import { serialized } from './writeLock';
 
 // Raw SQLite row shape; mapped to the app's Expense type below.
 type ExpenseRow = {
@@ -43,14 +44,16 @@ export async function addExpense(
     updatedAt: now,
   };
 
-  await db.runAsync(
-    `INSERT INTO expenses (id, amount_paise, description, created_at, updated_at, sync_status)
-     VALUES (?, ?, ?, ?, ?, 'pending')`,
-    expense.id,
-    expense.amountPaise,
-    expense.description,
-    expense.createdAt,
-    expense.updatedAt,
+  await serialized(() =>
+    db.runAsync(
+      `INSERT INTO expenses (id, amount_paise, description, created_at, updated_at, sync_status)
+       VALUES (?, ?, ?, ?, ?, 'pending')`,
+      expense.id,
+      expense.amountPaise,
+      expense.description,
+      expense.createdAt,
+      expense.updatedAt,
+    ),
   );
   bumpDataVersion();
 
@@ -85,13 +88,15 @@ export async function listExpensesBetween(
 // Soft delete so the deletion can be synced to Supabase later.
 export async function deleteExpense(db: SQLiteDatabase, id: string): Promise<boolean> {
   const now = new Date().toISOString();
-  const result = await db.runAsync(
-    `UPDATE expenses
-     SET deleted_at = ?, updated_at = ?, sync_status = 'pending'
-     WHERE id = ? AND deleted_at IS NULL`,
-    now,
-    now,
-    id,
+  const result = await serialized(() =>
+    db.runAsync(
+      `UPDATE expenses
+       SET deleted_at = ?, updated_at = ?, sync_status = 'pending'
+       WHERE id = ? AND deleted_at IS NULL`,
+      now,
+      now,
+      id,
+    ),
   );
   bumpDataVersion();
   return result.changes > 0;
@@ -100,12 +105,14 @@ export async function deleteExpense(db: SQLiteDatabase, id: string): Promise<boo
 // Undoes a soft delete. Clearing deleted_at and marking the row pending lets the
 // next sync push the restored row, the same way the delete was pushed.
 export async function restoreExpense(db: SQLiteDatabase, id: string): Promise<boolean> {
-  const result = await db.runAsync(
-    `UPDATE expenses
-     SET deleted_at = NULL, updated_at = ?, sync_status = 'pending'
-     WHERE id = ? AND deleted_at IS NOT NULL`,
-    new Date().toISOString(),
-    id,
+  const result = await serialized(() =>
+    db.runAsync(
+      `UPDATE expenses
+       SET deleted_at = NULL, updated_at = ?, sync_status = 'pending'
+       WHERE id = ? AND deleted_at IS NOT NULL`,
+      new Date().toISOString(),
+      id,
+    ),
   );
   bumpDataVersion();
   return result.changes > 0;

@@ -4,6 +4,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { Observe } from '../observe';
 import { bumpDataVersion } from './dataVersion';
 import { getSupabase } from './supabase';
+import { serialized } from './writeLock';
 
 const BATCH_SIZE = 100;
 
@@ -83,16 +84,18 @@ async function rekeyForeignRows(db: SQLiteDatabase, userId: string) {
     userId,
   );
   if (rows.length === 0) return;
-  await db.withTransactionAsync(async () => {
-    for (const { id } of rows) {
-      await db.runAsync(
-        `UPDATE expenses SET id = ?, owner = ?, sync_status = 'pending' WHERE id = ?`,
-        Crypto.randomUUID(),
-        userId,
-        id,
-      );
-    }
-  });
+  await serialized(() =>
+    db.withTransactionAsync(async () => {
+      for (const { id } of rows) {
+        await db.runAsync(
+          `UPDATE expenses SET id = ?, owner = ?, sync_status = 'pending' WHERE id = ?`,
+          Crypto.randomUUID(),
+          userId,
+          id,
+        );
+      }
+    }),
+  );
 }
 
 const PULL_PAGE = 1000;
@@ -164,10 +167,11 @@ async function pullRemote(db: SQLiteDatabase, userId: string): Promise<number> {
     if (error) throw error;
     const rows = data ?? [];
 
-    await db.withTransactionAsync(async () => {
-      for (const row of rows) {
-        const result = await db.runAsync(
-          `INSERT INTO expenses (id, amount_paise, description, created_at, updated_at, deleted_at, sync_status, owner)
+    await serialized(() =>
+      db.withTransactionAsync(async () => {
+        for (const row of rows) {
+          const result = await db.runAsync(
+            `INSERT INTO expenses (id, amount_paise, description, created_at, updated_at, deleted_at, sync_status, owner)
            VALUES (?, ?, ?, ?, ?, ?, 'synced', ?)
            ON CONFLICT(id) DO UPDATE SET
              amount_paise = excluded.amount_paise,
@@ -178,17 +182,18 @@ async function pullRemote(db: SQLiteDatabase, userId: string): Promise<number> {
              sync_status = 'synced',
              owner = excluded.owner
            WHERE expenses.sync_status = 'synced' AND excluded.updated_at > expenses.updated_at`,
-          row.id,
-          Number(row.amount_paise),
-          row.description ?? '',
-          iso(row.created_at),
-          iso(row.updated_at),
-          row.deleted_at ? iso(row.deleted_at) : null,
-          userId,
-        );
-        changed += result.changes;
-      }
-    });
+            row.id,
+            Number(row.amount_paise),
+            row.description ?? '',
+            iso(row.created_at),
+            iso(row.updated_at),
+            row.deleted_at ? iso(row.deleted_at) : null,
+            userId,
+          );
+          changed += result.changes;
+        }
+      }),
+    );
     if (rows.length < PULL_PAGE) return changed;
     after = rows[rows.length - 1];
   }
@@ -233,17 +238,19 @@ async function pushPending(db: SQLiteDatabase, userId: string): Promise<number> 
     // mid-sync has a newer updated_at, so it stays pending for the next pass.
     // One transaction keeps the marks all-or-nothing.
     let marked = 0;
-    await db.withTransactionAsync(async () => {
-      for (const row of rows) {
-        const result = await db.runAsync(
-          `UPDATE expenses SET sync_status = 'synced', owner = ? WHERE id = ? AND updated_at = ?`,
-          userId,
-          row.id,
-          row.updated_at,
-        );
-        marked += result.changes;
-      }
-    });
+    await serialized(() =>
+      db.withTransactionAsync(async () => {
+        for (const row of rows) {
+          const result = await db.runAsync(
+            `UPDATE expenses SET sync_status = 'synced', owner = ? WHERE id = ? AND updated_at = ?`,
+            userId,
+            row.id,
+            row.updated_at,
+          );
+          marked += result.changes;
+        }
+      }),
+    );
 
     // Nothing marked means every row changed mid-sync. Stop here so we don't
     // re-read the same rows in a loop; the next trigger retries them.
