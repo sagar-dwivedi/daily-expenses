@@ -1,0 +1,27 @@
+src/db/writeLock.ts
+  s_7460b109f4d32e::t_cc8175688e3a00 1-12
+src/db/sync.ts
+  s_7460b109f4d32e::t_00483a205f5f5b 89-98,170-174,185-196,241-253
+  s_7460b109f4d32e::t_0248507834428d 7,87-88
+src/db/expenses.ts
+  s_7460b109f4d32e::t_0248507834428d 6,47-56,91-99,108-115
+src/db/writeLock.test.ts
+  s_7460b109f4d32e::t_f10bdb847573f6 20,23,25,31,36,42,57
+  s_7460b109f4d32e::t_cc8175688e3a00 1-19,21-22,24,26-30,32-35,37-41,43-56,58-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "b40beb5986439b2f3cb975e88454df8be03463f0",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
