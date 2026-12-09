@@ -28,16 +28,16 @@ export default function ExpenseScreen() {
   const syncFailing = useSyncFailing();
   const game = useGame(loaded);
 
-  // The screen is usable once today's expenses are on it. Only the first call counts.
-  useEffect(() => {
-    if (loaded) markInteractive();
-  }, [loaded, markInteractive]);
-
   // Reveal the app only once the first load has finished, so "Nothing logged yet" and a zero total
-  // never flash first.
+  // never flash first. Time to interactive is marked right after the splash goes, as the Observe
+  // guide asks: it is the moment today's expenses are on screen and usable. Only the first call counts.
   useEffect(() => {
-    if (settled) requestAnimationFrame(() => void SplashScreen.hideAsync());
-  }, [settled]);
+    if (!settled) return;
+    requestAnimationFrame(() => {
+      SplashScreen.hide();
+      if (loaded) markInteractive();
+    });
+  }, [settled, loaded, markInteractive]);
 
   // A new day may have started while the app was in the background: bump so "today" moves on.
   useEffect(() => {

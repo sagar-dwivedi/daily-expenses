@@ -52,7 +52,7 @@ export default function RootLayout() {
   // The main screen hides the splash once today's expenses are on it. This is only a safety net, so a
   // database or render failure can never leave the splash covering the app (or its error screen).
   useEffect(() => {
-    const timer = setTimeout(() => void SplashScreen.hideAsync(), 3000);
+    const timer = setTimeout(() => SplashScreen.hide(), 3000);
     return () => clearTimeout(timer);
   }, []);
 
