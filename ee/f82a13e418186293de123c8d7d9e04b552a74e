@@ -1,0 +1,26 @@
+eas.json
+  s_7460b109f4d32e::t_a325b3a4c2a383 10-11,18-19,24-26,30-31
+app.json
+  s_7460b109f4d32e::t_25044745a496ee 23,80,83
+  s_7460b109f4d32e::t_a325b3a4c2a383 21-22,24,61-66,81-82
+package.json
+  s_7460b109f4d32e::t_a325b3a4c2a383 19
+bun.lock
+  s_7460b109f4d32e::t_c98680cf220f0f 21,483,671,977-978,983-984,1007-1008,1011-1012,1931-1934,1943-1944,1973-1974,2031-2032,2111-2112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "eef82a13e418186293de123c8d7d9e04b552a74e",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
