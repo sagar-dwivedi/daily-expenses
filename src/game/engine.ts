@@ -1,6 +1,6 @@
 // The game is derived entirely from the expense log: nothing extra is stored or synced, and
 // deleting an expense naturally takes its points back.
-export type LogEntry = { createdAt: string };
+type LogEntry = { createdAt: string };
 
 // XP rules. Only the first few expenses a day earn points, so splitting a purchase or logging
 // junk can't be farmed; consistency (the streak bonus) is what pays.
@@ -52,7 +52,7 @@ export function levelFor(xp: number) {
   };
 }
 
-export const LEVEL_TITLES = ['Rookie', 'Saver', 'Tracker', 'Planner', 'Strategist', 'Master', 'Legend'];
+const LEVEL_TITLES = ['Rookie', 'Saver', 'Tracker', 'Planner', 'Strategist', 'Master', 'Legend'];
 export const levelTitle = (level: number) => LEVEL_TITLES[Math.min(level, LEVEL_TITLES.length) - 1];
 
 const BADGES = [
@@ -108,7 +108,7 @@ const BADGES = [
   {
     id: 'level5',
     title: 'Level 5',
-    hint: 'Reach level 5',
+    hint: 'Climb 4 levels',
     metric: 'levelsClimbed',
     target: 4,
   },

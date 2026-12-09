@@ -5,17 +5,17 @@ import { AppState, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ExpenseForm } from '../components/ExpenseForm';
-import { GameBar } from '../components/GameBar';
 import { ExpenseHeader } from '../components/ExpenseHeader';
 import { ExpenseList } from '../components/ExpenseList';
+import { GameBar } from '../components/GameBar';
 import { UndoBar } from '../components/UndoBar';
-import { useAuthUser } from '../hooks/useAuthUser';
-import { useExpenses } from '../hooks/useExpenses';
+import { bumpDataVersion } from '../db/dataVersion';
 import { dayKey } from '../game/engine';
+import { useAuthUser } from '../hooks/useAuthUser';
 import { useDailyReminder } from '../hooks/useDailyReminder';
+import { useExpenses } from '../hooks/useExpenses';
 import { useGame } from '../hooks/useGame';
 import { useSyncFailing } from '../hooks/useSyncFailing';
-import { bumpDataVersion } from '../db/dataVersion';
 import { useObserve } from '../observe';
 import { colors, space } from '../theme';
 

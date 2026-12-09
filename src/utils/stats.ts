@@ -2,14 +2,14 @@ import type { Expense } from '../types/expense';
 
 export type Period = 'day' | 'week' | 'year';
 
-export const DAYS_SHOWN = 30;
-export const WEEKS_SHOWN = 12;
-export const MONTHS_SHOWN = 12;
+const DAYS_SHOWN = 30;
+const WEEKS_SHOWN = 12;
+const MONTHS_SHOWN = 12;
 
 // label is the short x-axis text; title is the full text for tooltips and lists.
-export type Bucket = { label: string; title: string; start: Date; end: Date };
+type Bucket = { label: string; title: string; start: Date; end: Date };
 
-export type PeriodRange = { from: Date; to: Date; buckets: Bucket[] };
+type PeriodRange = { from: Date; to: Date; buckets: Bucket[] };
 
 // The series each tab plots: the last 30 days, the last 12 weeks (Monday start),
 // and the last 12 months.
@@ -141,7 +141,7 @@ export function bucketsSince(buckets: Bucket[], firstExpense: Date | null): Buck
   return buckets.filter((b) => b.end.getTime() > firstExpense.getTime());
 }
 
-export type NoteTotal = { note: string; count: number; totalPaise: number };
+type NoteTotal = { note: string; count: number; totalPaise: number };
 
 // Spending grouped by note ("Chai", "Auto"), biggest first. Notes are matched ignoring case and
 // surrounding spaces; expenses without a note are left out. The first spelling seen is shown.
