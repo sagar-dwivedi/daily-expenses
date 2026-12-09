@@ -1,0 +1,23 @@
+src/app/stats.tsx
+  s_7460b109f4d32e::t_628c9b2028ea26 53-62,72-74,108,137
+  s_7460b109f4d32e::t_6550f5ad0ea064 3
+src/hooks/useBackup.ts
+  s_7460b109f4d32e::t_628c9b2028ea26 9-10,33-38,42
+  s_7460b109f4d32e::t_b519ea1968b780 39-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "0ea3739a603a6269f38647dce9a79eabfde1c056",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
