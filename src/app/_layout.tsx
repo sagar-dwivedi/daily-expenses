@@ -5,7 +5,6 @@ import { SQLiteProvider } from 'expo-sqlite';
 import { Suspense, useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { migrateDbIfNeeded } from '../db/database';
 import { Observe, ObserveRoot } from '../observe';
@@ -46,7 +45,7 @@ function Backup() {
   return null;
 }
 
-// Root layout: gestures, safe areas and the local database wrap every route. The Inter fonts are
+// Root layout: gestures and the local database wrap every route. Expo Router already provides the safe-area context. The Inter fonts are
 // embedded at build time by the expo-font plugin (app.json), so they are ready on the first frame.
 export default function RootLayout() {
   // The main screen hides the splash once today's expenses are on it. This is only a safety net, so a
@@ -59,19 +58,17 @@ export default function RootLayout() {
   return (
     <ObserveRoot errorBoundaryFallback={<ErrorScreen />}>
       <GestureHandlerRootView style={styles.root}>
-        <SafeAreaProvider>
-          <Suspense fallback={<LoadingScreen />}>
-            <SQLiteProvider databaseName="expenses.db" onInit={migrateDbIfNeeded} useSuspense>
-              <Backup />
-              <StatusBar style="light" />
-              <ThemeProvider value={navigationTheme}>
-                <Stack
-                  screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
-                />
-              </ThemeProvider>
-            </SQLiteProvider>
-          </Suspense>
-        </SafeAreaProvider>
+        <Suspense fallback={<LoadingScreen />}>
+          <SQLiteProvider databaseName="expenses.db" onInit={migrateDbIfNeeded} useSuspense>
+            <Backup />
+            <StatusBar style="light" />
+            <ThemeProvider value={navigationTheme}>
+              <Stack
+                screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
+              />
+            </ThemeProvider>
+          </SQLiteProvider>
+        </Suspense>
       </GestureHandlerRootView>
     </ObserveRoot>
   );

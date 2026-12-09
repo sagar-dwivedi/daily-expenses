@@ -54,7 +54,8 @@
             "gifEnabled": false
           }
         }
-      ]
+      ],
+      ["expo-status-bar", { "style": "light" }]
     ],
     "experiments": {
       "reactCompiler": true,
