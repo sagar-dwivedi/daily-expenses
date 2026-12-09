@@ -59,7 +59,11 @@ function fakeDb(pages: unknown[][], changes = 1) {
 beforeEach(() => {
   jest.clearAllMocks();
   mockUpsert.mockResolvedValue({ error: null });
+  // Failure paths warn by design; keep the test output readable.
+  jest.spyOn(console, 'warn').mockImplementation(() => {});
 });
+
+afterEach(() => jest.restoreAllMocks());
 
 describe('syncPendingExpenses', () => {
   it('upserts pending rows with the signed-in user id and marks them synced', async () => {
