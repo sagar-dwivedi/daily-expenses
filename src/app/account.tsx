@@ -62,9 +62,12 @@ function SignedIn({ user }: { user: AuthUser }) {
 
   async function backUpNow() {
     setSyncing(true);
-    await syncPendingExpenses(db, user.id);
-    setCounts(await backupCounts(db));
-    setSyncing(false);
+    try {
+      await syncPendingExpenses(db, user.id);
+      setCounts(await backupCounts(db));
+    } finally {
+      setSyncing(false); // never leave the button stuck on its spinner
+    }
   }
 
   function confirmSignOut() {
@@ -74,7 +77,9 @@ function SignedIn({ user }: { user: AuthUser }) {
         text: 'Sign out',
         style: 'destructive',
         onPress: async () => {
-          const { error: err } = (await getSupabase()?.auth.signOut()) ?? {};
+          // Local scope signs out this device without the network, so it works offline too. The default
+          // (global) scope fails and keeps the session when the server can't be reached.
+          const { error: err } = (await getSupabase()?.auth.signOut({ scope: 'local' })) ?? {};
           if (err) setError(friendlyAuthError(err));
         },
       },
@@ -263,7 +268,6 @@ function SignInForm() {
         <Pressable
           onPress={() => setShowPassword(!showPassword)}
           style={styles.show}
-          hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
         >
@@ -351,8 +355,16 @@ const styles = StyleSheet.create({
     fontFamily: font.regular,
   },
   passwordRow: { justifyContent: 'center' },
-  passwordInput: { paddingRight: 72 },
-  show: { position: 'absolute', right: space.lg },
+  passwordInput: { paddingRight: 80 },
+  // Fills the input's height, so the tap target is the full 52dp row rather than just the word.
+  show: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    paddingHorizontal: space.lg,
+    justifyContent: 'center',
+  },
   showText: { color: colors.accent, fontSize: 14, fontFamily: font.semibold },
   primary: {
     backgroundColor: colors.accent,
