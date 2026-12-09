@@ -1,15 +1,16 @@
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
 import { SQLiteProvider } from 'expo-sqlite';
+import { StatusBar } from 'expo-status-bar';
+import * as Updates from 'expo-updates';
 import { Suspense, useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { migrateDbIfNeeded } from '../db/database';
 import { Observe, ObserveRoot } from '../observe';
-import { colors, font, space } from '../theme';
 import { useBackup } from '../hooks/useBackup';
+import { colors, font, space } from '../theme';
 
 // React Navigation paints its own background behind sliding screens (light by default), which
 // showed as a white flash between screens. Use the app's dark colours for it.
@@ -29,12 +30,13 @@ const navigationTheme = {
 void SplashScreen.preventAutoHideAsync();
 
 // Per-route timings for Expo Router. This must run once, before any screen mounts.
-// Data is sent only from builds made with the production EAS profile (it sets EXPO_PUBLIC_OBSERVE in
-// eas.json). Debug builds never dispatch; this also keeps preview and development release builds out
-// of the dashboard, so its numbers are real usage.
+// Data is sent only from production builds, and from OTA updates published to that channel. The
+// channel is read at run time (it comes from the build profile in eas.json), not from an environment
+// variable: an update is bundled outside the build, so a variable would silently switch this off.
+// Debug, development and preview builds never dispatch, so the dashboard's numbers are real usage.
 Observe.configure({
   integrations: { 'expo-router': true },
-  dispatchingEnabled: process.env.EXPO_PUBLIC_OBSERVE === '1',
+  dispatchingEnabled: Updates.channel === 'production',
 });
 
 SplashScreen.setOptions({ duration: 250, fade: true });
@@ -45,8 +47,9 @@ function Backup() {
   return null;
 }
 
-// Root layout: gestures and the local database wrap every route. Expo Router already provides the safe-area context. The Inter fonts are
-// embedded at build time by the expo-font plugin (app.json), so they are ready on the first frame.
+// Root layout: gestures and the local database wrap every route. Expo Router already provides the
+// safe-area context, and the Inter fonts are embedded at build time by the expo-font plugin
+// (app.json), so they are ready on the first frame.
 export default function RootLayout() {
   // The main screen hides the splash once today's expenses are on it. This is only a safety net, so a
   // database or render failure can never leave the splash covering the app (or its error screen).

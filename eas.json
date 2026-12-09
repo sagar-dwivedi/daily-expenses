@@ -21,9 +21,6 @@
     "production": {
       "autoIncrement": true,
       "environment": "production",
-      "env": {
-        "EXPO_PUBLIC_OBSERVE": "1"
-      },
       "android": {
         "buildType": "apk"
       },
