@@ -18,7 +18,10 @@
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
-      ]
+      ],
+      "runtimeVersion": {
+        "policy": "fingerprint"
+      }
     },
     "plugins": [
       "expo-sqlite",
@@ -55,7 +58,12 @@
           }
         }
       ],
-      ["expo-status-bar", { "style": "light" }]
+      [
+        "expo-status-bar",
+        {
+          "style": "light"
+        }
+      ]
     ],
     "experiments": {
       "reactCompiler": true,
@@ -69,6 +77,9 @@
     },
     "owner": "sagar2526",
     "backgroundColor": "#09090B",
-    "platforms": ["android"]
+    "platforms": ["android"],
+    "updates": {
+      "url": "https://u.expo.dev/79a9e834-2ac6-4154-a7c3-1e8e6a1ec8d0"
+    }
   }
 }

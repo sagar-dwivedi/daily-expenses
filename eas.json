@@ -7,23 +7,28 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "environment": "development"
+      "environment": "development",
+      "channel": "development"
     },
     "preview": {
       "distribution": "internal",
       "environment": "preview",
       "android": {
         "buildType": "apk"
-      }
+      },
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
       "environment": "production",
-      "env": { "EXPO_PUBLIC_OBSERVE": "1" },
+      "env": {
+        "EXPO_PUBLIC_OBSERVE": "1"
+      },
       "android": {
         "buildType": "apk"
       },
-      "uploadSourceMaps": true
+      "uploadSourceMaps": true,
+      "channel": "production"
     }
   }
 }
