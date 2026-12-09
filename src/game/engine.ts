@@ -10,7 +10,8 @@ export const XP_PER_LOGGED_DAY = 20;
 export const XP_PER_STREAK_DAY = 5; // × the day's place in its streak …
 export const MAX_STREAK_BONUS_DAYS = 7; // … counted up to this many days
 
-type Metric = 'expenses' | 'days' | 'bestStreak' | 'level';
+// `levelsClimbed` is the level minus the starting one, so a new account reads 0, not 1.
+type Metric = 'expenses' | 'days' | 'bestStreak' | 'levelsClimbed';
 type BadgeDef = { id: string; title: string; hint: string; metric: Metric; target: number };
 
 // `progress` is the current value, capped at the target.
@@ -108,8 +109,8 @@ const BADGES = [
     id: 'level5',
     title: 'Level 5',
     hint: 'Reach level 5',
-    metric: 'level',
-    target: 5,
+    metric: 'levelsClimbed',
+    target: 4,
   },
 ] as const satisfies readonly BadgeDef[];
 
@@ -155,7 +156,7 @@ export function computeGame(entries: LogEntry[], now: Date = new Date()): GameSt
     expenses: expenseCount,
     days: keys.length,
     bestStreak,
-    level: lvl.level,
+    levelsClimbed: lvl.level - 1,
   };
   const badges = BADGES.map(({ metric, ...b }) => ({
     ...b,

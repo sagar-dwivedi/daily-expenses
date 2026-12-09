@@ -11,6 +11,7 @@ import { ExpenseList } from '../components/ExpenseList';
 import { UndoBar } from '../components/UndoBar';
 import { useAuthUser } from '../hooks/useAuthUser';
 import { useExpenses } from '../hooks/useExpenses';
+import { dayKey } from '../game/engine';
 import { useGame } from '../hooks/useGame';
 import { useSyncFailing } from '../hooks/useSyncFailing';
 import { bumpDataVersion } from '../db/dataVersion';
@@ -40,9 +41,15 @@ export default function ExpenseScreen() {
   }, [settled, loaded, markInteractive]);
 
   // A new day may have started while the app was in the background: bump so "today" moves on.
+  // Only when the day really changed, so a quick app switch doesn't reload the list and the game.
   useEffect(() => {
+    let day = dayKey(new Date());
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') bumpDataVersion();
+      const today = dayKey(new Date());
+      if (state === 'active' && today !== day) {
+        day = today;
+        bumpDataVersion();
+      }
     });
     return () => subscription.remove();
   }, []);

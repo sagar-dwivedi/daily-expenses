@@ -71,4 +71,13 @@ describe('computeGame', () => {
     expect(b.find((x) => x.id === 'streak7')).toMatchObject({ earned: false, progress: 4, target: 7 });
     expect(b.find((x) => x.id === 'streak3')).toMatchObject({ earned: true, progress: 3 });
   });
+
+  it('shows no level progress for a new account, and unlocks Level 5 at level 5', () => {
+    const lvl = (xpDays: { createdAt: string }[]) =>
+      computeGame(xpDays, NOW).badges.find((x) => x.id === 'level5');
+    expect(lvl([])).toMatchObject({ earned: false, progress: 0 });
+    const many = Array.from({ length: 30 }, (_, i) => at(i));
+    expect(computeGame(many, NOW).level).toBeGreaterThanOrEqual(5);
+    expect(lvl(many)?.earned).toBe(true);
+  });
 });
