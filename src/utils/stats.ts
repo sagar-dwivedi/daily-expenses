@@ -119,18 +119,22 @@ export function comparisons(now: Date) {
 }
 
 // Sums paise per bucket. Buckets are half-open: start <= createdAt < end.
+// One pass over the expenses, binary-searching the (sorted, contiguous) buckets for each.
 export function bucketTotals(expenses: Expense[], buckets: Bucket[]): number[] {
-  // Parse each timestamp once, not once per bucket.
-  const times = expenses.map((e) => new Date(e.createdAt).getTime());
-  return buckets.map((bucket) => {
-    const from = bucket.start.getTime();
-    const to = bucket.end.getTime();
-    let sum = 0;
-    for (let i = 0; i < times.length; i++) {
-      if (times[i] >= from && times[i] < to) sum += expenses[i].amountPaise;
+  const starts = buckets.map((b) => b.start.getTime());
+  const totals = buckets.map(() => 0);
+  for (const e of expenses) {
+    const t = new Date(e.createdAt).getTime();
+    let lo = 0;
+    let hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (starts[mid] <= t) lo = mid;
+      else hi = mid - 1;
     }
-    return sum;
-  });
+    if (t >= starts[lo] && t < buckets[lo].end.getTime()) totals[lo] += e.amountPaise;
+  }
+  return totals;
 }
 
 // The buckets that count towards averages: those that end after the first expense. Days before

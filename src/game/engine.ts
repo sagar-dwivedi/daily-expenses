@@ -34,10 +34,10 @@ export function dayKey(d: Date): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-function shiftDay(key: string, days: number): string {
-  const [y, m, d] = key.split('-').map(Number);
-  return dayKey(new Date(y, m - 1, d + days));
-}
+// The local calendar day as a whole number, so "the next day" is +1 with no Date or string work.
+// Built from the local year, month and day (not the timestamp), so DST and time zones can't skew it.
+const DAY_MS = 86_400_000;
+const dayIndex = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS;
 
 // Level n starts at 50·n·(n−1) XP: 0, 100, 300, 600, 1000 …
 const levelStart = (level: number) => 50 * level * (level - 1);
@@ -120,24 +120,24 @@ export type BadgeId = (typeof BADGES)[number]['id'];
 export function computeGame(entries: LogEntry[], now: Date = new Date()): GameState {
   // expenses per local day. Entries with an unreadable timestamp, or dated in the future (the
   // phone clock was moved forward), are ignored: they must not earn streaks, XP or badges.
-  const perDay = new Map<string, number>();
+  const perDay = new Map<number, number>();
   let expenseCount = 0;
   for (const e of entries) {
     const date = new Date(e.createdAt);
     if (Number.isNaN(date.getTime()) || date > now) continue;
-    const key = dayKey(date);
+    const key = dayIndex(date);
     perDay.set(key, (perDay.get(key) ?? 0) + 1);
     expenseCount++;
   }
-  const today = dayKey(now);
-  const keys = [...perDay.keys()].sort();
+  const today = dayIndex(now);
+  const keys = [...perDay.keys()].sort((a, b) => a - b);
 
   // One pass over the logged days: best streak, and XP (each day's streak position drives its bonus).
   let bestStreak = 0;
   let run = 0;
   let xp = 0;
   keys.forEach((key, i) => {
-    run = i > 0 && shiftDay(keys[i - 1], 1) === key ? run + 1 : 1;
+    run = i > 0 && keys[i - 1] + 1 === key ? run + 1 : 1;
     bestStreak = Math.max(bestStreak, run);
     xp +=
       Math.min(perDay.get(key)!, MAX_REWARDED_EXPENSES_PER_DAY) * XP_PER_EXPENSE +
@@ -148,8 +148,7 @@ export function computeGame(entries: LogEntry[], now: Date = new Date()): GameSt
   // The streak stays alive through today: it only breaks once a whole day passes unlogged.
   const loggedToday = perDay.has(today);
   let streak = 0;
-  for (let key = loggedToday ? today : shiftDay(today, -1); perDay.has(key); key = shiftDay(key, -1))
-    streak++;
+  for (let key = loggedToday ? today : today - 1; perDay.has(key); key--) streak++;
 
   const lvl = levelFor(xp);
   const metrics: Record<Metric, number> = {
