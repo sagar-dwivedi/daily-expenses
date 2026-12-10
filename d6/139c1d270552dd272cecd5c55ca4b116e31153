@@ -1,0 +1,21 @@
+src/utils/money.test.ts
+  s_7460b109f4d32e::t_9e0af62078af83 16
+src/utils/money.ts
+  s_7460b109f4d32e::t_a3ea37b4903f9a 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "d6139c1d270552dd272cecd5c55ca4b116e31153",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
