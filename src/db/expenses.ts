@@ -85,6 +85,31 @@ export async function listExpensesBetween(
   return rows.map(toExpense);
 }
 
+// Total paise inside each half-open span (from <= created_at < to), all in one query. The spans'
+// bounds are computed by the caller in local time, so no time-zone logic lives in the SQL.
+export async function totalsBetween(
+  db: SQLiteDatabase,
+  spans: { fromIso: string; toIso: string }[],
+): Promise<number[]> {
+  if (spans.length === 0) return [];
+  const sums = spans
+    .map(
+      (_, i) =>
+        `COALESCE(SUM(CASE WHEN created_at >= ? AND created_at < ? THEN amount_paise END), 0) AS s${i}`,
+    )
+    .join(', ');
+  // The outer bounds let SQLite use the created_at index instead of scanning every row.
+  const from = spans.reduce((min, s) => (s.fromIso < min ? s.fromIso : min), spans[0].fromIso);
+  const to = spans.reduce((max, s) => (s.toIso > max ? s.toIso : max), spans[0].toIso);
+  const row = await db.getFirstAsync<Record<string, number>>(
+    `SELECT ${sums} FROM expenses WHERE deleted_at IS NULL AND created_at >= ? AND created_at < ?`,
+    ...spans.flatMap((s) => [s.fromIso, s.toIso]),
+    from,
+    to,
+  );
+  return spans.map((_, i) => row?.[`s${i}`] ?? 0);
+}
+
 // Soft delete so the deletion can be synced to Supabase later.
 export async function deleteExpense(db: SQLiteDatabase, id: string): Promise<boolean> {
   const now = new Date().toISOString();

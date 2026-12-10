@@ -9,7 +9,7 @@ import { StatTile } from '../components/StatTile';
 import { LineChart } from '../components/LineChart';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { useDataVersion } from '../db/dataVersion';
-import { firstExpenseDate, listExpensesBetween } from '../db/expenses';
+import { firstExpenseDate, listExpensesBetween, totalsBetween } from '../db/expenses';
 import type { Expense } from '../types/expense';
 import { Observe, useObserve } from '../observe';
 import { colors, font, radius, space } from '../theme';
@@ -89,25 +89,19 @@ export default function StatsScreen() {
   );
 
   // Comparison widget: today vs the same time last week, and this week so far vs
-  // the same point of last week. One query covers both, then buckets split it.
+  // the same point of last week. One query sums all four spans.
   useFocusEffect(
     useCallback(() => {
       let active = true;
       (async () => {
         const now = new Date();
         const c = comparisons(now);
-        const rows = await listExpensesBetween(db, c.week.previous.start.toISOString(), now.toISOString());
-        const sum = (span: { start: Date; end: Date }) =>
-          bucketTotals(rows, [{ label: '', title: '', ...span }])[0];
-        if (active) {
-          setCompare({
-            dayNow: sum(c.day.current),
-            dayPrev: sum(c.day.previous),
-            weekNow: sum(c.week.current),
-            weekPrev: sum(c.week.previous),
-            dates: c,
-          });
-        }
+        const spans = [c.day.current, c.day.previous, c.week.current, c.week.previous].map((s) => ({
+          fromIso: s.start.toISOString(),
+          toIso: s.end.toISOString(),
+        }));
+        const [dayNow, dayPrev, weekNow, weekPrev] = await totalsBetween(db, spans);
+        if (active) setCompare({ dayNow, dayPrev, weekNow, weekPrev, dates: c });
       })().catch((e) => Observe.reportError(e)); // a failed load leaves the screen as it was
       return () => {
         active = false;

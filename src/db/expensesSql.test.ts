@@ -9,6 +9,7 @@ import {
   listAllEntries,
   listExpensesBetween,
   restoreExpense,
+  totalsBetween,
 } from './expenses';
 import { memoryDb, type Raw } from './memoryDb';
 
@@ -104,5 +105,28 @@ describe('expenses against real SQLite', () => {
     await deleteExpense(db, 'a'); // pending again, no longer live
 
     expect(await backupCounts(db)).toEqual({ pending: 2, total: 3 });
+  });
+});
+
+describe('totalsBetween', () => {
+  it('sums each half-open span, skipping deleted rows and rows outside every span', async () => {
+    insert('a', '2026-12-01T10:00:00.000Z'); // 1000, in span 0
+    insert('b', '2026-12-02T00:00:00.000Z'); // on span 0's end (excluded) and span 1's start (included)
+    insert('c', '2026-12-03T10:00:00.000Z'); // in span 1
+    insert('d', '2026-12-03T11:00:00.000Z'); // in span 1, deleted
+    insert('e', '2026-11-01T10:00:00.000Z'); // before every span
+    raw.exec("UPDATE expenses SET deleted_at = '2026-12-04T00:00:00.000Z' WHERE id = 'd'");
+
+    const totals = await totalsBetween(db, [
+      { fromIso: '2026-12-01T00:00:00.000Z', toIso: '2026-12-02T00:00:00.000Z' },
+      { fromIso: '2026-12-02T00:00:00.000Z', toIso: '2026-12-04T00:00:00.000Z' },
+      { fromIso: '2027-01-01T00:00:00.000Z', toIso: '2027-01-02T00:00:00.000Z' },
+    ]);
+
+    expect(totals).toEqual([1000, 2000, 0]);
+  });
+
+  it('returns nothing for no spans', async () => {
+    expect(await totalsBetween(db, [])).toEqual([]);
   });
 });
