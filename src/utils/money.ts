@@ -5,7 +5,7 @@ export function parseRupeesToPaise(input: string): number | null {
 
   const [rupees, paise = ''] = trimmed.split('.');
   const total = Number(rupees) * 100 + Number(paise.padEnd(2, '0'));
-  return total > 0 ? total : null;
+  return Number.isSafeInteger(total) && total > 0 ? total : null;
 }
 
 // Cleans an amount as it is typed: digits and one decimal point only, at most two decimals and

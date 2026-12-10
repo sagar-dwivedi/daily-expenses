@@ -13,6 +13,7 @@ describe('parseRupeesToPaise', () => {
     expect(parseRupeesToPaise('-5')).toBeNull();
     expect(parseRupeesToPaise('1.234')).toBeNull();
     expect(parseRupeesToPaise('abc')).toBeNull();
+    expect(parseRupeesToPaise('9'.repeat(20))).toBeNull(); // too big to hold exactly
   });
 });
 
