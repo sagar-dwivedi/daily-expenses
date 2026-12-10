@@ -1,0 +1,23 @@
+src/app/stats.tsx
+  s_7460b109f4d32e::t_d255fe7331ea6d 12,92,99-104
+src/db/expenses.ts
+  s_7460b109f4d32e::t_676317f98d025c 88-112
+src/db/expensesSql.test.ts
+  s_7460b109f4d32e::t_a7b1bdcaaa7942 12,110-132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "8554ea97bf46faaba22a264e5d156d8a005aa536",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
