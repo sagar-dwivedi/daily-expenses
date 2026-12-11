@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CompareCard } from '../components/CompareCard';
@@ -168,7 +169,7 @@ export default function StatsScreen() {
 
         {hasData ? (
           <LineChart
-            key={viewPeriod}
+            drawKey={viewPeriod}
             average={average}
             pinned={pinned}
             onActiveChange={setChartActive}
@@ -195,7 +196,7 @@ export default function StatsScreen() {
           </View>
         )}
 
-        <View style={styles.compareRow}>
+        <Animated.View layout={LinearTransition.duration(200)} style={styles.compareRow}>
           <CompareCard
             title="Today"
             subtitle={spanLabel(cmp.day.current.start, cmp.day.current.end)}
@@ -212,10 +213,10 @@ export default function StatsScreen() {
             baseline="last week"
             baselineSpan={spanLabel(cmp.week.previous.start, cmp.week.previous.end)}
           />
-        </View>
+        </Animated.View>
 
         {hasData ? (
-          <View style={styles.section}>
+          <Animated.View layout={LinearTransition.duration(200)} style={styles.section}>
             <StatRow
               label={`Avg per ${UNIT[viewPeriod]}`}
               value={formatPaise(average)}
@@ -231,11 +232,11 @@ export default function StatsScreen() {
               value={`${activeCount} of ${counted}`}
               note={`${Math.round((activeCount / Math.max(counted, 1)) * 100)}% had spending`}
             />
-          </View>
+          </Animated.View>
         ) : null}
 
         {notes.length > 0 ? (
-          <View style={styles.section}>
+          <Animated.View layout={LinearTransition.duration(200)} style={styles.section}>
             <Text style={styles.sectionTitle} accessibilityRole="header">
               Top notes
             </Text>
@@ -247,7 +248,7 @@ export default function StatsScreen() {
                 note={n.count === 1 ? '1 time' : `${n.count} times`}
               />
             ))}
-          </View>
+          </Animated.View>
         ) : null}
       </ScrollView>
     </View>

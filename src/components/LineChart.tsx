@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, {
+  Easing,
+  interpolate,
+  useAnimatedProps,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { colors, space, type } from '../theme';
@@ -14,11 +21,70 @@ const LABEL_W = 72;
 // Labels placed on the plot can't reflow, so they grow with the system font only up to this.
 const AXIS_FONT_CAP = 1.3;
 
+const DRAW_MS = 350;
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+// 0 → 1 once, starting on the first frame. The pieces below are keyed by the period, so a new
+// instance (and a fresh 0) appears together with the new data: there is no frame of the full new
+// line before it starts drawing. With reduce-motion on, Reanimated jumps straight to the end.
+function useDraw() {
+  const progress = useSharedValue(0);
+  useEffect(() => {
+    progress.value = withTiming(1, { duration: DRAW_MS, easing: Easing.out(Easing.cubic) });
+  }, [progress]);
+  return progress;
+}
+
+// The line draws itself left to right by sliding its dash pattern: colour stays at full strength.
+function DrawnLine({ d, length }: { d: string; length: number }) {
+  const progress = useDraw();
+  const props = useAnimatedProps(() => ({ strokeDashoffset: length * (1 - progress.value) }));
+  return (
+    <AnimatedPath
+      d={d}
+      stroke={colors.accent}
+      strokeWidth={2.5}
+      fill="none"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      strokeDasharray={[length + 1, length + 1]}
+      animatedProps={props}
+    />
+  );
+}
+
+// The fill under the line fades in as it is drawn.
+function DrawnArea({ d }: { d: string }) {
+  const progress = useDraw();
+  const props = useAnimatedProps(() => ({ opacity: progress.value }));
+  return <AnimatedPath d={d} fill="url(#fill)" animatedProps={props} />;
+}
+
+// The highest-point marker appears as the line reaches the end.
+function DrawnPeak({ x, y }: { x: number; y: number }) {
+  const progress = useDraw();
+  const props = useAnimatedProps(() => ({ opacity: interpolate(progress.value, [0.7, 1], [0, 1], 'clamp') }));
+  return (
+    <AnimatedCircle
+      cx={x}
+      cy={y}
+      r={5}
+      fill={colors.text}
+      stroke={colors.background}
+      strokeWidth={2}
+      animatedProps={props}
+    />
+  );
+}
+
 type Props = {
   values: number[];
   labels: string[]; // short x-axis text
   formatValue: (value: number) => string;
   accessibilityLabel: string;
+  // Replays the draw-in when it changes (the period); a data refresh with the same key doesn't redraw.
+  drawKey: string;
   average?: number; // drawn as a dashed reference line
   pinned?: number[]; // indices whose axis label must always show
   onActiveChange?: (active: boolean) => void; // true while a finger is dragging on the chart
@@ -31,6 +97,7 @@ export function LineChart({
   labels,
   formatValue,
   accessibilityLabel,
+  drawKey,
   average,
   pinned = [],
   onActiveChange,
@@ -56,6 +123,12 @@ export function LineChart({
     points.length > 0
       ? `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${HEIGHT - PAD} L ${points[0].x.toFixed(1)} ${HEIGHT - PAD} Z`
       : '';
+
+  // Total length of the line, for the draw-in's dash pattern.
+  let lineLength = 0;
+  for (let i = 1; i < points.length; i++) {
+    lineLength += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+  }
 
   // If the chart goes away mid-drag, never leave the page locked or the headline on a stale point.
   useEffect(
@@ -191,26 +264,10 @@ export function LineChart({
                   strokeDasharray="4 4"
                 />
               ) : null}
-              {areaPath ? <Path d={areaPath} fill="url(#fill)" /> : null}
-              {linePath ? (
-                <Path
-                  d={linePath}
-                  stroke={colors.accent}
-                  strokeWidth={2.5}
-                  fill="none"
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                />
-              ) : null}
+              {areaPath ? <DrawnArea key={`area-${drawKey}`} d={areaPath} /> : null}
+              {linePath ? <DrawnLine key={`line-${drawKey}`} d={linePath} length={lineLength} /> : null}
               {peakIdx !== null ? (
-                <Circle
-                  cx={points[peakIdx].x}
-                  cy={points[peakIdx].y}
-                  r={5}
-                  fill={colors.text}
-                  stroke={colors.background}
-                  strokeWidth={2}
-                />
+                <DrawnPeak key={`peak-${drawKey}`} x={points[peakIdx].x} y={points[peakIdx].y} />
               ) : null}
             </Svg>
           ) : null}
