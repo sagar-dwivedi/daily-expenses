@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, font, radius, space } from '../theme';
+import { colors, radius, space, type } from '../theme';
 import type { Expense } from '../types/expense';
 import { formatPaise } from '../utils/money';
 
@@ -50,21 +50,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: colors.elevated,
     borderRadius: radius.control,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
     paddingVertical: space.xs,
     paddingLeft: space.lg,
     paddingRight: space.sm,
   },
-  message: {
-    flex: 1,
-    marginRight: space.md,
-    fontSize: 16,
-    fontFamily: font.regular,
-    color: colors.text,
-  },
-  // The tap target is the whole padded area (44 dp tall), not just the word: there are only
+  message: { ...type.body, flex: 1, marginRight: space.md, color: colors.text },
+  // The tap target is the whole padded area (48 dp tall), not just the word: there are only
   // five seconds to hit it.
   undoButton: { paddingVertical: space.md, paddingHorizontal: space.md },
-  undo: { fontSize: 16, fontFamily: font.semibold, color: colors.accent },
+  undo: { ...type.label, color: colors.accent },
 });

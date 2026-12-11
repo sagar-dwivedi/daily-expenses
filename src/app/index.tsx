@@ -77,7 +77,7 @@ export default function ExpenseScreen() {
         <GameBar game={game} onPress={() => router.navigate('/badges')} />
         <ExpenseForm onAdd={add} />
         {/* The undo bar floats over the bottom of this area, so it rises with the keyboard. */}
-        <View style={styles.content}>
+        <View style={styles.list}>
           <ExpenseList expenses={expenses} onDelete={remove} />
           <UndoBar expense={lastDeleted} onUndo={undo} onExpire={dismissUndo} />
         </View>
@@ -93,4 +93,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.xl,
   },
   content: { flex: 1 },
+  list: { flex: 1, marginTop: space.xl },
 });

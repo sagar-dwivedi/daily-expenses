@@ -22,7 +22,7 @@ import { getSupabase } from '../db/supabase';
 import { syncPendingExpenses } from '../db/sync';
 import { useAuthUser, type AuthUser } from '../hooks/useAuthUser';
 import { useSyncFailing } from '../hooks/useSyncFailing';
-import { colors, font, radius, space } from '../theme';
+import { colors, font, HIT, radius, space, type } from '../theme';
 import { friendlyAuthError, isExistingAccount, validateCredentials } from '../utils/authErrors';
 
 export default function AccountScreen() {
@@ -322,14 +322,7 @@ function SignInForm() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.xl },
   scroll: { flex: 1 },
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    padding: space.xl,
-    gap: space.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
+  card: { backgroundColor: colors.card, borderRadius: radius.card, padding: space.xl, gap: space.md },
   profile: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   profileText: { flex: 1 },
   avatar: {
@@ -340,24 +333,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: colors.accent, fontSize: 22, fontFamily: font.bold },
-  label: { color: colors.muted, fontSize: 13, fontFamily: font.regular },
-  email: { color: colors.text, fontSize: 17, fontFamily: font.semibold },
+  avatarText: { ...type.title, color: colors.accent },
+  label: { ...type.caption, color: colors.muted },
+  email: { ...type.headline, color: colors.text },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  statusText: { fontSize: 14, fontFamily: font.regular },
-  hint: { color: colors.muted, fontSize: 14, lineHeight: 20, fontFamily: font.regular },
+  statusText: { ...type.small },
+  hint: { ...type.small, color: colors.muted },
   tabs: {
     flexDirection: 'row',
     backgroundColor: colors.elevated,
     borderRadius: radius.control,
     padding: space.xs,
   },
-  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
   tabActive: { backgroundColor: colors.card },
-  tabText: { color: colors.muted, fontSize: 15, fontFamily: font.semibold },
+  tabText: { ...type.label, color: colors.muted },
   tabTextActive: { color: colors.text },
+  // The border keeps the field's edge visible against the card.
   input: {
+    ...type.body,
     backgroundColor: colors.elevated,
     borderWidth: 1,
     borderColor: colors.border,
@@ -365,8 +360,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.control,
     paddingHorizontal: space.lg,
     minHeight: 52,
-    fontSize: 16,
-    fontFamily: font.regular,
   },
   passwordRow: { justifyContent: 'center' },
   passwordInput: { paddingRight: 80 },
@@ -379,7 +372,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     justifyContent: 'center',
   },
-  showText: { color: colors.accent, fontSize: 14, fontFamily: font.semibold },
+  showText: { ...type.label, color: colors.accent },
   primary: {
     backgroundColor: colors.accent,
     borderRadius: radius.control,
@@ -388,16 +381,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primaryDisabled: { backgroundColor: colors.disabled },
-  primaryText: { color: colors.onAccent, fontSize: 16, fontFamily: font.bold },
+  primaryText: { ...type.body, fontFamily: font.bold, color: colors.onAccent },
   primaryTextDisabled: { color: colors.muted },
   secondary: {
     borderRadius: radius.control,
-    minHeight: 48,
+    minHeight: HIT,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.elevated,
   },
-  secondaryText: { color: colors.text, fontSize: 15, fontFamily: font.semibold },
+  secondaryText: { ...type.label, color: colors.text },
   disabled: { opacity: 0.6 },
   signOut: {
     marginTop: space.lg,
@@ -408,15 +401,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  signOutText: { color: colors.danger, fontSize: 16, fontFamily: font.semibold },
-  footnote: {
-    color: colors.muted,
-    fontSize: 13,
-    lineHeight: 18,
-    fontFamily: font.regular,
-    textAlign: 'center',
-    marginTop: space.lg,
-  },
-  error: { color: colors.danger, fontSize: 14, lineHeight: 20, fontFamily: font.regular },
-  notice: { color: colors.accent, fontSize: 14, lineHeight: 20, fontFamily: font.regular },
+  signOutText: { ...type.body, fontFamily: font.semibold, color: colors.danger },
+  footnote: { ...type.caption, color: colors.muted, textAlign: 'center', marginTop: space.lg },
+  error: { ...type.small, color: colors.danger },
+  notice: { ...type.small, color: colors.accent },
 });

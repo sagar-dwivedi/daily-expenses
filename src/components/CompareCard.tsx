@@ -1,8 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, font } from '../theme';
+import { colors, radius, space, type } from '../theme';
 import { formatPaise } from '../utils/money';
-import { cardStyles } from './StatTile';
 
 // Below ₹100 a percentage is noise (₹1 to ₹3 would read as +200%), so only the
 // rupee difference is shown for small amounts.
@@ -18,30 +17,23 @@ type Props = {
 };
 
 // A headline total with its change against an earlier period. Spending up is red,
-// spending down is teal: lower spending is the good direction here. Every line is a
+// spending down is green: lower spending is the good direction here. Every line is a
 // single line, so the two cards side by side always have the same height.
 export function CompareCard({ title, subtitle, current, previous, baseline, baselineSpan }: Props) {
   const { text, tone } = describeChange(current, previous);
 
   return (
     <View
-      style={cardStyles.card}
+      style={styles.card}
       accessible
       accessibilityLabel={`${title}, ${subtitle}: ${formatPaise(current)}. ${text}, compared with ${baseline}, ${baselineSpan}`}
     >
-      <Text style={cardStyles.label} numberOfLines={1}>
+      <Text style={styles.label} numberOfLines={1}>
         {title}
       </Text>
-      <View style={styles.valueBox}>
-        <Text
-          style={[cardStyles.value, styles.value]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.7}
-        >
-          {formatPaise(current)}
-        </Text>
-      </View>
+      <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+        {formatPaise(current)}
+      </Text>
       <Text
         style={[styles.change, toneStyle[tone]]}
         numberOfLines={1}
@@ -50,11 +42,8 @@ export function CompareCard({ title, subtitle, current, previous, baseline, base
       >
         {text}
       </Text>
-      <Text style={cardStyles.note} numberOfLines={1}>
-        vs {baseline}
-      </Text>
-      <Text style={cardStyles.note} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-        {baselineSpan}
+      <Text style={styles.note} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+        vs {baseline} · {baselineSpan}
       </Text>
     </View>
   );
@@ -79,12 +68,21 @@ function describeChange(current: number, previous: number): { text: string; tone
 
 const toneStyle = {
   up: { color: colors.danger },
-  down: { color: colors.accent },
+  down: { color: colors.success },
   neutral: { color: colors.muted },
 };
 
 const styles = StyleSheet.create({
-  valueBox: { height: 34, justifyContent: 'center' },
-  value: { fontSize: 26, lineHeight: 32 },
-  change: { fontFamily: font.semibold, fontSize: 13, lineHeight: 18 },
+  // A flat surface; every line is a single line, so the two cards side by side match in height.
+  card: {
+    flex: 1,
+    backgroundColor: colors.card,
+    borderRadius: radius.card,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
+  },
+  label: { ...type.caption, color: colors.muted },
+  value: { ...type.title, color: colors.text, fontVariant: ['tabular-nums'], includeFontPadding: false },
+  change: { ...type.label },
+  note: { ...type.caption, color: colors.muted },
 });

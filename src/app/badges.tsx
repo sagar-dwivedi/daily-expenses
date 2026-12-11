@@ -16,7 +16,7 @@ import {
   type Badge,
 } from '../game/engine';
 import { useGame } from '../hooks/useGame';
-import { colors, font, radius, space, tints } from '../theme';
+import { colors, font, radius, space, tints, type } from '../theme';
 
 const MEDAL = 64;
 
@@ -180,18 +180,12 @@ function Rule({ xp, text }: { xp: number | string; text: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.xl },
   scroll: { flex: 1 },
-  muted: { fontFamily: font.regular, fontSize: 14, color: colors.muted },
-  hero: {
-    backgroundColor: colors.card,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    padding: space.lg,
-    gap: space.md,
-  },
+  muted: { ...type.small, color: colors.muted },
+  // Flat surfaces, no outlines: the surface step against the page is the only boundary.
+  hero: { backgroundColor: colors.card, borderRadius: radius.card, padding: space.lg, gap: space.md },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   heroText: { flex: 1 },
-  heroTitle: { fontFamily: font.bold, fontSize: 22, color: colors.text },
+  heroTitle: { ...type.title, color: colors.text },
   level: {
     width: MEDAL,
     height: MEDAL,
@@ -200,37 +194,27 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.accent,
   },
-  levelNumber: { fontFamily: font.bold, fontSize: 28, color: colors.onAccent },
+  levelNumber: { ...type.title, color: colors.onAccent },
   stats: { flexDirection: 'row', gap: space.md },
   stat: {
     flex: 1,
     backgroundColor: colors.card,
-    borderColor: colors.border,
-    borderWidth: 1,
     borderRadius: radius.card,
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
     gap: space.xs,
   },
-  statLabel: { fontFamily: font.semibold, fontSize: 13, lineHeight: 18, color: colors.muted },
+  statLabel: { ...type.caption, color: colors.muted },
   statValueRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 36 },
-  statValue: {
-    fontFamily: font.bold,
-    fontSize: 28,
-    lineHeight: 34,
-    includeFontPadding: false,
-    color: colors.text,
-    fontVariant: ['tabular-nums'],
-  },
-  statUnit: { fontFamily: font.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
-  atRisk: { fontFamily: font.regular, fontSize: 14, color: colors.streak },
+  statValue: { ...type.title, includeFontPadding: false, color: colors.text, fontVariant: ['tabular-nums'] },
+  statUnit: { ...type.caption, color: colors.muted },
+  atRisk: { ...type.small, color: colors.streak },
   dim: { opacity: 0.55 },
   section: {
-    fontFamily: font.semibold,
-    fontSize: 13,
+    ...type.caption,
     color: colors.muted,
     textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    letterSpacing: 0.8,
     marginTop: space.sm,
   },
   badge: {
@@ -238,23 +222,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.lg,
     backgroundColor: colors.card,
-    borderColor: colors.border,
-    borderWidth: 1,
     borderRadius: radius.card,
     padding: space.lg,
   },
   badgeText: { flex: 1, gap: space.xs },
-  badgeTitle: { fontFamily: font.semibold, fontSize: 16, color: colors.text },
-  badgeHint: { fontFamily: font.regular, fontSize: 14, color: colors.muted },
-  rules: {
-    backgroundColor: colors.card,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    padding: space.lg,
-    gap: space.md,
-  },
+  badgeTitle: { ...type.body, fontFamily: font.semibold, color: colors.text },
+  badgeHint: { ...type.small, color: colors.muted },
+  rules: { backgroundColor: colors.card, borderRadius: radius.card, padding: space.lg, gap: space.md },
   rule: { flexDirection: 'row', alignItems: 'baseline', gap: space.md },
-  ruleXp: { fontFamily: font.bold, fontSize: 16, color: colors.accent, width: 40 },
-  ruleText: { flex: 1, fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: colors.muted },
+  ruleXp: { ...type.body, fontFamily: font.bold, color: colors.accent, width: 40 },
+  ruleText: { ...type.small, flex: 1, color: colors.muted },
 });

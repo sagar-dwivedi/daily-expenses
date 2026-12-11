@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, font, space } from '../theme';
+import { colors, HIT, radius, space, type } from '../theme';
 import { formatPaise } from '../utils/money';
 
 function todayLabel() {
@@ -43,11 +43,14 @@ export function ExpenseHeader({
       ? { text: 'Sign in', label: 'Not backed up, sign in', failing: false }
       : null;
 
+  // The cents sit quietly beside the rupees, so the figure that matters reads first.
+  const dot = total.lastIndexOf('.');
+
   return (
     <View style={styles.header}>
       <View style={styles.topRow}>
         <Text style={styles.date} numberOfLines={1}>
-          {todayLabel()} · {countLabel(count)}
+          {todayLabel()}
         </Text>
         {chip ? (
           <Pressable
@@ -66,6 +69,7 @@ export function ExpenseHeader({
           // Signed in and healthy: a quiet initial that opens the account (status, sign out).
           <Pressable
             onPress={onOpenAccount}
+            hitSlop={(HIT - AVATAR) / 2}
             style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}
             accessibilityRole="button"
             accessibilityLabel="Open account"
@@ -75,11 +79,11 @@ export function ExpenseHeader({
         ) : null}
         <Pressable
           onPress={onOpenStats}
-          style={({ pressed }) => [styles.chip, styles.statsChip, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.link, pressed && styles.pressed]}
           accessibilityRole="button"
           accessibilityLabel="Open spending stats"
         >
-          <Text style={styles.statsText}>Stats ›</Text>
+          <Text style={styles.linkText}>Stats</Text>
         </Pressable>
       </View>
 
@@ -88,54 +92,52 @@ export function ExpenseHeader({
         style={styles.total}
         numberOfLines={1}
         adjustsFontSizeToFit
+        minimumFontScale={0.5}
         accessibilityLabel={`Today's spending, ${total}, ${countLabel(count)}`}
       >
-        {total}
+        {total.slice(0, dot)}
+        <Text style={styles.cents}>{total.slice(dot)}</Text>
       </Text>
+      <Text style={styles.count}>{countLabel(count)}</Text>
     </View>
   );
 }
 
+const AVATAR = 36;
+
 const styles = StyleSheet.create({
-  header: { marginBottom: space.sm },
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  date: {
-    flex: 1,
-    color: colors.muted,
-    fontSize: 13,
-    fontFamily: font.semibold,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-  },
-  // Real tap targets (40 dp tall) rather than bare text.
+  header: { marginBottom: space.lg },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: HIT },
+  date: { ...type.label, flex: 1, color: colors.muted },
   chip: {
-    minHeight: 40,
+    minHeight: 36,
     justifyContent: 'center',
-    paddingHorizontal: space.lg,
-    borderRadius: 20,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
     backgroundColor: colors.elevated,
   },
-  chipFailing: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.danger },
-  chipText: { color: colors.text, fontSize: 14, fontFamily: font.semibold },
+  chipFailing: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.danger },
+  chipText: { ...type.label, color: colors.text },
   chipTextFailing: { color: colors.danger },
   avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: AVATAR,
+    height: AVATAR,
+    borderRadius: AVATAR / 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.elevated,
   },
-  avatarText: { color: colors.text, fontSize: 15, fontFamily: font.semibold },
-  statsChip: { backgroundColor: colors.accentSoft },
-  pressed: { opacity: 0.7 },
-  statsText: { color: colors.accent, fontSize: 15, fontFamily: font.semibold },
+  avatarText: { ...type.label, color: colors.text },
+  // A plain text link, not a button shape: navigation stays quiet next to the total.
+  link: { minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.sm },
+  linkText: { ...type.label, color: colors.accent },
+  pressed: { opacity: 0.6 },
   total: {
-    fontSize: 44,
-    lineHeight: 52,
+    ...type.display,
     includeFontPadding: false, // Android adds extra space around the glyphs otherwise
-    fontFamily: font.bold,
     color: colors.text,
     fontVariant: ['tabular-nums'],
   },
+  cents: { color: colors.muted },
+  count: { ...type.caption, color: colors.muted, marginTop: space.xs },
 });

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, type TextInputInstance, View } from 'react-native';
 
 import { Observe } from '../observe';
-import { colors, font, space } from '../theme';
+import { colors, HIT, radius, space, type } from '../theme';
 import { parseRupeesToPaise, sanitizeAmountInput } from '../utils/money';
 
 type Props = {
@@ -102,44 +102,44 @@ export function ExpenseForm({ onAdd }: Props) {
 }
 
 const styles = StyleSheet.create({
+  // A flat surface; a 1 dp accent edge while typing shows the form is live.
   card: {
     backgroundColor: colors.card,
-    borderRadius: 20,
+    borderRadius: radius.card,
     borderWidth: 1,
-    borderColor: colors.border,
-    padding: space.md,
+    borderColor: 'transparent',
+    paddingVertical: space.sm,
+    paddingLeft: space.lg,
+    paddingRight: space.sm,
     gap: space.sm,
   },
-  // A brighter edge while typing shows the form is live.
   cardFocused: { borderColor: colors.accent },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   amountRow: { flexDirection: 'row', alignItems: 'center', flex: 1 },
-  currency: { fontSize: 22, fontFamily: font.semibold, color: colors.muted, marginRight: space.xs },
+  currency: { ...type.title, color: colors.muted, marginRight: space.xs },
   currencyActive: { color: colors.accent },
   amountInput: {
+    ...type.title,
     flex: 1,
-    fontSize: 22,
-    fontFamily: font.semibold,
     color: colors.text,
     paddingVertical: space.xs,
     fontVariant: ['tabular-nums'],
   },
   descriptionInput: {
+    ...type.body,
     flex: 1.2,
-    fontSize: 16,
-    fontFamily: font.regular,
     color: colors.text,
     paddingVertical: space.sm,
     borderLeftWidth: StyleSheet.hairlineWidth,
     borderLeftColor: colors.border,
     paddingLeft: space.md,
   },
-  error: { color: colors.danger, fontSize: 14, fontFamily: font.regular },
-  // A 48 dp round button: a "+" says "add" without a label row of its own.
+  error: { ...type.caption, color: colors.danger, paddingBottom: space.xs },
+  // A 48 dp rounded square: a "+" says "add" without a label row of its own.
   button: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: HIT,
+    height: HIT,
+    borderRadius: radius.control,
     backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
@@ -147,5 +147,5 @@ const styles = StyleSheet.create({
   buttonPressed: { backgroundColor: colors.accentPressed },
   buttonDisabled: { backgroundColor: colors.disabled },
   buttonTextDisabled: { color: colors.muted },
-  buttonText: { color: colors.onAccent, fontSize: 28, lineHeight: 32, fontFamily: font.semibold },
+  buttonText: { ...type.title, color: colors.onAccent },
 });

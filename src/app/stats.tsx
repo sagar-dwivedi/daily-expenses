@@ -5,14 +5,14 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CompareCard } from '../components/CompareCard';
-import { StatTile } from '../components/StatTile';
 import { LineChart } from '../components/LineChart';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { StatRow } from '../components/StatRow';
 import { useDataVersion } from '../db/dataVersion';
 import { firstExpenseDate, listExpensesBetween, totalsBetween } from '../db/expenses';
 import type { Expense } from '../types/expense';
 import { Observe, useObserve } from '../observe';
-import { colors, font, radius, space } from '../theme';
+import { colors, HIT, radius, space, type } from '../theme';
 import { formatPaise } from '../utils/money';
 import {
   bucketsSince,
@@ -141,25 +141,6 @@ export default function StatsScreen() {
         alwaysBounceVertical={false}
         contentContainerStyle={{ paddingBottom: space.xxl }}
       >
-        <View style={styles.compareRow}>
-          <CompareCard
-            title="Today"
-            subtitle={spanLabel(cmp.day.current.start, cmp.day.current.end)}
-            current={compare.dayNow}
-            previous={compare.dayPrev}
-            baseline="last week"
-            baselineSpan={spanLabel(cmp.day.previous.start, cmp.day.previous.end)}
-          />
-          <CompareCard
-            title="This week"
-            subtitle={spanLabel(cmp.week.current.start, cmp.week.current.end)}
-            current={compare.weekNow}
-            previous={compare.weekPrev}
-            baseline="last week"
-            baselineSpan={spanLabel(cmp.week.previous.start, cmp.week.previous.end)}
-          />
-        </View>
-
         <View style={styles.segmented}>
           {PERIODS.map((p) => {
             const active = p.key === period;
@@ -179,77 +160,89 @@ export default function StatsScreen() {
 
         <View style={styles.summary}>
           <Text style={styles.summaryLabel}>{periodTitle}</Text>
-          <Text style={styles.summaryTotal}>{formatPaise(total)}</Text>
-          {hasData ? (
-            <View style={styles.tiles}>
-              <StatTile
-                label={`Avg per ${UNIT[viewPeriod]}`}
-                value={formatPaise(average)}
-                note={`over ${counted} ${UNIT[viewPeriod]}${counted === 1 ? '' : 's'}`}
-              />
-              <StatTile
-                label="Highest"
-                value={formatPaise(values[peakIndex])}
-                note={range.buckets[peakIndex].title}
-              />
-              <StatTile
-                label={UNIT_PLURAL[viewPeriod]}
-                value={`${activeCount} of ${counted}`}
-                note={`${Math.round((activeCount / Math.max(counted, 1)) * 100)}% had spending`}
-              />
-            </View>
-          ) : null}
+          <Text style={styles.summaryTotal} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
+            {formatPaise(total)}
+          </Text>
         </View>
 
-        <View style={styles.card}>
-          {hasData ? (
-            <LineChart
-              key={viewPeriod}
-              average={average}
-              pinned={pinned}
-              onActiveChange={setChartActive}
-              values={values}
-              labels={labels}
-              titles={titles}
-              formatValue={formatPaise}
-              accessibilityLabel={`${periodTitle}, total ${formatPaise(total)}, average ${formatPaise(average)} per ${UNIT[viewPeriod]}, highest ${formatPaise(values[peakIndex])} on ${range.buckets[peakIndex].title}`}
-            />
-          ) : !loaded ? (
-            <View style={styles.empty} />
-          ) : (
-            <View style={styles.empty}>
-              <Text style={styles.emptyTitle}>No spending in this view</Text>
-              <Text style={styles.emptyBody}>Expenses you add will appear here.</Text>
-              <Pressable
-                onPress={() => router.back()}
-                style={styles.emptyButton}
-                accessibilityRole="button"
-                accessibilityLabel="Go back and add an expense"
-              >
-                <Text style={styles.emptyButtonText}>Add an expense</Text>
-              </Pressable>
-            </View>
-          )}
+        {hasData ? (
+          <LineChart
+            key={viewPeriod}
+            average={average}
+            pinned={pinned}
+            onActiveChange={setChartActive}
+            values={values}
+            labels={labels}
+            titles={titles}
+            formatValue={formatPaise}
+            accessibilityLabel={`${periodTitle}, total ${formatPaise(total)}, average ${formatPaise(average)} per ${UNIT[viewPeriod]}, highest ${formatPaise(values[peakIndex])} on ${range.buckets[peakIndex].title}`}
+          />
+        ) : !loaded ? (
+          <View style={styles.empty} />
+        ) : (
+          <View style={styles.empty}>
+            <Text style={styles.emptyTitle}>No spending in this view</Text>
+            <Text style={styles.emptyBody}>Expenses you add will appear here.</Text>
+            <Pressable
+              onPress={() => router.back()}
+              style={styles.emptyButton}
+              accessibilityRole="button"
+              accessibilityLabel="Go back and add an expense"
+            >
+              <Text style={styles.emptyButtonText}>Add an expense</Text>
+            </Pressable>
+          </View>
+        )}
+
+        <View style={styles.compareRow}>
+          <CompareCard
+            title="Today"
+            subtitle={spanLabel(cmp.day.current.start, cmp.day.current.end)}
+            current={compare.dayNow}
+            previous={compare.dayPrev}
+            baseline="last week"
+            baselineSpan={spanLabel(cmp.day.previous.start, cmp.day.previous.end)}
+          />
+          <CompareCard
+            title="This week"
+            subtitle={spanLabel(cmp.week.current.start, cmp.week.current.end)}
+            current={compare.weekNow}
+            previous={compare.weekPrev}
+            baseline="last week"
+            baselineSpan={spanLabel(cmp.week.previous.start, cmp.week.previous.end)}
+          />
         </View>
+
+        {hasData ? (
+          <View style={styles.section}>
+            <StatRow
+              label={`Avg per ${UNIT[viewPeriod]}`}
+              value={formatPaise(average)}
+              note={`over ${counted} ${UNIT[viewPeriod]}${counted === 1 ? '' : 's'}`}
+            />
+            <StatRow
+              label="Highest"
+              value={formatPaise(values[peakIndex])}
+              note={range.buckets[peakIndex].title}
+            />
+            <StatRow
+              label={UNIT_PLURAL[viewPeriod]}
+              value={`${activeCount} of ${counted}`}
+              note={`${Math.round((activeCount / Math.max(counted, 1)) * 100)}% had spending`}
+            />
+          </View>
+        ) : null}
 
         {notes.length > 0 ? (
-          <View style={styles.card}>
-            <Text style={styles.notesTitle}>Top notes</Text>
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Top notes</Text>
             {notes.map((n) => (
-              <View
+              <StatRow
                 key={n.note}
-                style={styles.noteRow}
-                accessible
-                accessibilityLabel={`${n.note}: ${formatPaise(n.totalPaise)}, ${n.count} ${n.count === 1 ? 'expense' : 'expenses'}`}
-              >
-                <View style={styles.noteText}>
-                  <Text style={styles.noteName} numberOfLines={1}>
-                    {n.note}
-                  </Text>
-                  <Text style={styles.noteCount}>{n.count === 1 ? '1 time' : `${n.count} times`}</Text>
-                </View>
-                <Text style={styles.noteTotal}>{formatPaise(n.totalPaise)}</Text>
-              </View>
+                label={n.note}
+                value={formatPaise(n.totalPaise)}
+                note={n.count === 1 ? '1 time' : `${n.count} times`}
+              />
             ))}
           </View>
         ) : null}
@@ -261,59 +254,40 @@ export default function StatsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.xl },
   scroll: { flex: 1 },
-  segmented: {
-    flexDirection: 'row',
-    backgroundColor: colors.card,
-    borderRadius: radius.control,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: space.xs,
-    marginBottom: space.xl,
+  segmented: { flexDirection: 'row', gap: space.sm, marginBottom: space.lg },
+  segment: {
+    minHeight: 40,
+    justifyContent: 'center',
+    paddingHorizontal: space.lg,
+    borderRadius: radius.pill,
   },
-  segment: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 10 },
-  segmentActive: { backgroundColor: colors.accentSoft },
-  segmentText: { fontSize: 16, fontFamily: font.regular, color: colors.muted },
-  segmentTextActive: { color: colors.accent, fontFamily: font.semibold },
-  compareRow: { flexDirection: 'row', gap: space.md, marginBottom: space.lg },
+  segmentActive: { backgroundColor: colors.elevated },
+  segmentText: { ...type.label, color: colors.muted },
+  segmentTextActive: { color: colors.text },
   summary: { marginBottom: space.lg },
-  summaryLabel: { fontSize: 13, lineHeight: 18, fontFamily: font.semibold, color: colors.muted },
-  summaryTotal: {
-    fontSize: 32,
-    fontFamily: font.bold,
-    color: colors.text,
-    marginTop: space.xs,
-    fontVariant: ['tabular-nums'],
+  summaryLabel: { ...type.caption, color: colors.muted },
+  summaryTotal: { ...type.display, color: colors.text, fontVariant: ['tabular-nums'] },
+  compareRow: { flexDirection: 'row', gap: space.md, marginTop: space.xl, marginBottom: space.lg },
+  section: { marginBottom: space.lg },
+  sectionTitle: {
+    ...type.caption,
+    color: colors.muted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+    paddingBottom: space.xs,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
-  tiles: { flexDirection: 'row', gap: space.md, marginTop: space.md },
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: space.lg,
-    marginBottom: space.lg,
-  },
-  empty: { alignItems: 'center', paddingVertical: 36 },
-  emptyTitle: { fontSize: 16, fontFamily: font.semibold, color: colors.text },
+  empty: { alignItems: 'center', paddingVertical: 48 },
+  emptyTitle: { ...type.headline, color: colors.text },
+  emptyBody: { ...type.body, color: colors.muted, marginTop: space.xs },
   emptyButton: {
     marginTop: space.lg,
+    minHeight: HIT,
+    justifyContent: 'center',
     backgroundColor: colors.accent,
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 18,
+    borderRadius: radius.control,
+    paddingHorizontal: space.xl,
   },
-  emptyButtonText: { color: colors.onAccent, fontSize: 16, fontFamily: font.semibold },
-  notesTitle: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontFamily: font.semibold,
-    color: colors.muted,
-    marginBottom: space.sm,
-  },
-  noteRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
-  noteText: { flex: 1 },
-  noteName: { fontSize: 16, fontFamily: font.semibold, color: colors.text },
-  noteCount: { fontSize: 14, fontFamily: font.regular, color: colors.muted, marginTop: 2 },
-  noteTotal: { fontSize: 16, fontFamily: font.bold, color: colors.text, fontVariant: ['tabular-nums'] },
-  emptyBody: { fontSize: 16, fontFamily: font.regular, color: colors.muted, marginTop: space.xs },
+  emptyButtonText: { ...type.label, color: colors.onAccent },
 });

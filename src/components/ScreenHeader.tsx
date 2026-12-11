@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, font, space } from '../theme';
+import { colors, HIT, space, type } from '../theme';
 
 // Back button on the left, centred title: shared by the secondary screens.
 export function ScreenHeader({ title }: { title: string }) {
@@ -11,7 +11,7 @@ export function ScreenHeader({ title }: { title: string }) {
         onPress={() => router.back()}
         accessibilityRole="button"
         accessibilityLabel="Back"
-        hitSlop={12}
+        style={styles.backButton}
       >
         <Text style={styles.back}>‹ Back</Text>
       </Pressable>
@@ -28,9 +28,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: space.lg,
+    minHeight: HIT,
+    marginBottom: space.md,
   },
-  back: { color: colors.accent, fontSize: 16, fontFamily: font.semibold },
-  title: { fontSize: 17, fontFamily: font.semibold, color: colors.text },
-  spacer: { width: 56 },
+  backButton: { width: 72, minHeight: HIT, justifyContent: 'center' },
+  back: { ...type.label, color: colors.accent },
+  title: { ...type.headline, color: colors.text },
+  spacer: { width: 72 },
 });
