@@ -8,7 +8,7 @@
     "userInterfaceStyle": "dark",
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#09090B",
+        "backgroundColor": "#0A0A0A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -39,7 +39,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#09090B",
+          "backgroundColor": "#0A0A0A",
           "image": "./assets/splash-icon.png",
           "imageWidth": 148
         }
@@ -62,7 +62,7 @@
         "expo-notifications",
         {
           "icon": "./assets/android-icon-monochrome.png",
-          "color": "#5EEAD4"
+          "color": "#D4FF3A"
         }
       ],
       [
@@ -83,7 +83,7 @@
       }
     },
     "owner": "sagar2526",
-    "backgroundColor": "#09090B",
+    "backgroundColor": "#0A0A0A",
     "platforms": ["android"],
     "updates": {
       "url": "https://u.expo.dev/79a9e834-2ac6-4154-a7c3-1e8e6a1ec8d0"
