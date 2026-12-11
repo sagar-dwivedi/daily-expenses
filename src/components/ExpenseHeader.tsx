@@ -55,6 +55,7 @@ export function ExpenseHeader({
         {chip ? (
           <Pressable
             onPress={onOpenAccount}
+            hitSlop={(HIT - CHIP) / 2}
             style={({ pressed }) => [
               styles.chip,
               chip.failing && styles.chipFailing,
@@ -104,13 +105,14 @@ export function ExpenseHeader({
 }
 
 const AVATAR = 36;
+const CHIP = 36;
 
 const styles = StyleSheet.create({
   header: { marginBottom: space.lg },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: HIT },
   date: { ...type.label, flex: 1, color: colors.muted },
   chip: {
-    minHeight: 36,
+    minHeight: CHIP,
     justifyContent: 'center',
     paddingHorizontal: space.md,
     borderRadius: radius.pill,

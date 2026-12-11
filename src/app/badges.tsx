@@ -89,17 +89,27 @@ export default function Progress() {
         </View>
         {atRisk ? <Text style={styles.atRisk}>Log an expense today to keep your streak.</Text> : null}
 
-        {upNext.length > 0 && <Text style={styles.section}>Up next</Text>}
+        {upNext.length > 0 && (
+          <Text style={styles.section} accessibilityRole="header">
+            Up next
+          </Text>
+        )}
         {upNext.map((b) => (
           <BadgeRow key={b.id} badge={b} />
         ))}
 
-        {earned.length > 0 && <Text style={styles.section}>Earned</Text>}
+        {earned.length > 0 && (
+          <Text style={styles.section} accessibilityRole="header">
+            Earned
+          </Text>
+        )}
         {earned.map((b) => (
           <BadgeRow key={b.id} badge={b} />
         ))}
 
-        <Text style={styles.section}>How XP works</Text>
+        <Text style={styles.section} accessibilityRole="header">
+          How XP works
+        </Text>
         <View style={styles.rules}>
           <Rule
             xp={XP_PER_EXPENSE}
@@ -205,7 +215,7 @@ const styles = StyleSheet.create({
     gap: space.xs,
   },
   statLabel: { ...type.caption, color: colors.muted },
-  statValueRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 36 },
+  statValueRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 36 },
   statValue: { ...type.title, includeFontPadding: false, color: colors.text, fontVariant: ['tabular-nums'] },
   statUnit: { ...type.caption, color: colors.muted },
   atRisk: { ...type.small, color: colors.streak },
@@ -230,6 +240,6 @@ const styles = StyleSheet.create({
   badgeHint: { ...type.small, color: colors.muted },
   rules: { backgroundColor: colors.card, borderRadius: radius.card, padding: space.lg, gap: space.md },
   rule: { flexDirection: 'row', alignItems: 'baseline', gap: space.md },
-  ruleXp: { ...type.body, fontFamily: font.bold, color: colors.accent, width: 40 },
+  ruleXp: { ...type.body, fontFamily: font.bold, color: colors.accent, minWidth: 40 },
   ruleText: { ...type.small, flex: 1, color: colors.muted },
 });

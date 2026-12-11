@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.control,
     padding: space.xs,
   },
-  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
+  tab: { flex: 1, minHeight: HIT, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
   tabActive: { backgroundColor: colors.card },
   tabText: { ...type.label, color: colors.muted },
   tabTextActive: { color: colors.text },

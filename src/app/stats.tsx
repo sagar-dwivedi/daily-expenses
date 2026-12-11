@@ -235,7 +235,9 @@ export default function StatsScreen() {
 
         {notes.length > 0 ? (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Top notes</Text>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              Top notes
+            </Text>
             {notes.map((n) => (
               <StatRow
                 key={n.note}
@@ -256,7 +258,7 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   segmented: { flexDirection: 'row', gap: space.sm, marginBottom: space.lg },
   segment: {
-    minHeight: 40,
+    minHeight: HIT,
     justifyContent: 'center',
     paddingHorizontal: space.lg,
     borderRadius: radius.pill,

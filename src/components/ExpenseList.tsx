@@ -35,7 +35,9 @@ function DeleteAction({ progress, onPress }: { progress: SharedValue<number>; on
           accessibilityRole="button"
           accessibilityLabel="Delete expense"
         >
-          <Text style={styles.deleteText}>Delete</Text>
+          <Text style={styles.deleteText} maxFontSizeMultiplier={1.3}>
+            Delete
+          </Text>
         </Pressable>
       </Animated.View>
     </View>
@@ -46,7 +48,9 @@ export function ExpenseList({ expenses, onDelete }: Props) {
   return (
     <View style={styles.wrapper}>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Today</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          Today
+        </Text>
         {expenses.length > 0 ? <Text style={styles.hint}>Swipe left to delete</Text> : null}
       </View>
 

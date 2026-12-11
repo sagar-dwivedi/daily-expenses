@@ -11,6 +11,8 @@ const PAD = 12;
 const TOP = 22; // room above the plot for the max label
 // Room for one axis label, e.g. "12 Dec", so neighbours don't overlap.
 const LABEL_W = 64;
+// Labels placed on the plot can't reflow, so they grow with the system font only up to this.
+const AXIS_FONT_CAP = 1.3;
 
 type Props = {
   values: number[];
@@ -223,7 +225,11 @@ export function LineChart({
               />
             </Svg>
           ) : null}
-          {width > 0 ? <Text style={styles.maxLabel}>{formatValue(max)}</Text> : null}
+          {width > 0 ? (
+            <Text style={styles.maxLabel} maxFontSizeMultiplier={AXIS_FONT_CAP}>
+              {formatValue(max)}
+            </Text>
+          ) : null}
         </View>
       </GestureDetector>
 
@@ -244,6 +250,7 @@ export function LineChart({
                 key={`${labels[i]}-${i}`}
                 style={[styles.axisLabel, isToday && styles.axisLabelToday, { left }]}
                 numberOfLines={1}
+                maxFontSizeMultiplier={AXIS_FONT_CAP}
               >
                 {labels[i]}
               </Text>
@@ -257,7 +264,8 @@ export function LineChart({
 
 const styles = StyleSheet.create({
   wrap: { width: '100%' },
-  axis: { height: 18, marginTop: space.sm },
+  // Room for one axis label at the capped scale below (13 pt × 1.3, with its line height).
+  axis: { height: 24, marginTop: space.sm },
   axisLabel: {
     ...type.caption,
     position: 'absolute',
@@ -277,7 +285,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   // Fixed-height readout above the plot, so a touch never hides the line.
-  readout: { height: 56, justifyContent: 'center', marginBottom: space.xs },
+  readout: { minHeight: 56, justifyContent: 'center', marginBottom: space.xs },
   readoutLabel: { ...type.caption, color: colors.muted },
   readoutValue: { ...type.title, color: colors.text, fontVariant: ['tabular-nums'] },
   readoutHint: { ...type.caption, color: colors.muted },
