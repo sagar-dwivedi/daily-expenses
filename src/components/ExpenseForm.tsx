@@ -9,6 +9,9 @@ type Props = {
   onAdd: (amountPaise: number, description: string) => Promise<void>;
 };
 
+// The amount is the largest text in the row; past this scale it would crowd out the + button.
+const FONT_CAP = 1.3;
+
 export function ExpenseForm({ onAdd }: Props) {
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
@@ -43,8 +46,15 @@ export function ExpenseForm({ onAdd }: Props) {
   return (
     <View style={[styles.card, focused && styles.cardFocused]}>
       <View style={styles.row}>
-        <View style={styles.amountRow}>
-          <Text style={[styles.currency, amount.length > 0 && styles.currencyActive]}>₹</Text>
+        {/* The whole amount area focuses the field, not just the thin line of text. Screen readers skip
+            this wrapper and go straight to the input. */}
+        <Pressable style={styles.amountRow} onPress={() => amountRef.current?.focus()} accessible={false}>
+          <Text
+            style={[styles.currency, amount.length > 0 && styles.currencyActive]}
+            maxFontSizeMultiplier={FONT_CAP}
+          >
+            ₹
+          </Text>
           <TextInput
             ref={amountRef}
             style={styles.amountInput}
@@ -59,23 +69,26 @@ export function ExpenseForm({ onAdd }: Props) {
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             maxLength={10}
+            maxFontSizeMultiplier={FONT_CAP}
+            importantForAutofill="no"
             selectionColor={colors.accent}
             accessibilityLabel="Amount in rupees"
             returnKeyType="next"
             submitBehavior="submit"
             onSubmitEditing={() => descriptionRef.current?.focus()}
           />
-        </View>
+        </Pressable>
         <TextInput
           ref={descriptionRef}
           style={styles.descriptionInput}
-          placeholder="Note (optional)"
+          placeholder="Note"
           placeholderTextColor={colors.muted}
           value={description}
           onChangeText={setDescription}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           maxLength={80}
+          importantForAutofill="no"
           selectionColor={colors.accent}
           accessibilityLabel="Note, optional"
           returnKeyType="done"
@@ -115,21 +128,35 @@ const styles = StyleSheet.create({
   },
   cardFocused: { borderColor: colors.accent },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  amountRow: { flexDirection: 'row', alignItems: 'center', flex: 1 },
-  currency: { ...type.title, color: colors.muted, marginRight: space.xs },
+  // The amount gets a little more than the note: it needs room for up to 10 characters at title size.
+  amountRow: { flexDirection: 'row', alignItems: 'center', flex: 1.1 },
+  // Same font box as the input beside it (no Android font padding, centred), so the ₹ and the digits
+  // share one baseline.
+  currency: {
+    ...type.title,
+    color: colors.muted,
+    marginRight: space.xs,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
+  },
   currencyActive: { color: colors.accent },
   amountInput: {
     ...type.title,
     flex: 1,
     color: colors.text,
     paddingVertical: space.xs,
+    // Android adds invisible font padding and top-aligns text by default; both push it off-centre.
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     fontVariant: ['tabular-nums'],
   },
   descriptionInput: {
     ...type.body,
-    flex: 1.2,
+    flex: 1,
     color: colors.text,
     paddingVertical: space.sm,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
     borderLeftWidth: StyleSheet.hairlineWidth,
     borderLeftColor: colors.border,
     paddingLeft: space.md,
