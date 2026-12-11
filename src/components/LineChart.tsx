@@ -3,7 +3,7 @@ import { StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } f
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
-import { colors, font, space } from '../theme';
+import { colors, space, type } from '../theme';
 
 const MIN_HEIGHT = 170;
 const MAX_HEIGHT = 280;
@@ -184,9 +184,10 @@ export function LineChart({
                 <Path
                   d={linePath}
                   stroke={colors.accent}
-                  strokeWidth={2}
+                  strokeWidth={2.5}
                   fill="none"
                   strokeLinejoin="round"
+                  strokeLinecap="round"
                 />
               ) : null}
               {peakIdx !== null ? (
@@ -195,7 +196,7 @@ export function LineChart({
                   cy={points[peakIdx].y}
                   r={5}
                   fill={colors.text}
-                  stroke={colors.card}
+                  stroke={colors.background}
                   strokeWidth={2}
                 />
               ) : null}
@@ -217,7 +218,7 @@ export function LineChart({
                 cy={points[sel].y}
                 r={6}
                 fill={colors.accent}
-                stroke={colors.card}
+                stroke={colors.background}
                 strokeWidth={2}
               />
             </Svg>
@@ -258,28 +259,26 @@ const styles = StyleSheet.create({
   wrap: { width: '100%' },
   axis: { height: 18, marginTop: space.sm },
   axisLabel: {
+    ...type.caption,
     position: 'absolute',
     top: 0,
     width: LABEL_W,
     textAlign: 'center',
-    fontSize: 12,
-    fontFamily: font.regular,
     color: colors.muted,
   },
-  axisLabelToday: { color: colors.text, fontFamily: font.semibold },
-  averageLabel: { marginTop: 6, fontSize: 14, fontFamily: font.regular, color: colors.muted },
+  axisLabelToday: { color: colors.text, fontFamily: type.label.fontFamily },
+  averageLabel: { ...type.caption, marginTop: space.sm, color: colors.muted },
   maxLabel: {
+    ...type.caption,
     position: 'absolute',
     top: 0,
     left: PAD,
-    fontSize: 12,
-    fontFamily: font.regular,
     color: colors.muted,
     fontVariant: ['tabular-nums'],
   },
   // Fixed-height readout above the plot, so a touch never hides the line.
-  readout: { height: 44, justifyContent: 'center', marginBottom: space.xs },
-  readoutLabel: { fontSize: 14, fontFamily: font.regular, color: colors.muted },
-  readoutValue: { fontSize: 20, fontFamily: font.bold, color: colors.text, fontVariant: ['tabular-nums'] },
-  readoutHint: { fontSize: 14, fontFamily: font.regular, color: colors.muted },
+  readout: { height: 56, justifyContent: 'center', marginBottom: space.xs },
+  readoutLabel: { ...type.caption, color: colors.muted },
+  readoutValue: { ...type.title, color: colors.text, fontVariant: ['tabular-nums'] },
+  readoutHint: { ...type.caption, color: colors.muted },
 });

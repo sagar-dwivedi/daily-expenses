@@ -10,7 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { migrateDbIfNeeded } from '../db/database';
 import { Observe, ObserveRoot } from '../observe';
 import { useBackup } from '../hooks/useBackup';
-import { colors, font, space } from '../theme';
+import { colors, space, type } from '../theme';
 
 // React Navigation paints its own background behind sliding screens (light by default), which
 // showed as a white flash between screens. Use the app's dark colours for it.
@@ -108,13 +108,7 @@ const styles = StyleSheet.create({
     gap: space.md,
     backgroundColor: colors.background,
   },
-  loading: { color: colors.muted, fontSize: 15, fontFamily: font.regular },
-  errorTitle: { color: colors.text, fontSize: 18, fontFamily: font.semibold },
-  errorBody: {
-    color: colors.muted,
-    fontSize: 15,
-    fontFamily: font.regular,
-    textAlign: 'center',
-    paddingHorizontal: 32,
-  },
+  loading: { ...type.body, color: colors.muted },
+  errorTitle: { ...type.headline, color: colors.text },
+  errorBody: { ...type.body, color: colors.muted, textAlign: 'center', paddingHorizontal: space.xxl },
 });
