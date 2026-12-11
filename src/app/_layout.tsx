@@ -84,7 +84,7 @@ export default function RootLayout() {
 // database, so nothing is lost.
 function ErrorScreen() {
   return (
-    <View style={styles.centered}>
+    <View style={styles.centered} accessibilityRole="alert">
       <Text style={styles.errorTitle}>Something went wrong</Text>
       <Text style={styles.errorBody}>Close and reopen the app. Your expenses are saved on this device.</Text>
     </View>
