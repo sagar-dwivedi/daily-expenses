@@ -7,7 +7,8 @@ import { Icon } from './Icon';
 
 const SIZE = 52;
 
-// Round medal: tinted when earned, a muted lock while locked. Decorative; the row carries the label.
+// Round medal: tinted when earned; while locked it shows the same icon dimmed, so the goal is visible
+// before it is reached. Decorative; the row carries the label.
 export function BadgeMedal({ badge }: { badge: Badge }) {
   const { icon, tint } = badgeStyle[badge.id];
   return (
@@ -21,12 +22,15 @@ export function BadgeMedal({ badge }: { badge: Badge }) {
           : { backgroundColor: colors.elevated, borderColor: colors.border },
       ]}
     >
-      <Icon name={badge.earned ? icon : 'lock'} size={SIZE / 2} color={badge.earned ? tint : colors.muted} />
+      <View style={!badge.earned && styles.locked}>
+        <Icon name={icon} size={SIZE / 2} color={badge.earned ? tint : colors.muted} />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  locked: { opacity: 0.45 },
   medal: {
     width: SIZE,
     height: SIZE,
