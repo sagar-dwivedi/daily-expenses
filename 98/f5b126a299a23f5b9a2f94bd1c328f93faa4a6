@@ -1,0 +1,27 @@
+src/components/ConfirmDialog.tsx
+  s_7460b109f4d32e::t_c1ec394b8f7acb 23,31-35,38-42,59-70,72,81,84
+  s_7460b109f4d32e::t_f4b8f887de1792 1-22,24-30,36-37,43-58,71,73-80,82-83,85-86
+src/app/account.tsx
+  s_7460b109f4d32e::t_9ca2fbe13ff9b6 256,258-259,261-263,266,269-271,273-275,277-285,287-306,342-343,416
+  s_7460b109f4d32e::t_8791206a9c175f 264,286,399
+  s_7460b109f4d32e::t_f4b8f887de1792 17,56,82-87,151,159-167
+  s_7460b109f4d32e::t_791aba194a2018 19,26,62-64,75-76,136,180,244-251,260,325,374
+  s_7460b109f4d32e::t_93a9875d3ea310 118-122,344-345
+  s_7460b109f4d32e::t_936387aec0e3c1 27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "98f5b126a299a23f5b9a2f94bd1c328f93faa4a6",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
