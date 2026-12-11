@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 
 import { useDataVersion } from '../db/dataVersion';
 import { addExpense, deleteExpense, listExpensesBetween, restoreExpense } from '../db/expenses';
+import { haptics } from '../haptics';
 import { Observe } from '../observe';
 import type { Expense } from '../types/expense';
 
@@ -50,6 +51,7 @@ export function useExpenses() {
   const add = useCallback(
     async (amountPaise: number, description: string) => {
       await addExpense(db, { amountPaise, description });
+      haptics.added();
     },
     [db],
   );
@@ -59,6 +61,7 @@ export function useExpenses() {
       // Callers fire this without awaiting, so a failed write is reported here; the row simply stays.
       try {
         await deleteExpense(db, expense.id);
+        haptics.deleted();
         setLastDeleted(expense);
       } catch (e) {
         Observe.reportError(e);

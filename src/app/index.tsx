@@ -15,6 +15,7 @@ import { useAuthUser } from '../hooks/useAuthUser';
 import { useDailyReminder } from '../hooks/useDailyReminder';
 import { useExpenses } from '../hooks/useExpenses';
 import { useGame } from '../hooks/useGame';
+import { useRewardHaptics } from '../hooks/useRewardHaptics';
 import { useSyncFailing } from '../hooks/useSyncFailing';
 import { useObserve } from '../observe';
 import { colors, space } from '../theme';
@@ -29,6 +30,7 @@ export default function ExpenseScreen() {
   // Backup is paused if the last attempt failed.
   const syncFailing = useSyncFailing();
   const game = useGame(loaded);
+  useRewardHaptics(game);
   useDailyReminder(loaded);
 
   // Reveal the app only once the first load has finished, so "Nothing logged yet" and a zero total
