@@ -3,7 +3,6 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
@@ -15,14 +14,17 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { SegmentedControl } from '../components/SegmentedControl';
 import { useDataVersion } from '../db/dataVersion';
 import { backupCounts } from '../db/expenses';
 import { getSupabase } from '../db/supabase';
 import { syncPendingExpenses } from '../db/sync';
 import { useAuthUser, type AuthUser } from '../hooks/useAuthUser';
 import { useSyncFailing } from '../hooks/useSyncFailing';
-import { colors, font, HIT, radius, space, type } from '../theme';
+import { Observe } from '../observe';
+import { colors, font, radius, space, type } from '../theme';
 import { friendlyAuthError, isExistingAccount, validateCredentials } from '../utils/authErrors';
 
 export default function AccountScreen() {
@@ -51,12 +53,15 @@ function SignedIn({ user }: { user: AuthUser }) {
   const version = useDataVersion(); // a restore landing in the background changes the totals
   const [counts, setCounts] = useState<{ pending: number; total: number } | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Re-count whenever a backup pass succeeds or fails, or the expense data changes.
   useEffect(() => {
     let active = true;
-    void backupCounts(db).then((c) => active && setCounts(c));
+    backupCounts(db)
+      .then((c) => active && setCounts(c))
+      .catch((e) => Observe.reportError(e)); // the status line just stays hidden
     return () => {
       active = false;
     };
@@ -67,25 +72,19 @@ function SignedIn({ user }: { user: AuthUser }) {
     try {
       await syncPendingExpenses(db, user.id);
       setCounts(await backupCounts(db));
+    } catch (e) {
+      Observe.reportError(e);
     } finally {
       setSyncing(false); // never leave the button stuck on its spinner
     }
   }
 
-  function confirmSignOut() {
-    Alert.alert('Sign out?', 'Your expenses stay on this device. Backup stops until you sign in again.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Sign out',
-        style: 'destructive',
-        onPress: async () => {
-          // Local scope signs out this device without the network, so it works offline too. The default
-          // (global) scope fails and keeps the session when the server can't be reached.
-          const { error: err } = (await getSupabase()?.auth.signOut({ scope: 'local' })) ?? {};
-          if (err) setError(friendlyAuthError(err));
-        },
-      },
-    ]);
+  async function signOut() {
+    setConfirming(false);
+    // Local scope signs out this device without the network, so it works offline too. The default
+    // (global) scope fails and keeps the session when the server can't be reached.
+    const { error: err } = (await getSupabase()?.auth.signOut({ scope: 'local' })) ?? {};
+    if (err) setError(friendlyAuthError(err));
   }
 
   const status = !counts
@@ -116,6 +115,11 @@ function SignedIn({ user }: { user: AuthUser }) {
           </View>
         </View>
 
+        <View style={styles.divider} />
+
+        <Text style={styles.section} accessibilityRole="header">
+          Backup
+        </Text>
         {status ? (
           <View style={styles.statusRow} accessibilityLiveRegion="polite">
             <View style={[styles.dot, { backgroundColor: status.color }]} />
@@ -129,6 +133,7 @@ function SignedIn({ user }: { user: AuthUser }) {
             disabled={syncing}
             onPress={backUpNow}
             accessibilityRole="button"
+            accessibilityLabel={syncing ? 'Backing up' : 'Back up now'}
           >
             {syncing ? (
               <ActivityIndicator color={colors.text} />
@@ -143,7 +148,7 @@ function SignedIn({ user }: { user: AuthUser }) {
         New phone? Install the app and sign in with this email to restore your expenses.
       </Text>
 
-      <Pressable style={styles.signOut} onPress={confirmSignOut} accessibilityRole="button">
+      <Pressable style={styles.signOut} onPress={() => setConfirming(true)} accessibilityRole="button">
         <Text style={styles.signOutText}>Sign out</Text>
       </Pressable>
       {error ? (
@@ -151,6 +156,15 @@ function SignedIn({ user }: { user: AuthUser }) {
           {error}
         </Text>
       ) : null}
+
+      <ConfirmDialog
+        visible={confirming}
+        title="Sign out?"
+        message="Your expenses stay on this device. Backup stops until you sign in again."
+        confirmLabel="Sign out"
+        onConfirm={signOut}
+        onCancel={() => setConfirming(false)}
+      />
     </>
   );
 }
@@ -163,6 +177,7 @@ function SignInForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [focus, setFocus] = useState<'email' | 'password' | null>(null);
   const passwordRef = useRef<TextInputInstance>(null);
 
   const canSubmit = !busy && email.trim().length > 0 && password.length > 0;
@@ -226,69 +241,70 @@ function SignInForm() {
 
   return (
     <View style={styles.card}>
-      <View style={styles.tabs} accessibilityRole="tablist">
-        {[false, true].map((isCreate) => (
-          <Pressable
-            key={String(isCreate)}
-            style={[styles.tab, creating === isCreate && styles.tabActive]}
-            onPress={() => switchMode(isCreate)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: creating === isCreate }}
-          >
-            <Text style={[styles.tabText, creating === isCreate && styles.tabTextActive]}>
-              {isCreate ? 'Create account' : 'Sign in'}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      <SegmentedControl
+        options={[
+          { key: 'in', label: 'Sign in' },
+          { key: 'up', label: 'Create account' },
+        ]}
+        value={creating ? 'up' : 'in'}
+        onChange={(key) => switchMode(key === 'up')}
+      />
       <Text style={styles.hint}>
         Back up your expenses and restore them on a new phone. The app works fully without an account.
       </Text>
 
-      <TextInput
-        style={styles.input}
-        value={email}
-        onChangeText={setEmail}
-        placeholder="Email"
-        placeholderTextColor={colors.muted}
-        autoFocus
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="email"
-        keyboardType="email-address"
-        textContentType="emailAddress"
-        selectionColor={colors.accent}
-        returnKeyType="next"
-        submitBehavior="submit"
-        onSubmitEditing={() => passwordRef.current?.focus()}
-      />
-      <View style={styles.passwordRow}>
+      <View style={styles.fields}>
         <TextInput
-          ref={passwordRef}
-          style={[styles.input, styles.passwordInput]}
-          value={password}
-          onChangeText={setPassword}
-          placeholder="Password"
+          style={[styles.input, focus === 'email' && styles.inputFocused]}
+          onFocus={() => setFocus('email')}
+          onBlur={() => setFocus(null)}
+          value={email}
+          onChangeText={setEmail}
+          placeholder="Email"
+          accessibilityLabel="Email"
           placeholderTextColor={colors.muted}
-          secureTextEntry={!showPassword}
+          autoFocus
           autoCapitalize="none"
           autoCorrect={false}
-          autoComplete={creating ? 'new-password' : 'current-password'}
-          textContentType={creating ? 'newPassword' : 'password'}
+          autoComplete="email"
+          keyboardType="email-address"
+          textContentType="emailAddress"
           selectionColor={colors.accent}
-          returnKeyType="go"
-          onSubmitEditing={submit}
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => passwordRef.current?.focus()}
         />
-        <Pressable
-          onPress={() => setShowPassword(!showPassword)}
-          style={styles.show}
-          accessibilityRole="button"
-          accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-        >
-          <Text style={styles.showText}>{showPassword ? 'Hide' : 'Show'}</Text>
-        </Pressable>
+        <View style={styles.passwordRow}>
+          <TextInput
+            ref={passwordRef}
+            style={[styles.input, styles.passwordInput, focus === 'password' && styles.inputFocused]}
+            onFocus={() => setFocus('password')}
+            onBlur={() => setFocus(null)}
+            value={password}
+            onChangeText={setPassword}
+            placeholder="Password"
+            accessibilityLabel="Password"
+            placeholderTextColor={colors.muted}
+            secureTextEntry={!showPassword}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete={creating ? 'new-password' : 'current-password'}
+            textContentType={creating ? 'newPassword' : 'password'}
+            selectionColor={colors.accent}
+            returnKeyType="go"
+            onSubmitEditing={submit}
+          />
+          <Pressable
+            onPress={() => setShowPassword(!showPassword)}
+            style={styles.show}
+            accessibilityRole="button"
+            accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+          >
+            <Text style={styles.showText}>{showPassword ? 'Hide' : 'Show'}</Text>
+          </Pressable>
+        </View>
+        {creating ? <Text style={styles.hint}>At least 6 characters.</Text> : null}
       </View>
-      {creating ? <Text style={styles.hint}>At least 6 characters.</Text> : null}
 
       {error ? (
         <Text style={styles.error} accessibilityRole="alert">
@@ -306,6 +322,7 @@ function SignInForm() {
         disabled={!canSubmit}
         onPress={submit}
         accessibilityRole="button"
+        accessibilityLabel={busy ? 'Working' : creating ? 'Create account' : 'Sign in'}
       >
         {busy ? (
           <ActivityIndicator color={colors.onAccent} />
@@ -322,7 +339,10 @@ function SignInForm() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.xl },
   scroll: { flex: 1 },
-  card: { backgroundColor: colors.card, borderRadius: radius.card, padding: space.xl, gap: space.md },
+  card: { gap: space.lg },
+  fields: { gap: space.sm },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  section: { ...type.caption, color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.8 },
   profile: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   profileText: { flex: 1 },
   avatar: {
@@ -340,16 +360,6 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   statusText: { ...type.small },
   hint: { ...type.small, color: colors.muted },
-  tabs: {
-    flexDirection: 'row',
-    backgroundColor: colors.elevated,
-    borderRadius: radius.control,
-    padding: space.xs,
-  },
-  tab: { flex: 1, minHeight: HIT, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
-  tabActive: { backgroundColor: colors.card },
-  tabText: { ...type.label, color: colors.muted },
-  tabTextActive: { color: colors.text },
   // The border keeps the field's edge visible against the card.
   input: {
     ...type.body,
@@ -361,6 +371,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     minHeight: 52,
   },
+  inputFocused: { borderColor: colors.accent },
   passwordRow: { justifyContent: 'center' },
   passwordInput: { paddingRight: 80 },
   // Fills the input's height, so the tap target is the full 52dp row rather than just the word.
@@ -385,7 +396,7 @@ const styles = StyleSheet.create({
   primaryTextDisabled: { color: colors.muted },
   secondary: {
     borderRadius: radius.control,
-    minHeight: HIT,
+    minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.elevated,
@@ -402,7 +413,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   signOutText: { ...type.body, fontFamily: font.semibold, color: colors.danger },
-  footnote: { ...type.caption, color: colors.muted, textAlign: 'center', marginTop: space.lg },
+  footnote: { ...type.caption, color: colors.muted, marginTop: space.lg },
   error: { ...type.small, color: colors.danger },
   notice: { ...type.small, color: colors.accent },
 });
