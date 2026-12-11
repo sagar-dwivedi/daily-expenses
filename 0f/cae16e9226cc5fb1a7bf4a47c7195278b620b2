@@ -1,0 +1,22 @@
+src/components/LineChart.tsx
+  s_7460b109f4d32e::t_be2523cbee913b 6,187,190,199,221,262,269-270,272,280-283
+src/app/_layout.tsx
+  s_7460b109f4d32e::t_996547e0f2fdd5 13
+  s_7460b109f4d32e::t_2407f6d137a64e 111-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "0fcae16e9226cc5fb1a7bf4a47c7195278b620b2",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
