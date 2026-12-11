@@ -1,0 +1,24 @@
+src/hooks/useDailyReminder.test.ts
+  s_7460b109f4d32e::t_ecc805b0ac891a 22,31,38,45,49-58
+  s_7460b109f4d32e::t_4f2367b891574d 59
+src/hooks/useDailyReminder.ts
+  s_7460b109f4d32e::t_ecc805b0ac891a 11-13,15,26-27,52,56,59
+src/app/index.tsx
+  s_7460b109f4d32e::t_ecc805b0ac891a 34-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "30a043356a97031e13ee9bbbb95cc1f766d57b26",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
