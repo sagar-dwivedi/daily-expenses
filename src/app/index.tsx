@@ -31,7 +31,8 @@ export default function ExpenseScreen() {
   const syncFailing = useSyncFailing();
   const game = useGame(loaded);
   useRewardHaptics(game);
-  useDailyReminder(loaded);
+  // Ask for notification permission only once there is a logged day, so the prompt has a reason.
+  useDailyReminder(loaded, game !== null && game.bestStreak > 0);
 
   // Reveal the app only once the first load has finished, so "Nothing logged yet" and a zero total
   // never flash first. Time to interactive is marked right after the splash goes, as the Observe
