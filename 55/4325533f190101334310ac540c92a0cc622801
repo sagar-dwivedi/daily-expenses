@@ -1,0 +1,32 @@
+src/app/index.tsx
+  s_7460b109f4d32e::t_df30d91c82ca37 18,33
+src/haptics.test.ts
+  s_7460b109f4d32e::t_c7db1f51b43a3b 1-3,5-11,13-17,19-21,23-29
+  s_7460b109f4d32e::t_47686c3fd939e3 4,12,18,22
+src/haptics.ts
+  s_7460b109f4d32e::t_c7db1f51b43a3b 1-29
+package.json
+  s_7460b109f4d32e::t_e3b04bafa6e8fa 12
+src/hooks/useRewardHaptics.ts
+  s_7460b109f4d32e::t_df30d91c82ca37 1-17
+src/hooks/useExpenses.ts
+  s_7460b109f4d32e::t_df30d91c82ca37 7,54,64
+bun.lock
+  s_7460b109f4d32e::t_b61bc135ff773b 14,987-988
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "554325533f190101334310ac540c92a0cc622801",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
