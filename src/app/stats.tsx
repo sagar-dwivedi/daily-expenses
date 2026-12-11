@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CompareCard } from '../components/CompareCard';
 import { LineChart } from '../components/LineChart';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { SegmentedControl } from '../components/SegmentedControl';
 import { StatRow } from '../components/StatRow';
 import { useDataVersion } from '../db/dataVersion';
 import { firstExpenseDate, listExpensesBetween, totalsBetween } from '../db/expenses';
@@ -49,6 +50,7 @@ export default function StatsScreen() {
   const [firstDate, setFirstDate] = useState<Date | null>(null);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [chartActive, setChartActive] = useState(false); // a finger is dragging on the chart: pause page scrolling
+  const [scrub, setScrub] = useState<number | null>(null); // the chart point under the finger
   const [loaded, setLoaded] = useState(false); // avoids flashing the empty state before the first load
   // The comparison cards' totals and the dates they cover, set together so they always agree.
   const [compare, setCompare] = useState(() => ({
@@ -122,6 +124,7 @@ export default function StatsScreen() {
   const total = values.reduce((sum, v) => sum + v, 0);
   const peakIndex = values.reduce((best, v, i) => (v > values[best] ? i : best), 0);
   const hasData = total > 0;
+  const scrubbing = scrub !== null && scrub < values.length;
   // Averages cover only the period since the first expense: someone who started three days ago
   // has three days of history, not thirty, and empty days before that aren't zero-spend days.
   const counted = bucketsSince(range.buckets, firstDate).length;
@@ -142,26 +145,24 @@ export default function StatsScreen() {
         contentContainerStyle={{ paddingBottom: space.xxl }}
       >
         <View style={styles.segmented}>
-          {PERIODS.map((p) => {
-            const active = p.key === period;
-            return (
-              <Pressable
-                key={p.key}
-                onPress={() => setPeriod(p.key)}
-                style={[styles.segment, active && styles.segmentActive]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-              >
-                <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{p.label}</Text>
-              </Pressable>
-            );
-          })}
+          <SegmentedControl
+            options={PERIODS.map((p) => ({
+              key: p.key,
+              label: p.label,
+              accessibilityLabel: `${p.label}, ${p.title}`,
+            }))}
+            value={period}
+            onChange={setPeriod}
+          />
         </View>
 
         <View style={styles.summary}>
-          <Text style={styles.summaryLabel}>{periodTitle}</Text>
+          {/* While a finger is on the chart, the headline reads that point instead of the period. */}
+          <Text style={styles.summaryLabel} accessibilityLiveRegion="polite">
+            {scrubbing ? titles[scrub] : periodTitle}
+          </Text>
           <Text style={styles.summaryTotal} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
-            {formatPaise(total)}
+            {formatPaise(scrubbing ? values[scrub] : total)}
           </Text>
         </View>
 
@@ -173,7 +174,7 @@ export default function StatsScreen() {
             onActiveChange={setChartActive}
             values={values}
             labels={labels}
-            titles={titles}
+            onSelect={setScrub}
             formatValue={formatPaise}
             accessibilityLabel={`${periodTitle}, total ${formatPaise(total)}, average ${formatPaise(average)} per ${UNIT[viewPeriod]}, highest ${formatPaise(values[peakIndex])} on ${range.buckets[peakIndex].title}`}
           />
@@ -256,21 +257,12 @@ export default function StatsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.xl },
   scroll: { flex: 1 },
-  segmented: { flexDirection: 'row', gap: space.sm, marginBottom: space.lg },
-  segment: {
-    minHeight: HIT,
-    justifyContent: 'center',
-    paddingHorizontal: space.lg,
-    borderRadius: radius.pill,
-  },
-  segmentActive: { backgroundColor: colors.elevated },
-  segmentText: { ...type.label, color: colors.muted },
-  segmentTextActive: { color: colors.text },
+  segmented: { marginBottom: space.lg },
   summary: { marginBottom: space.lg },
   summaryLabel: { ...type.caption, color: colors.muted },
   summaryTotal: { ...type.display, color: colors.text, fontVariant: ['tabular-nums'] },
-  compareRow: { flexDirection: 'row', gap: space.md, marginTop: space.xl, marginBottom: space.lg },
-  section: { marginBottom: space.lg },
+  compareRow: { flexDirection: 'row', gap: space.md, marginTop: space.xl, marginBottom: space.xl },
+  section: { marginBottom: space.xl },
   sectionTitle: {
     ...type.caption,
     color: colors.muted,

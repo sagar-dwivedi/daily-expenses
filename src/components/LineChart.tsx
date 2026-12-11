@@ -10,31 +10,31 @@ const MAX_HEIGHT = 280;
 const PAD = 12;
 const TOP = 22; // room above the plot for the max label
 // Room for one axis label, e.g. "12 Dec", so neighbours don't overlap.
-const LABEL_W = 64;
+const LABEL_W = 72;
 // Labels placed on the plot can't reflow, so they grow with the system font only up to this.
 const AXIS_FONT_CAP = 1.3;
 
 type Props = {
   values: number[];
   labels: string[]; // short x-axis text
-  titles: string[]; // full text for the tooltip
   formatValue: (value: number) => string;
   accessibilityLabel: string;
   average?: number; // drawn as a dashed reference line
   pinned?: number[]; // indices whose axis label must always show
   onActiveChange?: (active: boolean) => void; // true while a finger is dragging on the chart
+  onSelect?: (index: number | null) => void; // the point under the finger, null when it lifts
 };
 
 // Single-series line chart. Touch anywhere on it to read the nearest point.
 export function LineChart({
   values,
   labels,
-  titles,
   formatValue,
   accessibilityLabel,
   average,
   pinned = [],
   onActiveChange,
+  onSelect,
 }: Props) {
   // Scales with the screen height, within limits; the stats screen scrolls for the rest.
   const HEIGHT = Math.round(Math.min(Math.max(useWindowDimensions().height * 0.22, MIN_HEIGHT), MAX_HEIGHT));
@@ -57,14 +57,22 @@ export function LineChart({
       ? `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${HEIGHT - PAD} L ${points[0].x.toFixed(1)} ${HEIGHT - PAD} Z`
       : '';
 
-  // If the chart goes away mid-drag, never leave the page locked.
-  useEffect(() => () => onActiveChange?.(false), [onActiveChange]);
+  // If the chart goes away mid-drag, never leave the page locked or the headline on a stale point.
+  useEffect(
+    () => () => {
+      onActiveChange?.(false);
+      onSelect?.(null);
+    },
+    [onActiveChange, onSelect],
+  );
 
   // Points are evenly spaced, so the nearest one comes straight from the x position.
   function select(x: number) {
     if (values.length === 0) return;
     const i = values.length > 1 ? Math.round(((x - PAD) / innerW) * (values.length - 1)) : 0;
-    setSelected(Math.min(Math.max(i, 0), values.length - 1));
+    const next = Math.min(Math.max(i, 0), values.length - 1);
+    setSelected(next);
+    onSelect?.(next);
   }
 
   // The gesture system reports x relative to the chart itself, unlike a responder's locationX,
@@ -84,6 +92,7 @@ export function LineChart({
     onFinalize: () => {
       onActiveChange?.(false);
       setSelected(null);
+      onSelect?.(null);
     },
   });
 
@@ -117,16 +126,6 @@ export function LineChart({
 
   return (
     <View onLayout={onLayout} style={styles.wrap}>
-      <View style={styles.readout} accessibilityLiveRegion="polite">
-        {sel !== null ? (
-          <>
-            <Text style={styles.readoutLabel}>{titles[sel]}</Text>
-            <Text style={styles.readoutValue}>{formatValue(values[sel])}</Text>
-          </>
-        ) : (
-          <Text style={styles.readoutHint}>Drag across the chart to read any point</Text>
-        )}
-      </View>
       <GestureDetector gesture={pan}>
         <View
           style={{ height: HEIGHT }}
@@ -159,6 +158,17 @@ export function LineChart({
                 stroke={colors.border}
                 strokeWidth={StyleSheet.hairlineWidth}
               />
+              {points.map((p, i) => (
+                <Line
+                  key={`dot-${i}`}
+                  x1={p.x}
+                  x2={p.x}
+                  y1={HEIGHT - PAD}
+                  y2={HEIGHT - PAD + 3}
+                  stroke={colors.border}
+                  strokeWidth={StyleSheet.hairlineWidth}
+                />
+              ))}
               {labelIdx.map((i) => (
                 <Line
                   key={`tick-${i}`}
@@ -242,13 +252,25 @@ export function LineChart({
       {width > 0 ? (
         <View style={styles.axis}>
           {labelIdx.map((i) => {
-            // Centre each label under its point, kept inside the chart's bounds.
-            const left = Math.min(Math.max(xAt(i) - LABEL_W / 2, 0), width - LABEL_W);
-            const isToday = i === labels.length - 1;
+            // The first and last labels sit flush with the plot's ends (so today lines up with the
+            // page edge and its tick); the rest are centred under their points.
+            const last = labels.length - 1;
+            const edge = labels.length > 1 ? (i === 0 ? 'start' : i === last ? 'end' : null) : null;
+            const left =
+              edge === 'start'
+                ? PAD
+                : edge === 'end'
+                  ? width - PAD - LABEL_W
+                  : Math.min(Math.max(xAt(i) - LABEL_W / 2, 0), width - LABEL_W);
+            const isToday = i === last;
             return (
               <Text
                 key={`${labels[i]}-${i}`}
-                style={[styles.axisLabel, isToday && styles.axisLabelToday, { left }]}
+                style={[
+                  styles.axisLabel,
+                  isToday && styles.axisLabelToday,
+                  { left, textAlign: edge === 'start' ? 'left' : edge === 'end' ? 'right' : 'center' },
+                ]}
                 numberOfLines={1}
                 maxFontSizeMultiplier={AXIS_FONT_CAP}
               >
@@ -263,7 +285,9 @@ export function LineChart({
 }
 
 const styles = StyleSheet.create({
-  wrap: { width: '100%' },
+  // Wider than the page by PAD on each side, so the plot itself (which starts PAD in) lines up with
+  // the content above and below it; the text lines below add the padding back.
+  wrap: { marginHorizontal: -PAD },
   // Room for one axis label at the capped scale below (13 pt × 1.3, with its line height).
   axis: { height: 24, marginTop: space.sm },
   axisLabel: {
@@ -271,11 +295,10 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     width: LABEL_W,
-    textAlign: 'center',
     color: colors.muted,
   },
   axisLabelToday: { color: colors.text, fontFamily: type.label.fontFamily },
-  averageLabel: { ...type.caption, marginTop: space.sm, color: colors.muted },
+  averageLabel: { ...type.caption, marginTop: space.sm, paddingHorizontal: PAD, color: colors.muted },
   maxLabel: {
     ...type.caption,
     position: 'absolute',
@@ -284,9 +307,4 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontVariant: ['tabular-nums'],
   },
-  // Fixed-height readout above the plot, so a touch never hides the line.
-  readout: { minHeight: 56, justifyContent: 'center', marginBottom: space.xs },
-  readoutLabel: { ...type.caption, color: colors.muted },
-  readoutValue: { ...type.title, color: colors.text, fontVariant: ['tabular-nums'] },
-  readoutHint: { ...type.caption, color: colors.muted },
 });
