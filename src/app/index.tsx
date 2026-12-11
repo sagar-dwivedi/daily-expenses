@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { AppState, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { AppState, Keyboard, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ExpenseForm } from '../components/ExpenseForm';
@@ -19,6 +19,13 @@ import { useRewardHaptics } from '../hooks/useRewardHaptics';
 import { useSyncFailing } from '../hooks/useSyncFailing';
 import { useObserve } from '../observe';
 import { colors, space } from '../theme';
+
+// Spending and Progress have no text fields, so close the keyboard as they open rather than leaving it
+// covering half the screen. Account is left out: it focuses its own email field.
+function openScreen(path: '/stats' | '/badges') {
+  Keyboard.dismiss();
+  router.navigate(path);
+}
 
 export default function ExpenseScreen() {
   const insets = useSafeAreaInsets();
@@ -74,10 +81,10 @@ export default function ExpenseScreen() {
           backupFailing={syncFailing}
           signedIn={user === undefined ? undefined : user !== null}
           accountInitial={user?.email[0]}
-          onOpenStats={() => router.navigate('/stats')}
+          onOpenStats={() => openScreen('/stats')}
           onOpenAccount={() => router.navigate('/account')}
         />
-        <GameBar game={game} onPress={() => router.navigate('/badges')} />
+        <GameBar game={game} onPress={() => openScreen('/badges')} />
         <ExpenseForm onAdd={add} />
         {/* The undo bar floats over the bottom of this area, so it rises with the keyboard. */}
         <View style={styles.list}>
