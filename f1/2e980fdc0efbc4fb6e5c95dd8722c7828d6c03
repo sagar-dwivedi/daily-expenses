@@ -1,0 +1,26 @@
+src/app/stats.tsx
+  s_7460b109f4d32e::t_444c1197f9423c 10,148-156,260
+  s_7460b109f4d32e::t_3805a6299f2dce 53,127,160-163,165,177,264-265
+src/components/SegmentedControl.tsx
+  s_7460b109f4d32e::t_444c1197f9423c 1-77
+src/components/LineChart.tsx
+  s_7460b109f4d32e::t_444c1197f9423c 13,161-171,255-265,269-273
+  s_7460b109f4d32e::t_3805a6299f2dce 25,37,73-75,95,288-290,301
+  s_7460b109f4d32e::t_11c2db44c32902 60-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "f12e980fdc0efbc4fb6e5c95dd8722c7828d6c03",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
