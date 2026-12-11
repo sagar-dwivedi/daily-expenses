@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CompareCard } from '../components/CompareCard';
@@ -50,11 +50,15 @@ export default function StatsScreen() {
   const [viewPeriod, setViewPeriod] = useState<Period>('day');
   const [firstDate, setFirstDate] = useState<Date | null>(null);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  // The buckets `expenses` was loaded for, set together with it: a reload after midnight moves both,
+  // so the chart never pairs new rows with yesterday's buckets.
+  const [range, setRange] = useState(() => periodRange('day', new Date()));
   const [chartActive, setChartActive] = useState(false); // a finger is dragging on the chart: pause page scrolling
   const [scrub, setScrub] = useState<number | null>(null); // the chart point under the finger
   const [loaded, setLoaded] = useState(false); // avoids flashing the empty state before the first load
   // The comparison cards' totals and the dates they cover, set together so they always agree.
   const [compare, setCompare] = useState(() => ({
+    ready: false, // false until the first load, so the cards never flash zeros while the screen slides in
     dayNow: 0,
     dayPrev: 0,
     weekNow: 0,
@@ -63,9 +67,6 @@ export default function StatsScreen() {
   }));
   // The first expense date only changes when rows do, so a period tab switch reuses it.
   const firstCache = useRef<{ version: number; date: Date | null } | null>(null);
-
-  // Recomputed when the period or the first expense date changes.
-  const range = useMemo(() => periodRange(viewPeriod, new Date()), [viewPeriod]);
 
   // Reload whenever the screen gains focus, so adds and deletes show up.
   useFocusEffect(
@@ -80,6 +81,7 @@ export default function StatsScreen() {
         if (active) {
           setFirstDate(first);
           setExpenses(rows);
+          setRange(current);
           setViewPeriod(period);
           setLoaded(true);
           markInteractive();
@@ -104,7 +106,7 @@ export default function StatsScreen() {
           toIso: s.end.toISOString(),
         }));
         const [dayNow, dayPrev, weekNow, weekPrev] = await totalsBetween(db, spans);
-        if (active) setCompare({ dayNow, dayPrev, weekNow, weekPrev, dates: c });
+        if (active) setCompare({ ready: true, dayNow, dayPrev, weekNow, weekPrev, dates: c });
       })().catch((e) => Observe.reportError(e)); // a failed load leaves the screen as it was
       return () => {
         active = false;
@@ -157,97 +159,101 @@ export default function StatsScreen() {
           />
         </View>
 
-        <View style={styles.summary}>
-          {/* While a finger is on the chart, the headline reads that point instead of the period. */}
-          <Text style={styles.summaryLabel} accessibilityLiveRegion="polite">
-            {scrubbing ? titles[scrub] : periodTitle}
-          </Text>
-          <Text style={styles.summaryTotal} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
-            {formatPaise(scrubbing ? values[scrub] : total)}
-          </Text>
-        </View>
+        {/* Held back until both loads land, so the first frames of the slide-in show no ₹0.00 or empty
+            cards. The queries are quick, so this appears as a short fade, not a wait. */}
+        {loaded && compare.ready ? (
+          <Animated.View entering={FadeIn.duration(200)}>
+            <View style={styles.summary}>
+              {/* While a finger is on the chart, the headline reads that point instead of the period. */}
+              <Text style={styles.summaryLabel} accessibilityLiveRegion="polite">
+                {scrubbing ? titles[scrub] : periodTitle}
+              </Text>
+              <Text style={styles.summaryTotal} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
+                {formatPaise(scrubbing ? values[scrub] : total)}
+              </Text>
+            </View>
 
-        {hasData ? (
-          <LineChart
-            drawKey={viewPeriod}
-            average={average}
-            pinned={pinned}
-            onActiveChange={setChartActive}
-            values={values}
-            labels={labels}
-            onSelect={setScrub}
-            formatValue={formatPaise}
-            accessibilityLabel={`${periodTitle}, total ${formatPaise(total)}, average ${formatPaise(average)} per ${UNIT[viewPeriod]}, highest ${formatPaise(values[peakIndex])} on ${range.buckets[peakIndex].title}`}
-          />
-        ) : !loaded ? (
-          <View style={styles.empty} />
-        ) : (
-          <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>No spending in this view</Text>
-            <Text style={styles.emptyBody}>Expenses you add will appear here.</Text>
-            <Pressable
-              onPress={() => router.back()}
-              style={styles.emptyButton}
-              accessibilityRole="button"
-              accessibilityLabel="Go back and add an expense"
-            >
-              <Text style={styles.emptyButtonText}>Add an expense</Text>
-            </Pressable>
-          </View>
-        )}
-
-        <Animated.View layout={LinearTransition.duration(200)} style={styles.compareRow}>
-          <CompareCard
-            title="Today"
-            subtitle={spanLabel(cmp.day.current.start, cmp.day.current.end)}
-            current={compare.dayNow}
-            previous={compare.dayPrev}
-            baseline="last week"
-            baselineSpan={spanLabel(cmp.day.previous.start, cmp.day.previous.end)}
-          />
-          <CompareCard
-            title="This week"
-            subtitle={spanLabel(cmp.week.current.start, cmp.week.current.end)}
-            current={compare.weekNow}
-            previous={compare.weekPrev}
-            baseline="last week"
-            baselineSpan={spanLabel(cmp.week.previous.start, cmp.week.previous.end)}
-          />
-        </Animated.View>
-
-        {hasData ? (
-          <Animated.View layout={LinearTransition.duration(200)} style={styles.section}>
-            <StatRow
-              label={`Avg per ${UNIT[viewPeriod]}`}
-              value={formatPaise(average)}
-              note={`over ${counted} ${UNIT[viewPeriod]}${counted === 1 ? '' : 's'}`}
-            />
-            <StatRow
-              label="Highest"
-              value={formatPaise(values[peakIndex])}
-              note={range.buckets[peakIndex].title}
-            />
-            <StatRow
-              label={UNIT_PLURAL[viewPeriod]}
-              value={`${activeCount} of ${counted}`}
-              note={`${Math.round((activeCount / Math.max(counted, 1)) * 100)}% had spending`}
-            />
-          </Animated.View>
-        ) : null}
-
-        {notes.length > 0 ? (
-          <Animated.View layout={LinearTransition.duration(200)} style={styles.section}>
-            <Text style={styles.sectionTitle} accessibilityRole="header">
-              Top notes
-            </Text>
-            {notes.map((n) => (
-              <StatRow
-                key={n.note}
-                label={n.note}
-                value={formatPaise(n.totalPaise)}
-                note={n.count === 1 ? '1 time' : `${n.count} times`}
+            {hasData ? (
+              <LineChart
+                drawKey={viewPeriod}
+                average={average}
+                pinned={pinned}
+                onActiveChange={setChartActive}
+                values={values}
+                labels={labels}
+                onSelect={setScrub}
+                formatValue={formatPaise}
+                accessibilityLabel={`${periodTitle}, total ${formatPaise(total)}, average ${formatPaise(average)} per ${UNIT[viewPeriod]}, highest ${formatPaise(values[peakIndex])} on ${range.buckets[peakIndex].title}`}
               />
-            ))}
+            ) : (
+              <View style={styles.empty}>
+                <Text style={styles.emptyTitle}>No spending in this view</Text>
+                <Text style={styles.emptyBody}>Expenses you add will appear here.</Text>
+                <Pressable
+                  onPress={() => router.back()}
+                  style={styles.emptyButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Go back and add an expense"
+                >
+                  <Text style={styles.emptyButtonText}>Add an expense</Text>
+                </Pressable>
+              </View>
+            )}
+
+            <Animated.View layout={LinearTransition.duration(200)} style={styles.compareRow}>
+              <CompareCard
+                title="Today"
+                subtitle={spanLabel(cmp.day.current.start, cmp.day.current.end)}
+                current={compare.dayNow}
+                previous={compare.dayPrev}
+                baseline="last week"
+                baselineSpan={spanLabel(cmp.day.previous.start, cmp.day.previous.end)}
+              />
+              <CompareCard
+                title="This week"
+                subtitle={spanLabel(cmp.week.current.start, cmp.week.current.end)}
+                current={compare.weekNow}
+                previous={compare.weekPrev}
+                baseline="last week"
+                baselineSpan={spanLabel(cmp.week.previous.start, cmp.week.previous.end)}
+              />
+            </Animated.View>
+
+            {hasData ? (
+              <Animated.View layout={LinearTransition.duration(200)} style={styles.section}>
+                <StatRow
+                  label={`Avg per ${UNIT[viewPeriod]}`}
+                  value={formatPaise(average)}
+                  note={`over ${counted} ${UNIT[viewPeriod]}${counted === 1 ? '' : 's'}`}
+                />
+                <StatRow
+                  label="Highest"
+                  value={formatPaise(values[peakIndex])}
+                  note={range.buckets[peakIndex].title}
+                />
+                <StatRow
+                  label={UNIT_PLURAL[viewPeriod]}
+                  value={`${activeCount} of ${counted}`}
+                  note={`${Math.round((activeCount / Math.max(counted, 1)) * 100)}% had spending`}
+                />
+              </Animated.View>
+            ) : null}
+
+            {notes.length > 0 ? (
+              <Animated.View layout={LinearTransition.duration(200)} style={styles.section}>
+                <Text style={styles.sectionTitle} accessibilityRole="header">
+                  Top notes
+                </Text>
+                {notes.map((n) => (
+                  <StatRow
+                    key={n.note}
+                    label={n.note}
+                    value={formatPaise(n.totalPaise)}
+                    note={n.count === 1 ? '1 time' : `${n.count} times`}
+                  />
+                ))}
+              </Animated.View>
+            ) : null}
           </Animated.View>
         ) : null}
       </ScrollView>

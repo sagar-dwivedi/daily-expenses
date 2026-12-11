@@ -68,7 +68,10 @@ export default function RootLayout() {
             <ThemeProvider value={navigationTheme}>
               <Stack
                 screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
-              />
+              >
+                {/* Spending is another view of Home's data, so it rises in instead of pushing sideways. */}
+                <Stack.Screen name="stats" options={{ animation: 'fade_from_bottom' }} />
+              </Stack>
             </ThemeProvider>
           </SQLiteProvider>
         </Suspense>
