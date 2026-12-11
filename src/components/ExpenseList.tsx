@@ -1,6 +1,6 @@
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
-import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { FadeIn, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
 import { colors, font, HIT, radius, space, type } from '../theme';
 import type { Expense } from '../types/expense';
@@ -78,7 +78,8 @@ export function ExpenseList({ expenses, onDelete }: Props) {
               />
             )}
           >
-            <View
+            <Animated.View
+              entering={FadeIn.duration(200)}
               style={styles.row}
               accessible
               accessibilityLabel={`${item.description || 'No description'}, ${formatPaise(item.amountPaise)}, ${formatTime(item.createdAt)}`}
@@ -97,7 +98,7 @@ export function ExpenseList({ expenses, onDelete }: Props) {
                 <Text style={styles.rowTime}>{formatTime(item.createdAt)}</Text>
               </View>
               <Text style={styles.rowAmount}>{formatPaise(item.amountPaise)}</Text>
-            </View>
+            </Animated.View>
           </ReanimatedSwipeable>
         )}
       />

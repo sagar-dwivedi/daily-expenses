@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
 import { colors, radius, space, type } from '../theme';
 import type { Expense } from '../types/expense';
@@ -25,7 +26,12 @@ export function UndoBar({ expense, onUndo, onExpire }: Props) {
   if (!expense) return null;
 
   return (
-    <View style={styles.bar} accessibilityLiveRegion="polite">
+    <Animated.View
+      entering={FadeInDown.duration(180)}
+      exiting={FadeOutDown.duration(150)}
+      style={styles.bar}
+      accessibilityLiveRegion="polite"
+    >
       <Text style={styles.message} numberOfLines={1}>
         Deleted {formatPaise(expense.amountPaise)}
         {expense.description ? ` · ${expense.description}` : ''}
@@ -33,7 +39,7 @@ export function UndoBar({ expense, onUndo, onExpire }: Props) {
       <Pressable onPress={onUndo} accessibilityRole="button" style={styles.undoButton}>
         <Text style={styles.undo}>Undo</Text>
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }
 

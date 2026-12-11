@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonPressed: { backgroundColor: colors.accentPressed },
+  buttonPressed: { backgroundColor: colors.accentPressed, transform: [{ scale: 0.94 }] },
   buttonDisabled: { backgroundColor: colors.disabled },
   buttonTextDisabled: { color: colors.muted },
   buttonText: { ...type.title, color: colors.onAccent },
