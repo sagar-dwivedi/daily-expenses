@@ -8,7 +8,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { colors, space, type } from '../theme';
 
@@ -21,9 +21,13 @@ const LABEL_W = 72;
 // Labels placed on the plot can't reflow, so they grow with the system font only up to this.
 const AXIS_FONT_CAP = 1.3;
 
+// Empty days get a small dot only on short ranges (a week); on a month they would be a dotted bar.
+const EMPTY_DOTS_MAX = 14;
+
 const DRAW_MS = 350;
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const AnimatedG = Animated.createAnimatedComponent(G);
 
 // 0 → 1 once, starting on the first frame. The pieces below are keyed by the period, so a new
 // instance (and a fresh 0) appears together with the new data: there is no frame of the full new
@@ -78,6 +82,32 @@ function DrawnPeak({ x, y }: { x: number; y: number }) {
   );
 }
 
+// A dot on every point so each day reads as data: accent where there was spending, a small muted
+// one on the baseline where there was none. The highest point gets its own larger marker.
+function DrawnDots({ points, values }: { points: { x: number; y: number }[]; values: number[] }) {
+  const progress = useDraw();
+  const props = useAnimatedProps(() => ({ opacity: interpolate(progress.value, [0.7, 1], [0, 1], 'clamp') }));
+  return (
+    <AnimatedG animatedProps={props}>
+      {points.map((p, i) =>
+        values[i] > 0 ? (
+          <Circle
+            key={i}
+            cx={p.x}
+            cy={p.y}
+            r={4}
+            fill={colors.accent}
+            stroke={colors.background}
+            strokeWidth={1.5}
+          />
+        ) : values.length <= EMPTY_DOTS_MAX ? (
+          <Circle key={i} cx={p.x} cy={p.y} r={2} fill={colors.muted} />
+        ) : null,
+      )}
+    </AnimatedG>
+  );
+}
+
 type Props = {
   values: number[];
   labels: string[]; // short x-axis text
@@ -116,18 +146,31 @@ export function LineChart({
   const yAt = (v: number) => TOP + innerH - (v / max) * innerH;
 
   const points = values.map((v, i) => ({ x: xAt(i), y: yAt(v) }));
-  const linePath = points
+  const fullPath = points
     .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
     .join(' ');
   const areaPath =
     points.length > 0
-      ? `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${HEIGHT - PAD} L ${points[0].x.toFixed(1)} ${HEIGHT - PAD} Z`
+      ? `${fullPath} L ${points[points.length - 1].x.toFixed(1)} ${HEIGHT - PAD} L ${points[0].x.toFixed(1)} ${HEIGHT - PAD} Z`
       : '';
 
-  // Total length of the line, for the draw-in's dash pattern.
+  // The line is drawn only where there is spending: a segment is skipped when both ends are zero, so
+  // empty stretches show just the baseline instead of a bar of accent colour. Also totals its length
+  // for the draw-in's dash pattern.
+  let linePath = '';
   let lineLength = 0;
+  let pen = false;
   for (let i = 1; i < points.length; i++) {
-    lineLength += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+    if (values[i - 1] > 0 || values[i] > 0) {
+      const a = points[i - 1];
+      const b = points[i];
+      if (!pen) linePath += `${linePath ? ' ' : ''}M ${a.x.toFixed(1)} ${a.y.toFixed(1)}`;
+      linePath += ` L ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+      lineLength += Math.hypot(b.x - a.x, b.y - a.y);
+      pen = true;
+    } else {
+      pen = false;
+    }
   }
 
   // If the chart goes away mid-drag, never leave the page locked or the headline on a stale point.
@@ -191,8 +234,9 @@ export function LineChart({
   // Mark the highest point, but only when there is spending to mark.
   const peakIdx = values.length > 0 && Math.max(...values) > 0 ? values.indexOf(Math.max(...values)) : null;
 
-  // With a single point the average is that point, so the dashed line would only repeat it.
-  const showAverage = average !== undefined && average > 0 && values.length > 1;
+  // The dashed line only helps when it differs from the top line: with one point, or one active
+  // period (average equal to the maximum), it would just repeat it.
+  const showAverage = average !== undefined && average > 0 && values.length > 1 && average < max * 0.98;
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   const sel = selected !== null && points[selected] ? selected : null;
@@ -231,17 +275,6 @@ export function LineChart({
                 stroke={colors.border}
                 strokeWidth={StyleSheet.hairlineWidth}
               />
-              {points.map((p, i) => (
-                <Line
-                  key={`dot-${i}`}
-                  x1={p.x}
-                  x2={p.x}
-                  y1={HEIGHT - PAD}
-                  y2={HEIGHT - PAD + 3}
-                  stroke={colors.border}
-                  strokeWidth={StyleSheet.hairlineWidth}
-                />
-              ))}
               {labelIdx.map((i) => (
                 <Line
                   key={`tick-${i}`}
@@ -266,6 +299,9 @@ export function LineChart({
               ) : null}
               {areaPath ? <DrawnArea key={`area-${drawKey}`} d={areaPath} /> : null}
               {linePath ? <DrawnLine key={`line-${drawKey}`} d={linePath} length={lineLength} /> : null}
+              {values.length <= 40 ? (
+                <DrawnDots key={`dots-${drawKey}`} points={points} values={values} />
+              ) : null}
               {peakIdx !== null ? (
                 <DrawnPeak key={`peak-${drawKey}`} x={points[peakIdx].x} y={points[peakIdx].y} />
               ) : null}
@@ -299,12 +335,6 @@ export function LineChart({
           ) : null}
         </View>
       </GestureDetector>
-
-      {showAverage && width > 0 ? (
-        <Text style={styles.averageLabel} numberOfLines={1}>
-          Dashed line: average {formatValue(average)}
-        </Text>
-      ) : null}
 
       {width > 0 ? (
         <View style={styles.axis}>
@@ -346,7 +376,8 @@ const styles = StyleSheet.create({
   // the content above and below it; the text lines below add the padding back.
   wrap: { marginHorizontal: -PAD },
   // Room for one axis label at the capped scale below (13 pt × 1.3, with its line height).
-  axis: { height: 24, marginTop: space.sm },
+  // The plot already leaves PAD below its baseline for the ticks, so the labels need no extra gap.
+  axis: { height: 24 },
   axisLabel: {
     ...type.caption,
     position: 'absolute',
@@ -355,7 +386,6 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   axisLabelToday: { color: colors.text, fontFamily: type.label.fontFamily },
-  averageLabel: { ...type.caption, marginTop: space.sm, paddingHorizontal: PAD, color: colors.muted },
   maxLabel: {
     ...type.caption,
     position: 'absolute',

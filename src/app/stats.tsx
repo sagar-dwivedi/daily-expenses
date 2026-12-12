@@ -234,7 +234,7 @@ export default function StatsScreen() {
                 <StatRow
                   label={UNIT_PLURAL[viewPeriod]}
                   value={`${activeCount} of ${counted}`}
-                  note={`${Math.round((activeCount / Math.max(counted, 1)) * 100)}% had spending`}
+                  note="had spending"
                 />
               </Animated.View>
             ) : null}

@@ -43,7 +43,9 @@ export function CompareCard({ title, subtitle, current, previous, baseline, base
         {text}
       </Text>
       <Text style={styles.note} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-        vs {baseline} · {baselineSpan}
+        {/* Dates only: "vs last week · 30 Nov – 5 Dec" is too long to share a size with its neighbour.
+            The spoken label above still says which period it is. */}
+        vs {baselineSpan}
       </Text>
     </View>
   );
