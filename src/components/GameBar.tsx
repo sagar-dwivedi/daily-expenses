@@ -31,6 +31,8 @@ export function GameBar({ game, onPress }: { game: GameState | null; onPress: ()
         <Icon name="fire" size={16} color={colors.streak} />
         <Text style={styles.streakNumber}>{game.streak}</Text>
       </View>
+      {/* Says the bar opens something. */}
+      <Text style={styles.chevron}>›</Text>
     </Pressable>
   );
 }
@@ -45,5 +47,6 @@ const styles = StyleSheet.create({
   streak: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   // No streak yet, or it is alive but today isn't logged: dim the flame as a nudge.
   streakIdle: { opacity: 0.55 },
+  chevron: { ...type.headline, color: colors.muted },
   streakNumber: { ...type.label, color: colors.text },
 });
