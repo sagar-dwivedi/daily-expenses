@@ -118,7 +118,7 @@ export default function Progress() {
           <Rule xp={XP_PER_LOGGED_DAY} text="for each day you log anything" />
           <Rule
             xp={`${XP_PER_STREAK_DAY}×`}
-            text={`your streak day number, up to day ${MAX_STREAK_BONUS_DAYS} (at most +${XP_PER_STREAK_DAY * MAX_STREAK_BONUS_DAYS} a day)`}
+            text={`per streak day, up to day ${MAX_STREAK_BONUS_DAYS} (max +${XP_PER_STREAK_DAY * MAX_STREAK_BONUS_DAYS} a day)`}
           />
         </View>
       </ScrollView>
