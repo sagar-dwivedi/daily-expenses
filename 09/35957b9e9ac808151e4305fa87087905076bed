@@ -1,0 +1,26 @@
+src/components/ExpenseList.tsx
+  s_7460b109f4d32e::t_b61931139b67b1 50-58
+src/components/ExpenseForm.tsx
+  s_7460b109f4d32e::t_38a3811c51ba7c 85
+  s_7460b109f4d32e::t_df7c97710fe369 81,162-164
+src/components/ExpenseHeader.tsx
+  s_7460b109f4d32e::t_3d85cfefd9da9f 54
+  s_7460b109f4d32e::t_b61931139b67b1 135-142
+  s_7460b109f4d32e::t_42d00a79a6a522 111-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "0935957b9e9ac808151e4305fa87087905076bed",
+  "prompts": {},
+  "sessions": {
+    "s_7460b109f4d32e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bb7f980f-e208-48b5-bb9e-916c117dfe92",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
