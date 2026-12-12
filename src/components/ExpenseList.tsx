@@ -47,12 +47,15 @@ function DeleteAction({ progress, onPress }: { progress: SharedValue<number>; on
 export function ExpenseList({ expenses, onDelete }: Props) {
   return (
     <View style={styles.wrapper}>
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle} accessibilityRole="header">
-          Today
-        </Text>
-        {expenses.length > 0 ? <Text style={styles.hint}>Swipe left to delete</Text> : null}
-      </View>
+      {/* The heading appears with the first expense; the empty state explains itself. */}
+      {expenses.length > 0 ? (
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            Today
+          </Text>
+          <Text style={styles.hint}>Swipe left to delete</Text>
+        </View>
+      ) : null}
 
       <FlatList
         data={expenses}

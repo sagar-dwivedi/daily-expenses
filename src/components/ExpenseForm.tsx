@@ -78,10 +78,11 @@ export function ExpenseForm({ onAdd }: Props) {
             onSubmitEditing={() => descriptionRef.current?.focus()}
           />
         </Pressable>
+        <View style={styles.divider} />
         <TextInput
           ref={descriptionRef}
           style={styles.descriptionInput}
-          placeholder="Note"
+          placeholder="Note (optional)"
           placeholderTextColor={colors.muted}
           value={description}
           onChangeText={setDescription}
@@ -157,10 +158,10 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
     includeFontPadding: false,
     textAlignVertical: 'center',
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderLeftColor: colors.border,
-    paddingLeft: space.md,
   },
+  // A short, centred rule between the two fields. colors.border is too close to the card to see, so
+  // this uses the muted text colour, dimmed.
+  divider: { width: 1, height: 24, backgroundColor: colors.muted, opacity: 0.4 },
   error: { ...type.caption, color: colors.danger, paddingBottom: space.xs },
   // A 48 dp rounded square: a "+" says "add" without a label row of its own.
   button: {

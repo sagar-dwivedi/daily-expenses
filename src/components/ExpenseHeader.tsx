@@ -51,6 +51,7 @@ export function ExpenseHeader({
       <View style={styles.topRow}>
         <Text style={styles.date} numberOfLines={1}>
           {todayLabel()}
+          {count > 0 ? ` · ${countLabel(count)}` : ''}
         </Text>
         {chip ? (
           <Pressable
@@ -99,7 +100,6 @@ export function ExpenseHeader({
         {total.slice(0, dot)}
         <Text style={styles.cents}>{total.slice(dot)}</Text>
       </Text>
-      <Text style={styles.count}>{countLabel(count)}</Text>
     </View>
   );
 }
@@ -108,7 +108,8 @@ const AVATAR = 36;
 const CHIP = 36;
 
 const styles = StyleSheet.create({
-  header: { marginBottom: space.lg },
+  // No bottom margin: the level bar below is a 48 dp target, and its own spare height is the gap.
+  header: {},
   topRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: HIT },
   date: { ...type.label, flex: 1, color: colors.muted },
   chip: {
@@ -131,7 +132,14 @@ const styles = StyleSheet.create({
   },
   avatarText: { ...type.label, color: colors.text },
   // A plain text link, not a button shape: navigation stays quiet next to the total.
-  link: { minHeight: HIT, justifyContent: 'center', paddingHorizontal: space.sm },
+  // A full-size target (not just the word), with the text's right edge still lining up with the page.
+  link: {
+    minHeight: HIT,
+    minWidth: HIT,
+    justifyContent: 'center',
+    alignItems: 'flex-end',
+    paddingLeft: space.md,
+  },
   linkText: { ...type.label, color: colors.accent },
   pressed: { opacity: 0.6 },
   total: {
@@ -141,5 +149,4 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   cents: { color: colors.muted },
-  count: { ...type.caption, color: colors.muted, marginTop: space.xs },
 });
