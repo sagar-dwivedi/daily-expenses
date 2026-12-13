@@ -30,8 +30,18 @@ function openScreen(path: '/stats' | '/badges') {
 export default function ExpenseScreen() {
   const insets = useSafeAreaInsets();
   const { markInteractive } = useObserve();
-  const { expenses, totalPaise, loaded, settled, lastDeleted, add, remove, undo, dismissUndo } =
-    useExpenses();
+  const {
+    expenses,
+    totalPaise,
+    loaded,
+    settled,
+    lastDeleted,
+    add,
+    remove,
+    moveToYesterday,
+    undo,
+    dismissUndo,
+  } = useExpenses();
   // Undefined until the stored session is read, null when signed out; the local app never waits on it.
   const user = useAuthUser(loaded);
   // Backup is paused if the last attempt failed.
@@ -88,7 +98,7 @@ export default function ExpenseScreen() {
         <ExpenseForm onAdd={add} />
         {/* The undo bar floats over the bottom of this area, so it rises with the keyboard. */}
         <View style={styles.list}>
-          <ExpenseList expenses={expenses} onDelete={remove} />
+          <ExpenseList expenses={expenses} onDelete={remove} onMoveToYesterday={moveToYesterday} />
           <UndoBar expense={lastDeleted} onUndo={undo} onExpire={dismissUndo} />
         </View>
       </KeyboardAvoidingView>

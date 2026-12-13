@@ -10,7 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
-import { colors, space, type } from '../theme';
+import { colors, type } from '../theme';
 
 const MIN_HEIGHT = 170;
 const MAX_HEIGHT = 280;

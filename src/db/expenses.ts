@@ -127,6 +127,29 @@ export async function deleteExpense(db: SQLiteDatabase, id: string): Promise<boo
   return result.changes > 0;
 }
 
+// Moves an expense one calendar day back, keeping its time of day, for one logged on the wrong day.
+// Marked pending so the next sync pushes the new date to Supabase.
+export async function moveExpenseToPreviousDay(db: SQLiteDatabase, id: string): Promise<boolean> {
+  const changed = await serialized(async () => {
+    const row = await db.getFirstAsync<{ created_at: string }>(
+      `SELECT created_at FROM expenses WHERE id = ? AND deleted_at IS NULL`,
+      id,
+    );
+    if (!row) return false;
+    const date = new Date(row.created_at);
+    date.setDate(date.getDate() - 1); // local calendar day, so DST doesn't shift the time of day
+    const result = await db.runAsync(
+      `UPDATE expenses SET created_at = ?, updated_at = ?, sync_status = 'pending' WHERE id = ?`,
+      date.toISOString(),
+      new Date().toISOString(),
+      id,
+    );
+    return result.changes > 0;
+  });
+  bumpDataVersion();
+  return changed;
+}
+
 // Undoes a soft delete. Clearing deleted_at and marking the row pending lets the
 // next sync push the restored row, the same way the delete was pushed.
 export async function restoreExpense(db: SQLiteDatabase, id: string): Promise<boolean> {

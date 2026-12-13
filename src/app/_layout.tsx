@@ -59,27 +59,31 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <ObserveRoot errorBoundaryFallback={<ErrorScreen />}>
-      <GestureHandlerRootView style={styles.root}>
-        <Suspense fallback={<LoadingScreen />}>
-          <SQLiteProvider databaseName="expenses.db" onInit={migrateDbIfNeeded} useSuspense>
-            <Backup />
-            <StatusBar style="light" />
-            <ThemeProvider value={navigationTheme}>
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: colors.background },
-                  // Every screen is a view over Home, so they all rise in the same way instead of
-                  // pushing sideways.
-                  animation: 'fade_from_bottom',
-                }}
-              />
-            </ThemeProvider>
-          </SQLiteProvider>
-        </Suspense>
-      </GestureHandlerRootView>
-    </ObserveRoot>
+    <>
+      {/* Outside the error boundary and the database, so the status bar stays light on the loading
+          and error screens too (both have the dark background). */}
+      <StatusBar style="light" />
+      <ObserveRoot errorBoundaryFallback={<ErrorScreen />}>
+        <GestureHandlerRootView style={styles.root}>
+          <Suspense fallback={<LoadingScreen />}>
+            <SQLiteProvider databaseName="expenses.db" onInit={migrateDbIfNeeded} useSuspense>
+              <Backup />
+              <ThemeProvider value={navigationTheme}>
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: colors.background },
+                    // Every screen is a view over Home, so they all rise in the same way instead of
+                    // pushing sideways.
+                    animation: 'fade_from_bottom',
+                  }}
+                />
+              </ThemeProvider>
+            </SQLiteProvider>
+          </Suspense>
+        </GestureHandlerRootView>
+      </ObserveRoot>
+    </>
   );
 }
 

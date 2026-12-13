@@ -9,6 +9,7 @@ import { formatPaise } from '../utils/money';
 type Props = {
   expenses: Expense[];
   onDelete: (expense: Expense) => Promise<void>;
+  onMoveToYesterday: (expense: Expense) => Promise<void>;
 };
 
 // Built once: toLocaleTimeString makes a new formatter on every call, and each row formats twice.
@@ -44,7 +45,32 @@ function DeleteAction({ progress, onPress }: { progress: SharedValue<number>; on
   );
 }
 
-export function ExpenseList({ expenses, onDelete }: Props) {
+// Revealed by swiping right: fixes an expense logged on the wrong day.
+function YesterdayAction({ progress, onPress }: { progress: SharedValue<number>; onPress: () => void }) {
+  const animated = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ scale: 0.85 + 0.15 * progress.value }],
+  }));
+
+  return (
+    <View style={styles.deleteSlot}>
+      <Animated.View style={[styles.deletePill, styles.yesterdayPill, animated]}>
+        <Pressable
+          onPress={onPress}
+          style={styles.deletePressable}
+          accessibilityRole="button"
+          accessibilityLabel="Move expense to yesterday"
+        >
+          <Text style={styles.yesterdayText} maxFontSizeMultiplier={1.3}>
+            Yesterday
+          </Text>
+        </Pressable>
+      </Animated.View>
+    </View>
+  );
+}
+
+export function ExpenseList({ expenses, onDelete, onMoveToYesterday }: Props) {
   return (
     <View style={styles.wrapper}>
       {/* The heading appears with the first expense; the empty state explains itself. */}
@@ -53,7 +79,7 @@ export function ExpenseList({ expenses, onDelete }: Props) {
           <Text style={styles.sectionTitle} accessibilityRole="header">
             Today
           </Text>
-          <Text style={styles.hint}>Swipe left to delete</Text>
+          <Text style={styles.hint}>Swipe left to delete, right for yesterday</Text>
         </View>
       ) : null}
 
@@ -75,6 +101,16 @@ export function ExpenseList({ expenses, onDelete }: Props) {
             containerStyle={styles.swipeContainer}
             friction={2}
             rightThreshold={40}
+            leftThreshold={40}
+            renderLeftActions={(progress, _translation, methods) => (
+              <YesterdayAction
+                progress={progress}
+                onPress={() => {
+                  methods.close();
+                  void onMoveToYesterday(item);
+                }}
+              />
+            )}
             renderRightActions={(progress, _translation, methods) => (
               <DeleteAction
                 progress={progress}
@@ -90,9 +126,13 @@ export function ExpenseList({ expenses, onDelete }: Props) {
               style={styles.row}
               accessible
               accessibilityLabel={`${item.description || 'No description'}, ${formatPaise(item.amountPaise)}, ${formatTime(item.createdAt)}`}
-              accessibilityActions={[{ name: 'delete', label: 'Delete expense' }]}
+              accessibilityActions={[
+                { name: 'delete', label: 'Delete expense' },
+                { name: 'yesterday', label: 'Move to yesterday' },
+              ]}
               onAccessibilityAction={(e) => {
                 if (e.nativeEvent.actionName === 'delete') void onDelete(item);
+                if (e.nativeEvent.actionName === 'yesterday') void onMoveToYesterday(item);
               }}
             >
               <View style={styles.rowMain}>
@@ -147,6 +187,8 @@ const styles = StyleSheet.create({
   },
   deletePressable: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   deleteText: { ...type.label, color: colors.onAccent },
+  yesterdayPill: { backgroundColor: colors.accent },
+  yesterdayText: { ...type.label, color: colors.onAccent },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

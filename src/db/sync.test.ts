@@ -1,5 +1,8 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { migrateDbIfNeeded } from './database';
+import { moveExpenseToPreviousDay } from './expenses';
+import { memoryDb } from './memoryDb';
 import { isSyncFailing, restoreExpenses, syncPendingExpenses } from './sync';
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'new-id' }));
@@ -235,5 +238,67 @@ describe('restoreExpenses', () => {
 
     expect(mockPull).toHaveBeenCalledTimes(2);
     expect(pullChain.or).toHaveBeenCalledWith(expect.stringContaining('id.gt.r999'));
+  });
+});
+
+// The real SQL end to end: a date moved on the phone must reach Supabase, and a stale cloud copy
+// must never move it back.
+describe('moving an expense to the previous day', () => {
+  const created = '2026-12-13T10:00:00.000Z';
+  const moved = (() => {
+    const d = new Date(created);
+    d.setDate(d.getDate() - 1);
+    return d.toISOString();
+  })();
+
+  async function syncedExpense() {
+    const { raw, db } = memoryDb();
+    await migrateDbIfNeeded(db);
+    raw
+      .prepare(
+        `INSERT INTO expenses (id, amount_paise, description, created_at, updated_at, sync_status, owner)
+         VALUES ('a', 20000, '', ?, ?, 'synced', 'user-1')`,
+      )
+      .run(created, created);
+    return { raw, db };
+  }
+
+  it('is pushed to Supabase with the new date and then marked synced', async () => {
+    const { raw, db } = await syncedExpense();
+
+    await moveExpenseToPreviousDay(db, 'a');
+    await syncPendingExpenses(db, 'user-1');
+
+    expect(mockUpsert).toHaveBeenCalledWith(
+      [expect.objectContaining({ id: 'a', user_id: 'user-1', created_at: moved })],
+      { onConflict: 'id' },
+    );
+    expect(raw.prepare(`SELECT sync_status FROM expenses WHERE id = 'a'`).get()).toEqual({
+      sync_status: 'synced',
+    });
+  });
+
+  it('is not undone by a restore that still holds the old cloud copy', async () => {
+    const { raw, db } = await syncedExpense();
+    await moveExpenseToPreviousDay(db, 'a');
+    mockPull.mockResolvedValue({
+      data: [
+        {
+          id: 'a',
+          amount_paise: 20000,
+          description: '',
+          created_at: created,
+          updated_at: created,
+          deleted_at: null,
+        },
+      ],
+      error: null,
+    });
+
+    await restoreExpenses(db, 'user-1');
+
+    expect(raw.prepare(`SELECT created_at FROM expenses WHERE id = 'a'`).get()).toEqual({
+      created_at: moved,
+    });
   });
 });

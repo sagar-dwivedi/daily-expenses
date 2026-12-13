@@ -1,6 +1,12 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { addExpense, deleteExpense, listExpensesBetween, restoreExpense } from './expenses';
+import {
+  addExpense,
+  deleteExpense,
+  listExpensesBetween,
+  moveExpenseToPreviousDay,
+  restoreExpense,
+} from './expenses';
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'test-uuid' }));
 
@@ -88,5 +94,29 @@ describe('restoreExpense', () => {
     });
 
     expect(await restoreExpense(db, 'a')).toBe(false);
+  });
+});
+
+describe('moveExpenseToPreviousDay', () => {
+  it('moves created_at back one local day, keeps the time, and marks the row pending', async () => {
+    const created = new Date(2026, 11, 13, 15, 30); // 13 Dec, local
+    const db = fakeDb();
+    (db as unknown as { getFirstAsync: jest.Mock }).getFirstAsync = jest
+      .fn()
+      .mockResolvedValue({ created_at: created.toISOString() });
+
+    expect(await moveExpenseToPreviousDay(db, 'a')).toBe(true);
+
+    const [sql, newCreatedAt] = db.runAsync.mock.calls[0];
+    expect(sql).toContain("sync_status = 'pending'");
+    expect(new Date(newCreatedAt as string).getTime()).toBe(new Date(2026, 11, 12, 15, 30).getTime());
+  });
+
+  it('returns false without writing when the expense is missing or deleted', async () => {
+    const db = fakeDb();
+    (db as unknown as { getFirstAsync: jest.Mock }).getFirstAsync = jest.fn().mockResolvedValue(null);
+
+    expect(await moveExpenseToPreviousDay(db, 'a')).toBe(false);
+    expect(db.runAsync).not.toHaveBeenCalled();
   });
 });

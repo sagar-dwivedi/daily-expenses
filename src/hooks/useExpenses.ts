@@ -3,7 +3,13 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 
 import { useDataVersion } from '../db/dataVersion';
-import { addExpense, deleteExpense, listExpensesBetween, restoreExpense } from '../db/expenses';
+import {
+  addExpense,
+  deleteExpense,
+  listExpensesBetween,
+  moveExpenseToPreviousDay,
+  restoreExpense,
+} from '../db/expenses';
 import { haptics } from '../haptics';
 import { Observe } from '../observe';
 import type { Expense } from '../types/expense';
@@ -70,6 +76,17 @@ export function useExpenses() {
     [db],
   );
 
+  const moveToYesterday = useCallback(
+    async (expense: Expense) => {
+      try {
+        await moveExpenseToPreviousDay(db, expense.id);
+      } catch (e) {
+        Observe.reportError(e);
+      }
+    },
+    [db],
+  );
+
   const undo = useCallback(async () => {
     if (!lastDeleted) return;
     const deleted = lastDeleted;
@@ -86,5 +103,16 @@ export function useExpenses() {
 
   const totalPaise = expenses.reduce((sum, e) => sum + e.amountPaise, 0);
 
-  return { expenses, totalPaise, loaded, settled, lastDeleted, add, remove, undo, dismissUndo };
+  return {
+    expenses,
+    totalPaise,
+    loaded,
+    settled,
+    lastDeleted,
+    add,
+    remove,
+    moveToYesterday,
+    undo,
+    dismissUndo,
+  };
 }
