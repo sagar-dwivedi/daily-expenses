@@ -1,0 +1,29 @@
+src/app/index.tsx
+  s_0fe6481b0f95af::t_c83fe1acbf3f0a 102
+  s_0fe6481b0f95af::t_e9997b68415f0e 38
+src/components/UndoBar.tsx
+  s_0fe6481b0f95af::t_c83fe1acbf3f0a 6,13,19,21,24,26-27,37,39
+src/db/expenses.ts
+  s_0fe6481b0f95af::t_c83fe1acbf3f0a 153-171
+src/hooks/useExpenses.ts
+  s_0fe6481b0f95af::t_c83fe1acbf3f0a 12,18-20,38-39,75,86,95-97,99-100,103,105,107,116
+src/db/expenses.test.ts
+  s_0fe6481b0f95af::t_c1c7124e9517e0 9,124-133
+  s_0fe6481b0f95af::t_d5268e8669b304 134-135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "e2e179d687ed17556bb2db650a48b714d7454d54",
+  "prompts": {},
+  "sessions": {
+    "s_0fe6481b0f95af": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c94790a-f9d8-4a65-a1c6-2534a8cae904",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
