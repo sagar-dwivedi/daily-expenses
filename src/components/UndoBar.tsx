@@ -3,27 +3,28 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
 import { colors, radius, space, type } from '../theme';
-import type { Expense } from '../types/expense';
+import type { Change } from '../hooks/useExpenses';
 import { formatPaise } from '../utils/money';
 
 // Long enough to notice and reach Undo, short enough not to linger.
 const UNDO_WINDOW_MS = 5000;
 
 type Props = {
-  expense: Expense | null;
+  change: Change | null;
   onUndo: () => void;
   // Must be stable (useCallback): the timer restarts whenever it changes.
   onExpire: () => void;
 };
 
-export function UndoBar({ expense, onUndo, onExpire }: Props) {
+export function UndoBar({ change, onUndo, onExpire }: Props) {
   useEffect(() => {
-    if (!expense) return;
+    if (!change) return;
     const timer = setTimeout(onExpire, UNDO_WINDOW_MS);
     return () => clearTimeout(timer);
-  }, [expense, onExpire]);
+  }, [change, onExpire]);
 
-  if (!expense) return null;
+  if (!change) return null;
+  const { expense } = change;
 
   return (
     <Animated.View
@@ -33,8 +34,9 @@ export function UndoBar({ expense, onUndo, onExpire }: Props) {
       accessibilityLiveRegion="polite"
     >
       <Text style={styles.message} numberOfLines={1}>
-        Deleted {formatPaise(expense.amountPaise)}
+        {change.kind === 'delete' ? 'Deleted' : 'Moved'} {formatPaise(expense.amountPaise)}
         {expense.description ? ` · ${expense.description}` : ''}
+        {change.kind === 'move' ? ' to yesterday' : ''}
       </Text>
       <Pressable onPress={onUndo} accessibilityRole="button" style={styles.undoButton}>
         <Text style={styles.undo}>Undo</Text>

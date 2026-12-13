@@ -35,7 +35,7 @@ export default function ExpenseScreen() {
     totalPaise,
     loaded,
     settled,
-    lastDeleted,
+    lastChange,
     add,
     remove,
     moveToYesterday,
@@ -99,7 +99,7 @@ export default function ExpenseScreen() {
         {/* The undo bar floats over the bottom of this area, so it rises with the keyboard. */}
         <View style={styles.list}>
           <ExpenseList expenses={expenses} onDelete={remove} onMoveToYesterday={moveToYesterday} />
-          <UndoBar expense={lastDeleted} onUndo={undo} onExpire={dismissUndo} />
+          <UndoBar change={lastChange} onUndo={undo} onExpire={dismissUndo} />
         </View>
       </KeyboardAvoidingView>
     </View>

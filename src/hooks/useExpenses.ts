@@ -9,10 +9,14 @@ import {
   listExpensesBetween,
   moveExpenseToPreviousDay,
   restoreExpense,
+  setExpenseCreatedAt,
 } from '../db/expenses';
 import { haptics } from '../haptics';
 import { Observe } from '../observe';
 import type { Expense } from '../types/expense';
+
+// The most recent change that can still be undone.
+export type Change = { kind: 'delete' | 'move'; expense: Expense };
 
 // Local midnight to next local midnight, as UTC ISO strings for the query.
 function todayRange() {
@@ -31,8 +35,8 @@ export function useExpenses() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [settled, setSettled] = useState(false);
-  // The most recent delete, offered for undo until dismissed.
-  const [lastDeleted, setLastDeleted] = useState<Expense | null>(null);
+  // The most recent delete or move, offered for undo until dismissed.
+  const [lastChange, setLastChange] = useState<Change | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -68,7 +72,7 @@ export function useExpenses() {
       try {
         await deleteExpense(db, expense.id);
         haptics.deleted();
-        setLastDeleted(expense);
+        setLastChange({ kind: 'delete', expense });
       } catch (e) {
         Observe.reportError(e);
       }
@@ -79,7 +83,7 @@ export function useExpenses() {
   const moveToYesterday = useCallback(
     async (expense: Expense) => {
       try {
-        await moveExpenseToPreviousDay(db, expense.id);
+        if (await moveExpenseToPreviousDay(db, expense.id)) setLastChange({ kind: 'move', expense });
       } catch (e) {
         Observe.reportError(e);
       }
@@ -88,18 +92,19 @@ export function useExpenses() {
   );
 
   const undo = useCallback(async () => {
-    if (!lastDeleted) return;
-    const deleted = lastDeleted;
-    setLastDeleted(null);
+    if (!lastChange) return;
+    const change = lastChange;
+    setLastChange(null);
     try {
-      await restoreExpense(db, deleted.id);
+      if (change.kind === 'delete') await restoreExpense(db, change.expense.id);
+      else await setExpenseCreatedAt(db, change.expense.id, change.expense.createdAt);
     } catch (e) {
       Observe.reportError(e);
-      setLastDeleted(deleted); // still offered, so the tap isn't silently lost
+      setLastChange(change); // still offered, so the tap isn't silently lost
     }
-  }, [db, lastDeleted]);
+  }, [db, lastChange]);
 
-  const dismissUndo = useCallback(() => setLastDeleted(null), []);
+  const dismissUndo = useCallback(() => setLastChange(null), []);
 
   const totalPaise = expenses.reduce((sum, e) => sum + e.amountPaise, 0);
 
@@ -108,7 +113,7 @@ export function useExpenses() {
     totalPaise,
     loaded,
     settled,
-    lastDeleted,
+    lastChange,
     add,
     remove,
     moveToYesterday,

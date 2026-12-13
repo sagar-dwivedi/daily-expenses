@@ -150,6 +150,25 @@ export async function moveExpenseToPreviousDay(db: SQLiteDatabase, id: string): 
   return changed;
 }
 
+// Undoes a move: puts back the exact timestamp the expense had before.
+export async function setExpenseCreatedAt(
+  db: SQLiteDatabase,
+  id: string,
+  createdAt: string,
+): Promise<boolean> {
+  const result = await serialized(() =>
+    db.runAsync(
+      `UPDATE expenses SET created_at = ?, updated_at = ?, sync_status = 'pending'
+       WHERE id = ? AND deleted_at IS NULL`,
+      createdAt,
+      new Date().toISOString(),
+      id,
+    ),
+  );
+  bumpDataVersion();
+  return result.changes > 0;
+}
+
 // Undoes a soft delete. Clearing deleted_at and marking the row pending lets the
 // next sync push the restored row, the same way the delete was pushed.
 export async function restoreExpense(db: SQLiteDatabase, id: string): Promise<boolean> {

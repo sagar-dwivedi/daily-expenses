@@ -6,6 +6,7 @@ import {
   listExpensesBetween,
   moveExpenseToPreviousDay,
   restoreExpense,
+  setExpenseCreatedAt,
 } from './expenses';
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'test-uuid' }));
@@ -118,5 +119,17 @@ describe('moveExpenseToPreviousDay', () => {
 
     expect(await moveExpenseToPreviousDay(db, 'a')).toBe(false);
     expect(db.runAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe('setExpenseCreatedAt', () => {
+  it('puts back the exact timestamp and marks the row pending so the undo syncs', async () => {
+    const db = fakeDb();
+
+    expect(await setExpenseCreatedAt(db, 'a', '2026-12-13T10:00:00.000Z')).toBe(true);
+
+    const [sql, createdAt, , id] = db.runAsync.mock.calls[0];
+    expect(sql).toContain("sync_status = 'pending'");
+    expect([createdAt, id]).toEqual(['2026-12-13T10:00:00.000Z', 'a']);
   });
 });
