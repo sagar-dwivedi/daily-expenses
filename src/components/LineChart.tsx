@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -10,6 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
+import { haptics } from '../haptics';
 import { colors, type } from '../theme';
 
 const MIN_HEIGHT = 170;
@@ -137,6 +138,7 @@ export function LineChart({
   const HEIGHT = Math.round(Math.min(Math.max(useWindowDimensions().height * 0.22, MIN_HEIGHT), MAX_HEIGHT));
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
+  const last = useRef<number | null>(null); // the gesture callbacks read this, not possibly stale state
 
   const max = Math.max(...values, 1);
   const innerW = Math.max(width - PAD * 2, 0);
@@ -187,6 +189,9 @@ export function LineChart({
     if (values.length === 0) return;
     const i = values.length > 1 ? Math.round(((x - PAD) / innerW) * (values.length - 1)) : 0;
     const next = Math.min(Math.max(i, 0), values.length - 1);
+    if (next === last.current) return; // same point: no re-render, no repeat tick
+    last.current = next;
+    haptics.tick();
     setSelected(next);
     onSelect?.(next);
   }
@@ -207,6 +212,7 @@ export function LineChart({
     onUpdate: (e) => select(e.x),
     onFinalize: () => {
       onActiveChange?.(false);
+      last.current = null;
       setSelected(null);
       onSelect?.(null);
     },
@@ -328,6 +334,15 @@ export function LineChart({
               />
             </Svg>
           ) : null}
+          {width > 0 && showAverage ? (
+            // Names the dashed line, so it isn't a mystery stripe; sits just above it, at the right.
+            <Text
+              style={[styles.avgLabel, { top: Math.max(yAt(average) - 18, TOP) }]}
+              maxFontSizeMultiplier={AXIS_FONT_CAP}
+            >
+              avg {formatValue(average)}
+            </Text>
+          ) : null}
           {width > 0 ? (
             <Text style={styles.maxLabel} maxFontSizeMultiplier={AXIS_FONT_CAP}>
               {formatValue(max)}
@@ -386,6 +401,13 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   axisLabelToday: { color: colors.text, fontFamily: type.label.fontFamily },
+  avgLabel: {
+    ...type.caption,
+    position: 'absolute',
+    right: PAD,
+    color: colors.muted,
+    fontVariant: ['tabular-nums'],
+  },
   maxLabel: {
     ...type.caption,
     position: 'absolute',

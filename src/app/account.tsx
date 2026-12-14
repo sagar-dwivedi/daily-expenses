@@ -81,6 +81,7 @@ function SignedIn({ user }: { user: AuthUser }) {
 
   async function signOut() {
     setConfirming(false);
+    setError(null);
     // Local scope signs out this device without the network, so it works offline too. The default
     // (global) scope fails and keeps the session when the server can't be reached.
     const { error: err } = (await getSupabase()?.auth.signOut({ scope: 'local' })) ?? {};

@@ -146,7 +146,7 @@ export async function moveExpenseToPreviousDay(db: SQLiteDatabase, id: string): 
     );
     return result.changes > 0;
   });
-  bumpDataVersion();
+  if (changed) bumpDataVersion();
   return changed;
 }
 
@@ -165,7 +165,7 @@ export async function setExpenseCreatedAt(
       id,
     ),
   );
-  bumpDataVersion();
+  if (result.changes > 0) bumpDataVersion();
   return result.changes > 0;
 }
 
