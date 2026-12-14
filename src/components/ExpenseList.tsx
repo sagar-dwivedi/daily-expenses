@@ -10,6 +10,7 @@ type Props = {
   expenses: Expense[];
   onDelete: (expense: Expense) => Promise<void>;
   onMoveToYesterday: (expense: Expense) => Promise<void>;
+  onOpenHistory: () => void;
 };
 
 // Built once: toLocaleTimeString makes a new formatter on every call, and each row formats twice.
@@ -70,17 +71,26 @@ function YesterdayAction({ progress, onPress }: { progress: SharedValue<number>;
   );
 }
 
-export function ExpenseList({ expenses, onDelete, onMoveToYesterday }: Props) {
+export function ExpenseList({ expenses, onDelete, onMoveToYesterday, onOpenHistory }: Props) {
   return (
     <View style={styles.wrapper}>
-      {/* The heading appears with the first expense; the empty state explains itself. */}
+      {/* History is one tap from here even on a day with nothing logged yet. */}
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          Today
+        </Text>
+        <Pressable
+          onPress={onOpenHistory}
+          hitSlop={space.md}
+          style={({ pressed }) => pressed && styles.pressed}
+          accessibilityRole="link"
+          accessibilityLabel="Open history"
+        >
+          <Text style={styles.historyLink}>History ›</Text>
+        </Pressable>
+      </View>
       {expenses.length > 0 ? (
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle} accessibilityRole="header">
-            Today
-          </Text>
-          <Text style={styles.hint}>Swipe left to delete, right for yesterday</Text>
-        </View>
+        <Text style={styles.hint}>Swipe left to delete, right for yesterday</Text>
       ) : null}
 
       <FlatList
@@ -167,8 +177,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
+  historyLink: { ...type.label, color: colors.accent },
+  pressed: { opacity: 0.6 },
   sectionTitle: { ...type.caption, color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.8 },
-  hint: { ...type.caption, color: colors.muted },
+  hint: { ...type.caption, color: colors.muted, paddingTop: space.sm },
   swipeContainer: { backgroundColor: colors.background },
   // Leave room at the bottom so the undo bar never covers the last row.
   listContent: { paddingBottom: 96 },

@@ -20,9 +20,9 @@ import { useSyncFailing } from '../hooks/useSyncFailing';
 import { useObserve } from '../observe';
 import { colors, space } from '../theme';
 
-// Spending and Progress have no text fields, so close the keyboard as they open rather than leaving it
+// Spending, Progress and History have no text fields, so close the keyboard as they open rather than leaving it
 // covering half the screen. Account is left out: it focuses its own email field.
-function openScreen(path: '/stats' | '/badges') {
+function openScreen(path: '/stats' | '/badges' | '/history') {
   Keyboard.dismiss();
   router.navigate(path);
 }
@@ -98,7 +98,12 @@ export default function ExpenseScreen() {
         <ExpenseForm onAdd={add} />
         {/* The undo bar floats over the bottom of this area, so it rises with the keyboard. */}
         <View style={styles.list}>
-          <ExpenseList expenses={expenses} onDelete={remove} onMoveToYesterday={moveToYesterday} />
+          <ExpenseList
+            expenses={expenses}
+            onDelete={remove}
+            onMoveToYesterday={moveToYesterday}
+            onOpenHistory={() => openScreen('/history')}
+          />
           <UndoBar change={lastChange} onUndo={undo} onExpire={dismissUndo} />
         </View>
       </KeyboardAvoidingView>

@@ -33,6 +33,8 @@ const UNIT_PLURAL: Record<Period, string> = {
   year: 'Active months',
 };
 
+const MIN_POINTS = 7; // the narrowest chart worth drawing
+
 const PERIODS: { key: Period; label: string; title: string }[] = [
   { key: 'day', label: 'Day', title: 'Last 30 days' },
   { key: 'week', label: 'Week', title: 'Last 12 weeks' },
@@ -118,19 +120,21 @@ export default function StatsScreen() {
 
   const periodTitle = PERIODS.find((p) => p.key === viewPeriod)?.title ?? '';
 
-  const values = useMemo(() => bucketTotals(expenses, range.buckets), [expenses, range]);
-  const labels = range.buckets.map((b) => b.label);
-  const titles = range.buckets.map((b) => b.title);
+  // Start the chart at the first expense (at least MIN_POINTS wide), so a few days of history fill the
+  // width instead of crowding into the right edge of a mostly empty window.
+  const counted = bucketsSince(range.buckets, firstDate).length;
+  const shown = useMemo(() => range.buckets.slice(-Math.max(counted, MIN_POINTS)), [range, counted]);
+  const values = useMemo(() => bucketTotals(expenses, shown), [expenses, shown]);
+  const labels = shown.map((b) => b.label);
+  const titles = shown.map((b) => b.title);
   // On the day view, the 1st of each month keeps its label so the axis shows where the month changes.
-  const pinned =
-    viewPeriod === 'day' ? range.buckets.flatMap((b, i) => (b.start.getDate() === 1 ? [i] : [])) : [];
+  const pinned = viewPeriod === 'day' ? shown.flatMap((b, i) => (b.start.getDate() === 1 ? [i] : [])) : [];
   const total = values.reduce((sum, v) => sum + v, 0);
   const peakIndex = values.reduce((best, v, i) => (v > values[best] ? i : best), 0);
   const hasData = total > 0;
   const scrubbing = scrub !== null && scrub < values.length;
   // Averages cover only the period since the first expense: someone who started three days ago
   // has three days of history, not thirty, and empty days before that aren't zero-spend days.
-  const counted = bucketsSince(range.buckets, firstDate).length;
   const activeCount = values.filter((v) => v > 0).length;
   // Per-period figure, still counting empty days since the start.
   const average = counted > 0 ? Math.round(total / counted) : 0;
@@ -183,7 +187,7 @@ export default function StatsScreen() {
                 labels={labels}
                 onSelect={setScrub}
                 formatValue={formatPaise}
-                accessibilityLabel={`${periodTitle}, total ${formatPaise(total)}, average ${formatPaise(average)} per ${UNIT[viewPeriod]}, highest ${formatPaise(values[peakIndex])} on ${range.buckets[peakIndex].title}`}
+                accessibilityLabel={`${periodTitle}, total ${formatPaise(total)}, average ${formatPaise(average)} per ${UNIT[viewPeriod]}, highest ${formatPaise(values[peakIndex])} on ${shown[peakIndex].title}`}
               />
             ) : (
               <View style={styles.empty}>
@@ -229,7 +233,7 @@ export default function StatsScreen() {
                 <StatRow
                   label="Highest"
                   value={formatPaise(values[peakIndex])}
-                  note={range.buckets[peakIndex].title}
+                  note={shown[peakIndex].title}
                 />
                 <StatRow
                   label={UNIT_PLURAL[viewPeriod]}
@@ -254,6 +258,16 @@ export default function StatsScreen() {
                 ))}
               </Animated.View>
             ) : null}
+
+            <Pressable
+              onPress={() => router.navigate('/history')}
+              style={styles.historyLink}
+              accessibilityRole="link"
+              accessibilityLabel="All expenses"
+            >
+              <Text style={styles.historyLinkText}>All expenses</Text>
+              <Text style={styles.historyLinkChevron}>›</Text>
+            </Pressable>
           </Animated.View>
         ) : null}
       </ScrollView>
@@ -279,6 +293,16 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
+  historyLink: {
+    minHeight: HIT,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  historyLinkText: { ...type.label, color: colors.accent },
+  historyLinkChevron: { ...type.headline, color: colors.accent },
   empty: { alignItems: 'center', paddingVertical: 48 },
   emptyTitle: { ...type.headline, color: colors.text },
   emptyBody: { ...type.body, color: colors.muted, marginTop: space.xs },

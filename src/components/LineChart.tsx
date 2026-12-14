@@ -335,13 +335,24 @@ export function LineChart({
             </Svg>
           ) : null}
           {width > 0 && showAverage ? (
-            // Names the dashed line, so it isn't a mystery stripe; sits just above it, at the right.
-            <Text
-              style={[styles.avgLabel, { top: Math.max(yAt(average) - 18, TOP) }]}
-              maxFontSizeMultiplier={AXIS_FONT_CAP}
-            >
-              avg {formatValue(average)}
-            </Text>
+            // A key in the empty strip above the plot, same row as the max label: it never covers
+            // the data, and the swatch matches the dashed line it names.
+            <View style={styles.avgKey} pointerEvents="none">
+              <Svg width={20} height={2}>
+                <Line
+                  x1={0}
+                  x2={20}
+                  y1={1}
+                  y2={1}
+                  stroke={colors.muted}
+                  strokeWidth={1}
+                  strokeDasharray="4 4"
+                />
+              </Svg>
+              <Text style={styles.avgLabel} maxFontSizeMultiplier={AXIS_FONT_CAP}>
+                Avg <Text style={styles.avgValue}>{formatValue(average)}</Text>
+              </Text>
+            </View>
           ) : null}
           {width > 0 ? (
             <Text style={styles.maxLabel} maxFontSizeMultiplier={AXIS_FONT_CAP}>
@@ -401,13 +412,10 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   axisLabelToday: { color: colors.text, fontFamily: type.label.fontFamily },
-  avgLabel: {
-    ...type.caption,
-    position: 'absolute',
-    right: PAD,
-    color: colors.muted,
-    fontVariant: ['tabular-nums'],
-  },
+  avgKey: { position: 'absolute', top: 0, right: PAD, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  // Quiet like the max label: the word is muted, only the figure is bright.
+  avgLabel: { ...type.caption, color: colors.muted, fontVariant: ['tabular-nums'] },
+  avgValue: { fontFamily: type.label.fontFamily, color: colors.text },
   maxLabel: {
     ...type.caption,
     position: 'absolute',

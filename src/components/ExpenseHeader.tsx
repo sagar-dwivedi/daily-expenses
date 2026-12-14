@@ -83,9 +83,9 @@ export function ExpenseHeader({
           onPress={onOpenStats}
           style={({ pressed }) => [styles.link, pressed && styles.pressed]}
           accessibilityRole="button"
-          accessibilityLabel="Open spending stats"
+          accessibilityLabel="Open spending"
         >
-          <Text style={styles.linkText}>Stats</Text>
+          <Text style={styles.linkText}>Spending</Text>
         </Pressable>
       </View>
 
