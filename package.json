@@ -50,7 +50,7 @@
     "check": "tsc --noEmit && prettier --check . && expo lint -- --cache && jest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "build:android": "git diff --quiet HEAD && bun run check && bunx expo-doctor && EAS_NO_VCS=1 bunx eas-cli build -p android --profile production"
+    "build:android": "[ -z \"$(git status --porcelain)\" ] || { echo 'Commit or stash your changes (including new files) before building.' >&2; exit 1; } && bun run check && bunx expo-doctor && EAS_NO_VCS=1 bunx eas-cli build -p android --profile production"
   },
   "jest": {
     "preset": "jest-expo"
