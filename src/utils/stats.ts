@@ -145,6 +145,15 @@ export function bucketsSince(buckets: Bucket[], firstExpense: Date | null): Buck
   return buckets.filter((b) => b.end.getTime() > firstExpense.getTime());
 }
 
+// The middle expense amount (mean of the two middle ones for an even count); 0 when empty.
+// Unlike the average it isn't dragged up by a few large expenses, so it shows a typical one.
+export function medianPaise(expenses: Expense[]): number {
+  if (expenses.length === 0) return 0;
+  const sorted = expenses.map((e) => e.amountPaise).sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+}
+
 type NoteTotal = { note: string; count: number; totalPaise: number };
 
 // Spending grouped by note ("Chai", "Auto"), biggest first. Notes are matched ignoring case and
@@ -154,7 +163,13 @@ export function topNotes(expenses: Expense[], limit = 5): NoteTotal[] {
   for (const e of expenses) {
     const note = e.description.trim();
     if (!note) continue;
-    const key = note.toLowerCase();
+    // Collapse inner spaces and a plural "s" so "Snack" and "snacks" group together.
+    // ponytail: naive plural strip (needs 3 non-s letters before the s, so "bus"/"glass" are safe);
+    // a category field is the real fix.
+    const key = note
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .replace(/([^s]{3})s$/, '$1');
     const g = groups.get(key);
     if (g) {
       g.count += 1;

@@ -18,6 +18,7 @@ import { colors, HIT, radius, space, type } from '../theme';
 import { formatPaise } from '../utils/money';
 import {
   bucketsSince,
+  medianPaise,
   bucketTotals,
   comparisons,
   periodRange,
@@ -138,6 +139,11 @@ export default function StatsScreen() {
   const activeCount = values.filter((v) => v > 0).length;
   // Per-period figure, still counting empty days since the start.
   const average = counted > 0 ? Math.round(total / counted) : 0;
+  // Same window as the chart total: expenses from the first shown bucket on.
+  const median = useMemo(() => {
+    const from = shown[0].start.getTime();
+    return medianPaise(expenses.filter((e) => new Date(e.createdAt).getTime() >= from));
+  }, [expenses, shown]);
   const cmp = compare.dates;
   const notes = useMemo(() => topNotes(expenses), [expenses]);
 
@@ -230,6 +236,7 @@ export default function StatsScreen() {
                   value={formatPaise(average)}
                   note={`over ${counted} ${UNIT[viewPeriod]}${counted === 1 ? '' : 's'}`}
                 />
+                <StatRow label="Typical expense" value={formatPaise(median)} note="median" />
                 <StatRow
                   label="Highest"
                   value={formatPaise(values[peakIndex])}

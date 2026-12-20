@@ -1,5 +1,13 @@
 import type { Expense } from '../types/expense';
-import { bucketsSince, bucketTotals, comparisons, periodRange, spanLabel, topNotes } from './stats';
+import {
+  bucketsSince,
+  bucketTotals,
+  comparisons,
+  medianPaise,
+  periodRange,
+  spanLabel,
+  topNotes,
+} from './stats';
 
 // Wednesday 9 December 2026 (month is 0-based).
 const now = new Date(2026, 11, 9, 14, 0);
@@ -165,9 +173,40 @@ describe('topNotes', () => {
     ]);
   });
 
+  it('treats a plural and inner spacing as the same note, but leaves short words alone', () => {
+    const list = topNotes([
+      e('a', 100, 'Snack'),
+      e('b', 200, 'snacks'),
+      e('c', 50, 'Bus'),
+      e('d', 60, 'cold  drink'),
+    ]);
+
+    expect(list[0]).toEqual({ note: 'Snack', count: 2, totalPaise: 300 });
+    expect(list.map((n) => n.note)).toEqual(['Snack', 'cold  drink', 'Bus']);
+  });
+
   it('leaves out expenses without a note and respects the limit', () => {
     const list = topNotes([e('a', 100, ''), e('b', 200, '  '), e('c', 300, 'x'), e('d', 400, 'y')], 1);
 
     expect(list).toEqual([{ note: 'y', count: 1, totalPaise: 400 }]);
+  });
+});
+
+describe('medianPaise', () => {
+  const m = (...amounts: number[]) =>
+    medianPaise(
+      amounts.map((amountPaise, i) => ({
+        id: String(i),
+        amountPaise,
+        description: '',
+        createdAt: '',
+        updatedAt: '',
+      })),
+    );
+
+  it('is 0 for no expenses, the middle for odd counts and the mean of the middle two for even', () => {
+    expect(m()).toBe(0);
+    expect(m(50000, 100, 200)).toBe(200); // a big outlier doesn't move it
+    expect(m(100, 200, 300, 400)).toBe(250);
   });
 });
