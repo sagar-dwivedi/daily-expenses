@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
-import { colors, radius, space, type } from '../theme';
+import { colors, motion, radius, space, type } from '../theme';
 import type { Change } from '../hooks/useExpenses';
 import { formatPaise } from '../utils/money';
 
@@ -28,8 +28,8 @@ export function UndoBar({ change, onUndo, onExpire }: Props) {
 
   return (
     <Animated.View
-      entering={FadeInDown.duration(180)}
-      exiting={FadeOutDown.duration(150)}
+      entering={FadeInDown.springify(motion.duration).dampingRatio(motion.dampingRatio)}
+      exiting={FadeOutDown.duration(motion.fade)}
       style={styles.bar}
       accessibilityLiveRegion="polite"
     >

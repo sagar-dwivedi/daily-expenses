@@ -18,17 +18,21 @@ export const colors = {
   onAccent: '#10140A',
 };
 
+// Subset to Latin, the rupee sign and the punctuation the app draws (about 55 KB each instead of 340 KB),
+// keeping the tabular-number feature. Text in other scripts falls back to the system font.
 export const font = {
   regular: 'Inter_400Regular',
   semibold: 'Inter_600SemiBold',
-  bold: 'Inter_700Bold',
+  // Inter's own cut for large sizes: tighter spacing and finer details, drawn for 20 px and up.
+  displayRegular: 'InterDisplay_400Regular',
+  displaySemibold: 'InterDisplay_600SemiBold',
 };
 
 // Seven text roles, so sizes are chosen by purpose instead of by number. Spread one into a style:
 // `{ ...type.body, color: colors.muted }`. Line heights are fixed so rows line up.
 export const type = {
-  display: { fontFamily: font.regular, fontSize: 52, lineHeight: 58, letterSpacing: -1.5 },
-  title: { fontFamily: font.semibold, fontSize: 28, lineHeight: 34, letterSpacing: -0.5 },
+  display: { fontFamily: font.displayRegular, fontSize: 52, lineHeight: 58, letterSpacing: -0.5 },
+  title: { fontFamily: font.displaySemibold, fontSize: 28, lineHeight: 34, letterSpacing: -0.2 },
   headline: { fontFamily: font.semibold, fontSize: 17, lineHeight: 24 },
   body: { fontFamily: font.regular, fontSize: 16, lineHeight: 24 },
   small: { fontFamily: font.regular, fontSize: 14, lineHeight: 20 },
@@ -41,6 +45,11 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 };
 
 // Corner radii: small details, cards and sheets, controls (buttons, inputs, tabs), and full pills.
 export const radius = { sm: 8, card: 20, control: 14, pill: 999 };
+
+// One motion language. Anything that moves uses a spring with no bounce (damping ratio 1), so it eases
+// to rest instead of stopping on a fixed curve; anything that appears or leaves fades quickly.
+// Reanimated skips both when the system's reduce-motion setting is on.
+export const motion = { duration: 350, dampingRatio: 1, fade: 180 } as const;
 
 // Smallest tappable size (dp).
 export const HIT = 48;

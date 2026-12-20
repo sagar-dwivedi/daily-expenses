@@ -1,8 +1,14 @@
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
-import Animated, { FadeIn, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+  type SharedValue,
+  useAnimatedStyle,
+} from 'react-native-reanimated';
 
-import { colors, font, HIT, radius, space, type } from '../theme';
+import { colors, font, HIT, motion, radius, space, type } from '../theme';
 import type { Expense } from '../types/expense';
 import { formatPaise } from '../utils/money';
 
@@ -12,6 +18,9 @@ type Props = {
   onMoveToYesterday: (expense: Expense) => Promise<void>;
   onOpenHistory: () => void;
 };
+
+// When a row is added, deleted or moved to yesterday, the others slide to their new places.
+const rowLayout = LinearTransition.springify(motion.duration).dampingRatio(motion.dampingRatio);
 
 // Built once: toLocaleTimeString makes a new formatter on every call, and each row formats twice.
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -93,8 +102,11 @@ export function ExpenseList({ expenses, onDelete, onMoveToYesterday, onOpenHisto
         <Text style={styles.hint}>Swipe left to delete, right for yesterday</Text>
       ) : null}
 
-      <FlatList
+      <Animated.FlatList
         data={expenses}
+        itemLayoutAnimation={rowLayout}
+        // Rows already there when the screen opens just appear; only changes animate.
+        skipEnteringExitingAnimations
         keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
         // Leave room at the bottom so the undo bar never covers the last row.
@@ -132,7 +144,8 @@ export function ExpenseList({ expenses, onDelete, onMoveToYesterday, onOpenHisto
             )}
           >
             <Animated.View
-              entering={FadeIn.duration(200)}
+              entering={FadeIn.duration(motion.fade)}
+              exiting={FadeOut.duration(motion.fade)}
               style={styles.row}
               accessible
               accessibilityLabel={`${item.description || 'No description'}, ${formatPaise(item.amountPaise)}, ${formatTime(item.createdAt)}`}

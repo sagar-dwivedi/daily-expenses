@@ -82,5 +82,5 @@ const styles = StyleSheet.create({
   cancelText: { ...type.body, fontFamily: font.semibold, color: colors.text },
   confirm: { backgroundColor: colors.danger },
   confirmPressed: { opacity: 0.85 },
-  confirmText: { ...type.body, fontFamily: font.bold, color: colors.background },
+  confirmText: { ...type.body, fontFamily: font.semibold, color: colors.background },
 });

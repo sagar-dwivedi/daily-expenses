@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
 
-import { colors, HIT, radius, space, type } from '../theme';
+import { colors, HIT, motion, radius, space, type } from '../theme';
 
 type Option<T extends string> = { key: T; label: string; accessibilityLabel?: string };
 
@@ -25,7 +25,7 @@ export function SegmentedControl<T extends string>({
   );
   const slide = useAnimatedStyle(() => ({
     width: segment,
-    transform: [{ translateX: withTiming(index * segment, { duration: 200 }) }],
+    transform: [{ translateX: withSpring(index * segment, motion) }],
   }));
 
   return (

@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primaryDisabled: { backgroundColor: colors.disabled },
-  primaryText: { ...type.body, fontFamily: font.bold, color: colors.onAccent },
+  primaryText: { ...type.body, fontFamily: font.semibold, color: colors.onAccent },
   primaryTextDisabled: { color: colors.muted },
   secondary: {
     borderRadius: radius.control,

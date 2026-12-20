@@ -14,7 +14,7 @@ import { useDataVersion } from '../db/dataVersion';
 import { firstExpenseDate, listExpensesBetween, totalsBetween } from '../db/expenses';
 import type { Expense } from '../types/expense';
 import { Observe, useObserve } from '../observe';
-import { colors, HIT, radius, space, type } from '../theme';
+import { colors, HIT, motion, radius, space, type } from '../theme';
 import { formatPaise } from '../utils/money';
 import {
   bucketsSince,
@@ -34,6 +34,8 @@ const UNIT_PLURAL: Record<Period, string> = {
   year: 'Active months',
 };
 
+// Sections ease into their new places when a tab switch changes their height.
+const sectionLayout = LinearTransition.springify(motion.duration).dampingRatio(motion.dampingRatio);
 const MIN_POINTS = 7; // the narrowest chart worth drawing
 
 const PERIODS: { key: Period; label: string; title: string }[] = [
@@ -172,7 +174,7 @@ export default function StatsScreen() {
         {/* Held back until both loads land, so the first frames of the slide-in show no ₹0.00 or empty
             cards. The queries are quick, so this appears as a short fade, not a wait. */}
         {loaded && compare.ready ? (
-          <Animated.View entering={FadeIn.duration(200)}>
+          <Animated.View entering={FadeIn.duration(motion.fade)}>
             <View style={styles.summary}>
               {/* While a finger is on the chart, the headline reads that point instead of the period. */}
               <Text style={styles.summaryLabel} accessibilityLiveRegion="polite">
@@ -210,7 +212,7 @@ export default function StatsScreen() {
               </View>
             )}
 
-            <Animated.View layout={LinearTransition.duration(200)} style={styles.compareRow}>
+            <Animated.View layout={sectionLayout} style={styles.compareRow}>
               <CompareCard
                 title="Today"
                 subtitle={spanLabel(cmp.day.current.start, cmp.day.current.end)}
@@ -230,7 +232,7 @@ export default function StatsScreen() {
             </Animated.View>
 
             {hasData ? (
-              <Animated.View layout={LinearTransition.duration(200)} style={styles.section}>
+              <Animated.View layout={sectionLayout} style={styles.section}>
                 <StatRow
                   label={`Avg per ${UNIT[viewPeriod]}`}
                   value={formatPaise(average)}
@@ -251,7 +253,7 @@ export default function StatsScreen() {
             ) : null}
 
             {notes.length > 0 ? (
-              <Animated.View layout={LinearTransition.duration(200)} style={styles.section}>
+              <Animated.View layout={sectionLayout} style={styles.section}>
                 <Text style={styles.sectionTitle} accessibilityRole="header">
                   Top notes
                 </Text>
