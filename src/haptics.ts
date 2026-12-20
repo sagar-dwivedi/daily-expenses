@@ -26,6 +26,4 @@ export const haptics = {
   deleted: () => play((h) => h.performAndroidHapticsAsync(h.AndroidHaptics.Context_Click)),
   // Scrubbing the chart onto a new point.
   tick: () => play((h) => h.performAndroidHapticsAsync(h.AndroidHaptics.Segment_Tick)),
-  // A level gained or a badge unlocked.
-  reward: () => play((h) => h.notificationAsync(h.NotificationFeedbackType.Success)),
 };

@@ -15,7 +15,7 @@ function contrast(a: string, b: string) {
 
 // Every text-on-surface pair the app draws must reach AA (4.5:1 for normal text).
 const surfaces = ['background', 'card', 'elevated', 'accentSoft'] as const;
-const texts = ['text', 'muted', 'accent', 'danger', 'success', 'streak'] as const;
+const texts = ['text', 'muted', 'accent', 'danger', 'success'] as const;
 
 describe('theme contrast', () => {
   it.each(surfaces.flatMap((s) => texts.map((t) => [t, s] as const)))('%s on %s reaches AA', (t, s) => {

@@ -7,22 +7,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExpenseForm } from '../components/ExpenseForm';
 import { ExpenseHeader } from '../components/ExpenseHeader';
 import { ExpenseList } from '../components/ExpenseList';
-import { GameBar } from '../components/GameBar';
 import { UndoBar } from '../components/UndoBar';
 import { bumpDataVersion } from '../db/dataVersion';
-import { dayKey } from '../game/engine';
 import { useAuthUser } from '../hooks/useAuthUser';
 import { useDailyReminder } from '../hooks/useDailyReminder';
 import { useExpenses } from '../hooks/useExpenses';
-import { useGame } from '../hooks/useGame';
-import { useRewardHaptics } from '../hooks/useRewardHaptics';
 import { useSyncFailing } from '../hooks/useSyncFailing';
 import { useObserve } from '../observe';
 import { colors, space } from '../theme';
+import { dayKey } from '../utils/history';
 
-// Spending, Progress and History have no text fields, so close the keyboard as they open rather than leaving it
+// Spending and History have no text fields, so close the keyboard as they open rather than leaving it
 // covering half the screen. Account is left out: it focuses its own email field.
-function openScreen(path: '/stats' | '/badges' | '/history') {
+function openScreen(path: '/stats' | '/history') {
   Keyboard.dismiss();
   router.navigate(path);
 }
@@ -46,10 +43,8 @@ export default function ExpenseScreen() {
   const user = useAuthUser(loaded);
   // Backup is paused if the last attempt failed.
   const syncFailing = useSyncFailing();
-  const game = useGame(loaded);
-  useRewardHaptics(game);
   // Ask for notification permission only once there is a logged day, so the prompt has a reason.
-  useDailyReminder(loaded, game !== null && game.bestStreak > 0);
+  useDailyReminder(loaded, expenses.length > 0);
 
   // Reveal the app only once the first load has finished, so "Nothing logged yet" and a zero total
   // never flash first. Time to interactive is marked right after the splash goes, as the Observe
@@ -63,7 +58,7 @@ export default function ExpenseScreen() {
   }, [settled, loaded, markInteractive]);
 
   // A new day may have started while the app was in the background: bump so "today" moves on.
-  // Only when the day really changed, so a quick app switch doesn't reload the list and the game.
+  // Only when the day really changed, so a quick app switch doesn't reload the list.
   useEffect(() => {
     let day = dayKey(new Date());
     const subscription = AppState.addEventListener('change', (state) => {
@@ -94,7 +89,6 @@ export default function ExpenseScreen() {
           onOpenStats={() => openScreen('/stats')}
           onOpenAccount={() => router.navigate('/account')}
         />
-        <GameBar game={game} onPress={() => openScreen('/badges')} />
         <ExpenseForm onAdd={add} />
         {/* The undo bar floats over the bottom of this area, so it rises with the keyboard. */}
         <View style={styles.list}>

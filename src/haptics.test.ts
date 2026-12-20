@@ -23,7 +23,6 @@ describe('haptics', () => {
     expect(() => {
       haptics.added();
       haptics.deleted();
-      haptics.reward();
     }).not.toThrow();
   });
 });

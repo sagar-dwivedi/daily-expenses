@@ -16,17 +16,6 @@ export const colors = {
   danger: '#F87171',
   success: '#4ADE80',
   onAccent: '#10140A',
-  streak: '#FB923C',
-};
-
-// Pastel tints for badge medals: bright enough to read on a dark surface, each a different hue.
-export const tints = {
-  green: '#86EFAC',
-  blue: '#93C5FD',
-  yellow: '#FDE047',
-  amber: '#FBBF24',
-  violet: '#C4B5FD',
-  pink: '#F9A8D4',
 };
 
 export const font = {

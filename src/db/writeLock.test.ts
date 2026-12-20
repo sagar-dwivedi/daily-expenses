@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { migrateDbIfNeeded } from './database';
-import { addExpense, deleteExpense, listAllEntries } from './expenses';
+import { addExpense, deleteExpense, listExpensesBetween } from './expenses';
 import { memoryDb } from './memoryDb';
 import { serialized } from './writeLock';
 
@@ -60,7 +60,7 @@ describe('writes during a transaction', () => {
     await sync.done;
     await deleting;
 
-    expect(await listAllEntries(db)).toHaveLength(0);
+    expect(await listExpensesBetween(db, '0000', '9999')).toHaveLength(0);
   });
 
   it('keeps running later writes after one task fails', async () => {

@@ -185,14 +185,6 @@ export async function restoreExpense(db: SQLiteDatabase, id: string): Promise<bo
   return result.changes > 0;
 }
 
-// Timestamps of every live expense, for the game's streaks and XP.
-export async function listAllEntries(db: SQLiteDatabase): Promise<{ createdAt: string }[]> {
-  const rows = await db.getAllAsync<{ created_at: string }>(
-    `SELECT created_at FROM expenses WHERE deleted_at IS NULL`,
-  );
-  return rows.map((r) => ({ createdAt: r.created_at }));
-}
-
 // Backup progress for the Account screen: rows still waiting to upload (a pending delete counts,
 // it still has to reach the cloud) and how many live expenses there are in total.
 export async function backupCounts(db: SQLiteDatabase): Promise<{ pending: number; total: number }> {

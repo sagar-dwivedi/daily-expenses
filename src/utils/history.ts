@@ -1,5 +1,10 @@
-import { dayKey } from '../game/engine';
 import type { Expense } from '../types/expense';
+
+// Local calendar day, e.g. "2026-12-08". Not toISOString: that is UTC and would shift the day.
+export function dayKey(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
 
 export type HistoryItem =
   | { kind: 'month'; key: string; label: string; totalPaise: number; count: number }

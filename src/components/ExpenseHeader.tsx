@@ -108,8 +108,7 @@ const AVATAR = 36;
 const CHIP = 36;
 
 const styles = StyleSheet.create({
-  // No bottom margin: the level bar below is a 48 dp target, and its own spare height is the gap.
-  header: {},
+  header: { marginBottom: space.md },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: HIT },
   date: { ...type.label, flex: 1, color: colors.muted },
   chip: {

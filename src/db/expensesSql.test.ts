@@ -6,7 +6,6 @@ import {
   backupCounts,
   deleteExpense,
   firstExpenseDate,
-  listAllEntries,
   listExpensesBetween,
   restoreExpense,
   totalsBetween,
@@ -30,6 +29,8 @@ const insert = (id: string, createdAt: string) =>
   raw.exec(
     `INSERT INTO expenses (id, amount_paise, created_at, updated_at) VALUES ('${id}', 1000, '${createdAt}', '${createdAt}')`,
   );
+
+const all = (db: SQLiteDatabase) => listExpensesBetween(db, '0000', '9999');
 
 describe('expenses against real SQLite', () => {
   it('adds an expense as pending and lists it back', async () => {
@@ -78,7 +79,7 @@ describe('expenses against real SQLite', () => {
     expect(await restoreExpense(db, id)).toBe(false); // not deleted yet
     await deleteExpense(db, id);
     expect(await restoreExpense(db, id)).toBe(true);
-    expect(await listAllEntries(db)).toHaveLength(1);
+    expect(await all(db)).toHaveLength(1);
   });
 
   it('leaves deleted expenses out of the entry list and the first-expense date', async () => {
@@ -86,7 +87,7 @@ describe('expenses against real SQLite', () => {
     insert('new', '2026-06-01T00:00:00.000Z');
     await deleteExpense(db, 'old');
 
-    expect(await listAllEntries(db)).toEqual([{ createdAt: '2026-06-01T00:00:00.000Z' }]);
+    expect((await all(db)).map((e) => e.createdAt)).toEqual(['2026-06-01T00:00:00.000Z']);
     expect(await firstExpenseDate(db)).toEqual(new Date('2026-06-01T00:00:00.000Z'));
   });
 
