@@ -1,0 +1,19 @@
+package.json
+  s_f76692108103d0::t_24253368096c60 53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "de82d17517bbf46805c81835321932aa2d671813",
+  "prompts": {},
+  "sessions": {
+    "s_f76692108103d0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6553b6fc-bf69-4512-82fe-3ada35beca85",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
