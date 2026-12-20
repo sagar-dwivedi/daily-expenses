@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
     ...type.body,
     backgroundColor: colors.elevated,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.outline,
     color: colors.text,
     borderRadius: radius.control,
     paddingHorizontal: space.lg,

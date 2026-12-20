@@ -19,9 +19,17 @@ const texts = ['text', 'muted', 'accent', 'danger', 'success'] as const;
 
 describe('theme contrast', () => {
   it.each(surfaces.flatMap((s) => texts.map((t) => [t, s] as const)))('%s on %s reaches AA', (t, s) => {
-    // `muted` is only drawn on the page and card surfaces, not on the faint accent wash.
-    if (t === 'muted' && s === 'accentSoft') return;
     expect(contrast(colors[t], colors[s])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('gives secondary text AAA (7:1) on the page and cards, since it carries the smallest sizes', () => {
+    expect(contrast(colors.muted, colors.background)).toBeGreaterThanOrEqual(7);
+    expect(contrast(colors.muted, colors.card)).toBeGreaterThanOrEqual(7);
+  });
+
+  it('keeps an input outline visible (3:1) against both its fill and the card around it', () => {
+    expect(contrast(colors.outline, colors.elevated)).toBeGreaterThanOrEqual(3);
+    expect(contrast(colors.outline, colors.card)).toBeGreaterThanOrEqual(3);
   });
 
   it('keeps button text readable on the accent, pressed accent and disabled fills', () => {

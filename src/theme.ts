@@ -1,14 +1,20 @@
 // Minimal dark palette: neutral graphite surfaces and one sharp accent. Colour carries meaning only
 // (the accent marks the primary action and the selection; red and green show spending up or down,
 // always with a +/− sign). To re-theme, change `accent`, `accentPressed`, `accentSoft` and `onAccent`.
-// theme.test.ts checks every text pair against WCAG AA.
+// theme.test.ts checks every text pair against WCAG AA, secondary text against AAA, and input
+// outlines against the 3:1 asked of a control's visible edge.
 export const colors = {
   background: '#0A0A0A',
   card: '#121212',
   elevated: '#1C1C1C',
-  text: '#FAFAFA',
-  muted: '#8F8F8F',
-  border: '#242424',
+  // Off-white, not pure white: full white on near-black glows and smears, which tires the eyes in a
+  // dark theme. Still 17:1 on the page.
+  text: '#EDEDED',
+  // Secondary text carries the smallest sizes (times, hints, captions, axis labels), so it gets more
+  // than the AA minimum: AAA (7:1) on the page and cards, while staying clearly dimmer than `text`.
+  muted: '#A3A3A3',
+  border: '#242424', // dividers and card edges: decorative, so deliberately quiet
+  outline: '#6B6B6B', // the edge of an input, which must be seen to find the field
   accent: '#D4FF3A',
   accentPressed: '#B7E01C',
   accentSoft: '#1B2108', // a faint accent wash for selected states and avatars
