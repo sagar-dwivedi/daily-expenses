@@ -3,7 +3,13 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { migrateDbIfNeeded } from './database';
 import { moveExpenseToPreviousDay } from './expenses';
 import { memoryDb } from './memoryDb';
-import { isSyncFailing, restoreExpenses, syncPendingExpenses } from './sync';
+import {
+  isSyncFailing,
+  restoreExpenses,
+  subscribeSyncStatus,
+  syncPendingExpenses,
+  uploadCount,
+} from './sync';
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'new-id' }));
 
@@ -134,6 +140,21 @@ describe('syncPendingExpenses', () => {
     await syncPendingExpenses(db, 'user-1');
 
     expect(isSyncFailing()).toBe(false);
+  });
+
+  it('tells the UI after an upload, but not after a pass with nothing to send', async () => {
+    const listener = jest.fn();
+    const unsubscribe = subscribeSyncStatus(listener);
+    const before = uploadCount();
+
+    await syncPendingExpenses(fakeDb([[pendingRow]]).db, 'user-1');
+    expect(uploadCount()).toBe(before + 1);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    await syncPendingExpenses(fakeDb([]).db, 'user-1');
+    expect(uploadCount()).toBe(before + 1);
+    expect(listener).toHaveBeenCalledTimes(1);
+    unsubscribe();
   });
 
   it('sends more than one batch when there are over 100 pending rows', async () => {

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -20,7 +20,7 @@ import { SegmentedControl } from '../components/SegmentedControl';
 import { useDataVersion } from '../db/dataVersion';
 import { backupCounts } from '../db/expenses';
 import { getSupabase } from '../db/supabase';
-import { syncPendingExpenses } from '../db/sync';
+import { subscribeSyncStatus, syncPendingExpenses, uploadCount } from '../db/sync';
 import { useAuthUser, type AuthUser } from '../hooks/useAuthUser';
 import { useSyncFailing } from '../hooks/useSyncFailing';
 import { Observe } from '../observe';
@@ -50,13 +50,14 @@ export default function AccountScreen() {
 function SignedIn({ user }: { user: AuthUser }) {
   const db = useSQLiteContext();
   const failing = useSyncFailing();
+  const uploads = useSyncExternalStore(subscribeSyncStatus, uploadCount);
   const version = useDataVersion(); // a restore landing in the background changes the totals
   const [counts, setCounts] = useState<{ pending: number; total: number } | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Re-count whenever a backup pass succeeds or fails, or the expense data changes.
+  // Re-count whenever a backup uploads something, fails or recovers, or the expense data changes.
   useEffect(() => {
     let active = true;
     backupCounts(db)
@@ -65,7 +66,7 @@ function SignedIn({ user }: { user: AuthUser }) {
     return () => {
       active = false;
     };
-  }, [db, failing, version]);
+  }, [db, failing, uploads, version]);
 
   async function backUpNow() {
     setSyncing(true);
@@ -161,7 +162,7 @@ function SignedIn({ user }: { user: AuthUser }) {
       <ConfirmDialog
         visible={confirming}
         title="Sign out?"
-        message="Your expenses stay on this device. Backup stops until you sign in again."
+        message="Your expenses stay on this device and stop backing up. If you sign in with a different account, they are copied to it."
         confirmLabel="Sign out"
         onConfirm={signOut}
         onCancel={() => setConfirming(false)}
@@ -413,7 +414,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  signOutText: { ...type.body, fontFamily: font.semibold, color: colors.danger },
+  signOutText: { ...type.body, fontFamily: font.semibold, color: colors.text },
   footnote: { ...type.caption, color: colors.muted, marginTop: space.lg },
   error: { ...type.small, color: colors.danger },
   notice: { ...type.small, color: colors.accent },

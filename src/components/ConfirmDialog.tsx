@@ -80,7 +80,8 @@ const styles = StyleSheet.create({
   cancel: { backgroundColor: colors.elevated },
   cancelPressed: { backgroundColor: colors.border },
   cancelText: { ...type.body, fontFamily: font.semibold, color: colors.text },
-  confirm: { backgroundColor: colors.danger },
+  // Neutral, not red: nothing confirmed here loses data.
+  confirm: { backgroundColor: colors.text },
   confirmPressed: { opacity: 0.85 },
   confirmText: { ...type.body, fontFamily: font.semibold, color: colors.background },
 });

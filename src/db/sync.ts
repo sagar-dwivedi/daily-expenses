@@ -23,6 +23,7 @@ let queue: Promise<void> = Promise.resolve();
 // Whether the most recent pass failed. The UI reads this to show that changes
 // are only saved on this device for now.
 let failing = false;
+let uploads = 0; // passes that sent something, so the UI knows to count again
 const listeners = new Set<() => void>();
 
 function setFailing(value: boolean) {
@@ -33,6 +34,10 @@ function setFailing(value: boolean) {
 
 export function isSyncFailing(): boolean {
   return failing;
+}
+
+export function uploadCount(): number {
+  return uploads;
 }
 
 export function subscribeSyncStatus(listener: () => void): () => void {
@@ -62,8 +67,11 @@ export function syncPendingExpenses(db: SQLiteDatabase, userId: string): Promise
       const pushed = await pushPending(db, userId);
       // Only when rows moved: a sync runs on every foreground and would mostly log nothing useful.
       // Counts and timings only, never expense data.
-      if (pushed > 0)
+      if (pushed > 0) {
+        uploads += 1;
+        listeners.forEach((listener) => listener());
         Observe.logEvent('backup.pushed', { attributes: { rows: pushed, durationMs: Date.now() - started } });
+      }
     })
     .then(
       () => setFailing(false),
