@@ -72,6 +72,9 @@ async function backup(db: SQLiteDatabase, userId: string) {
   await restoreExpenses(db, userId);
 }
 
+// Edits are told apart by a millisecond timestamp; a test can make two within one.
+const nextMillisecond = () => new Promise((resolve) => setTimeout(resolve, 2));
+
 const ids = (raw: Raw) =>
   (raw.prepare('SELECT id FROM expenses ORDER BY id').all() as { id: string }[]).map((r) => r.id);
 const cloudIds = (userId: string) =>
@@ -132,6 +135,7 @@ describe('switching accounts', () => {
     await addExpense(db, { amountPaise: 500 });
     await backup(db, 'A');
     await backup(db, 'B');
+    await nextMillisecond();
     await deleteExpense(db, 'id-2');
 
     await backup(db, 'A');
@@ -143,6 +147,7 @@ describe('switching accounts', () => {
     const { db } = await phone();
     await addExpense(db, { amountPaise: 500 });
     await backup(db, 'A');
+    await nextMillisecond();
     await deleteExpense(db, 'id-1');
     await backup(db, 'B');
 
