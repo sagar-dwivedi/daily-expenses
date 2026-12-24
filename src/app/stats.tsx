@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CompareCard } from '../components/CompareCard';
 import { LineChart } from '../components/LineChart';
+import { LoadError } from '../components/LoadError';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { StatRow } from '../components/StatRow';
@@ -39,9 +40,9 @@ const sectionLayout = LinearTransition.springify(motion.duration).dampingRatio(m
 const MIN_POINTS = 7; // the narrowest chart worth drawing
 
 const PERIODS: { key: Period; label: string; title: string }[] = [
-  { key: 'day', label: 'Day', title: 'Last 30 days' },
-  { key: 'week', label: 'Week', title: 'Last 12 weeks' },
-  { key: 'year', label: 'Year', title: 'Last 12 months' },
+  { key: 'day', label: '30 days', title: 'Last 30 days' },
+  { key: 'week', label: '12 weeks', title: 'Last 12 weeks' },
+  { key: 'year', label: '12 months', title: 'Last 12 months' },
 ];
 
 export default function StatsScreen() {
@@ -59,7 +60,9 @@ export default function StatsScreen() {
   // so the chart never pairs new rows with yesterday's buckets.
   const [range, setRange] = useState(() => periodRange('day', new Date()));
   const [chartActive, setChartActive] = useState(false); // a finger is dragging on the chart: pause page scrolling
-  const [scrub, setScrub] = useState<number | null>(null); // the chart point under the finger
+  const [scrub, setScrub] = useState<number | null>(null); // the chart point being read
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0); // goes up on Try again, which reruns both loads
   const [loaded, setLoaded] = useState(false); // avoids flashing the empty state before the first load
   // The comparison cards' totals and the dates they cover, set together so they always agree.
   const [compare, setCompare] = useState(() => ({
@@ -91,11 +94,16 @@ export default function StatsScreen() {
           setLoaded(true);
           markInteractive();
         }
-      })().catch((e) => Observe.reportError(e)); // a failed load leaves the screen as it was
+      })().catch((e) => {
+        Observe.reportError(e);
+        if (active) setFailed(true); // shown only if nothing has loaded yet; otherwise the screen stays as it was
+      });
       return () => {
         active = false;
       };
-    }, [db, period, markInteractive, version]),
+      // `attempt` is a deliberate trigger: Try again.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [db, period, markInteractive, version, attempt]),
   );
 
   // Comparison widget: today vs the same time last week, and this week so far vs
@@ -112,13 +120,16 @@ export default function StatsScreen() {
         }));
         const [dayNow, dayPrev, weekNow, weekPrev] = await totalsBetween(db, spans);
         if (active) setCompare({ ready: true, dayNow, dayPrev, weekNow, weekPrev, dates: c });
-      })().catch((e) => Observe.reportError(e)); // a failed load leaves the screen as it was
+      })().catch((e) => {
+        Observe.reportError(e);
+        if (active) setFailed(true);
+      });
       return () => {
         active = false;
       };
-      // `version` is a deliberate trigger: reload when the expense data changes.
+      // `version` and `attempt` are deliberate triggers: the expense data changed, or Try again.
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [db, version]),
+    }, [db, version, attempt]),
   );
 
   const periodTitle = PERIODS.find((p) => p.key === viewPeriod)?.title ?? '';
@@ -157,17 +168,20 @@ export default function StatsScreen() {
         showsVerticalScrollIndicator={false}
         scrollEnabled={!chartActive}
         alwaysBounceVertical={false}
-        contentContainerStyle={{ paddingBottom: space.xxl }}
+        contentContainerStyle={styles.scrollContent}
       >
         <View style={styles.segmented}>
           <SegmentedControl
             options={PERIODS.map((p) => ({
               key: p.key,
               label: p.label,
-              accessibilityLabel: `${p.label}, ${p.title}`,
+              accessibilityLabel: p.title,
             }))}
             value={period}
-            onChange={setPeriod}
+            onChange={(next) => {
+              setPeriod(next);
+              setScrub(null);
+            }}
           />
         </View>
 
@@ -176,7 +190,7 @@ export default function StatsScreen() {
         {loaded && compare.ready ? (
           <Animated.View entering={FadeIn.duration(motion.fade)}>
             <View style={styles.summary}>
-              {/* While a finger is on the chart, the headline reads that point instead of the period. */}
+              {/* While a chart point is selected, the headline reads it instead of the period. */}
               <Text style={styles.summaryLabel} accessibilityLiveRegion="polite">
                 {scrubbing ? titles[scrub] : periodTitle}
               </Text>
@@ -193,6 +207,7 @@ export default function StatsScreen() {
                 onActiveChange={setChartActive}
                 values={values}
                 labels={labels}
+                selected={scrub}
                 onSelect={setScrub}
                 formatValue={formatPaise}
                 accessibilityLabel={`${periodTitle}, total ${formatPaise(total)}, average ${formatPaise(average)} per ${UNIT[viewPeriod]}, highest ${formatPaise(values[peakIndex])} on ${shown[peakIndex].title}`}
@@ -278,6 +293,13 @@ export default function StatsScreen() {
               <Text style={styles.historyLinkChevron}>›</Text>
             </Pressable>
           </Animated.View>
+        ) : failed ? (
+          <LoadError
+            onRetry={() => {
+              setFailed(false);
+              setAttempt(attempt + 1);
+            }}
+          />
         ) : null}
       </ScrollView>
     </View>
@@ -286,7 +308,10 @@ export default function StatsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.xl },
-  scroll: { flex: 1 },
+  // Runs to the screen edges with the page margin inside it: a scroll view clips its content, and the
+  // chart's end dots sit just past the margin.
+  scroll: { flex: 1, marginHorizontal: -space.xl },
+  scrollContent: { paddingHorizontal: space.xl, paddingBottom: space.xxl },
   segmented: { marginBottom: space.lg },
   summary: { marginBottom: space.lg },
   summaryLabel: { ...type.caption, color: colors.muted },
@@ -307,8 +332,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
   },
   historyLinkText: { ...type.label, color: colors.accent },
   historyLinkChevron: { ...type.headline, color: colors.accent },

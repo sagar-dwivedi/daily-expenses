@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import {
+  GestureDetector,
+  usePanGesture,
+  useSimultaneousGestures,
+  useTapGesture,
+} from 'react-native-gesture-handler';
 import Animated, {
   Easing,
   interpolate,
@@ -119,10 +124,11 @@ type Props = {
   average?: number; // drawn as a dashed reference line
   pinned?: number[]; // indices whose axis label must always show
   onActiveChange?: (active: boolean) => void; // true while a finger is dragging on the chart
-  onSelect?: (index: number | null) => void; // the point under the finger, null when it lifts
+  selected: number | null; // the point being read
+  onSelect: (index: number | null) => void; // a drag clears it on lifting; a tap keeps it until tapped again
 };
 
-// Single-series line chart. Touch anywhere on it to read the nearest point.
+// Single-series line chart. Tap or drag anywhere on it to read the nearest point.
 export function LineChart({
   values,
   labels,
@@ -132,12 +138,12 @@ export function LineChart({
   average,
   pinned = [],
   onActiveChange,
+  selected,
   onSelect,
 }: Props) {
   // Scales with the screen height, within limits; the stats screen scrolls for the rest.
   const HEIGHT = Math.round(Math.min(Math.max(useWindowDimensions().height * 0.22, MIN_HEIGHT), MAX_HEIGHT));
   const [width, setWidth] = useState(0);
-  const [selected, setSelected] = useState<number | null>(null);
   const last = useRef<number | null>(null); // the gesture callbacks read this, not possibly stale state
 
   const max = Math.max(...values, 1);
@@ -179,21 +185,24 @@ export function LineChart({
   useEffect(
     () => () => {
       onActiveChange?.(false);
-      onSelect?.(null);
+      onSelect(null);
     },
     [onActiveChange, onSelect],
   );
 
   // Points are evenly spaced, so the nearest one comes straight from the x position.
+  function indexAt(x: number) {
+    const i = values.length > 1 ? Math.round(((x - PAD) / innerW) * (values.length - 1)) : 0;
+    return Math.min(Math.max(i, 0), values.length - 1);
+  }
+
   function select(x: number) {
     if (values.length === 0) return;
-    const i = values.length > 1 ? Math.round(((x - PAD) / innerW) * (values.length - 1)) : 0;
-    const next = Math.min(Math.max(i, 0), values.length - 1);
+    const next = indexAt(x);
     if (next === last.current) return; // same point: no re-render, no repeat tick
     last.current = next;
     haptics.tick();
-    setSelected(next);
-    onSelect?.(next);
+    onSelect(next);
   }
 
   // The gesture system reports x relative to the chart itself, unlike a responder's locationX,
@@ -210,13 +219,24 @@ export function LineChart({
       select(e.x);
     },
     onUpdate: (e) => select(e.x),
-    onFinalize: () => {
+    // Not onFinalize: that also runs for a touch that never became a drag, and would undo a tap.
+    onDeactivate: () => {
       onActiveChange?.(false);
       last.current = null;
-      setSelected(null);
-      onSelect?.(null);
+      onSelect(null);
     },
   });
+  const tap = useTapGesture({
+    runOnJS: true,
+    maxDistance: 6,
+    onActivate: (e) => {
+      if (values.length === 0) return;
+      const next = indexAt(e.x);
+      haptics.tick();
+      onSelect(next === selected ? null : next);
+    },
+  });
+  const gesture = useSimultaneousGestures(pan, tap);
 
   // Label every `step`-th point counting back from the last one, so today (the
   // last point) is always labelled and the spacing stays even.
@@ -249,7 +269,7 @@ export function LineChart({
 
   return (
     <View onLayout={onLayout} style={styles.wrap}>
-      <GestureDetector gesture={pan}>
+      <GestureDetector gesture={gesture}>
         <View
           style={{ height: HEIGHT }}
           collapsable={false}

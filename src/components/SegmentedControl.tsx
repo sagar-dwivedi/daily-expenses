@@ -68,10 +68,10 @@ const styles = StyleSheet.create({
     top: INSET,
     left: INSET,
     bottom: INSET,
-    backgroundColor: colors.elevated,
+    backgroundColor: colors.accentSoft,
     borderRadius: radius.control - INSET,
   },
   segment: { flex: 1, minHeight: HIT - 2 * INSET, alignItems: 'center', justifyContent: 'center' },
   text: { ...type.label, color: colors.muted },
-  textActive: { color: colors.text },
+  textActive: { color: colors.accent },
 });
