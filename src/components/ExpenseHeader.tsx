@@ -1,22 +1,18 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, HIT, radius, space, type } from '../theme';
-import { formatPaise } from '../utils/money';
+import { countLabel, formatPaise } from '../utils/money';
 
-function todayLabel() {
-  return new Date().toLocaleDateString(undefined, {
+function dateLabel(day: Date) {
+  return day.toLocaleDateString(undefined, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
   });
 }
 
-function countLabel(count: number) {
-  if (count === 0) return 'No expenses yet';
-  return count === 1 ? '1 expense' : `${count} expenses`;
-}
-
 type Props = {
+  today: Date;
   totalPaise: number;
   count: number;
   backupFailing: boolean; // the last backup attempt failed
@@ -27,6 +23,7 @@ type Props = {
 };
 
 export function ExpenseHeader({
+  today,
   totalPaise,
   count,
   backupFailing,
@@ -50,8 +47,7 @@ export function ExpenseHeader({
     <View style={styles.header}>
       <View style={styles.topRow}>
         <Text style={styles.date} numberOfLines={1}>
-          {todayLabel()}
-          {count > 0 ? ` · ${countLabel(count)}` : ''}
+          {dateLabel(today)}
         </Text>
         {chip ? (
           <Pressable

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AppState, Keyboard, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,7 +15,7 @@ import { useExpenses } from '../hooks/useExpenses';
 import { useSyncFailing } from '../hooks/useSyncFailing';
 import { useObserve } from '../observe';
 import { colors, space } from '../theme';
-import { dayKey } from '../utils/history';
+import { dayKey, msToNextDay } from '../utils/history';
 
 // Spending and History have no text fields, so close the keyboard as they open rather than leaving it
 // covering half the screen. Account is left out: it focuses its own email field.
@@ -27,6 +27,7 @@ function openScreen(path: '/stats' | '/history') {
 export default function ExpenseScreen() {
   const insets = useSafeAreaInsets();
   const { markInteractive } = useObserve();
+  const [today, setToday] = useState(() => new Date());
   const {
     expenses,
     totalPaise,
@@ -57,18 +58,30 @@ export default function ExpenseScreen() {
     });
   }, [settled, loaded, markInteractive]);
 
-  // A new day may have started while the app was in the background: bump so "today" moves on.
-  // Only when the day really changed, so a quick app switch doesn't reload the list.
+  // Moves "today" on when a new day starts, whether the app is open at midnight (the timer) or comes
+  // back the next day (timers don't run in the background). Only when the day really changed, so a
+  // quick app switch doesn't reload the list.
   useEffect(() => {
     let day = dayKey(new Date());
-    const subscription = AppState.addEventListener('change', (state) => {
-      const today = dayKey(new Date());
-      if (state === 'active' && today !== day) {
-        day = today;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = () => {
+      const now = new Date();
+      if (dayKey(now) !== day) {
+        day = dayKey(now);
+        setToday(now);
         bumpDataVersion();
       }
+      clearTimeout(timer);
+      timer = setTimeout(check, msToNextDay(now) + 100);
+    };
+    check();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') check();
     });
-    return () => subscription.remove();
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
   }, []);
 
   return (
@@ -81,6 +94,7 @@ export default function ExpenseScreen() {
         behavior="padding"
       >
         <ExpenseHeader
+          today={today}
           totalPaise={totalPaise}
           count={expenses.length}
           backupFailing={syncFailing}

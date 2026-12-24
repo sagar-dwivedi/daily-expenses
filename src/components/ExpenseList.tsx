@@ -8,9 +8,10 @@ import Animated, {
   useAnimatedStyle,
 } from 'react-native-reanimated';
 
+import { useSwipeHint } from '../hooks/useSwipeHint';
 import { colors, font, HIT, motion, radius, space, type } from '../theme';
 import type { Expense } from '../types/expense';
-import { formatPaise } from '../utils/money';
+import { countLabel, formatPaise } from '../utils/money';
 
 type Props = {
   expenses: Expense[];
@@ -81,27 +82,28 @@ function YesterdayAction({ progress, onPress }: { progress: SharedValue<number>;
 }
 
 export function ExpenseList({ expenses, onDelete, onMoveToYesterday, onOpenHistory }: Props) {
+  const hint = useSwipeHint();
+
   return (
     <View style={styles.wrapper}>
       {/* History is one tap from here even on a day with nothing logged yet. */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle} accessibilityRole="header">
-          Today
+        <Text
+          style={styles.sectionTitle}
+          accessibilityRole="header"
+          accessibilityLabel={`Today, ${countLabel(expenses.length)}`}
+        >
+          {expenses.length > 0 ? `Today · ${countLabel(expenses.length)}` : 'Today'}
         </Text>
         <Pressable
           onPress={onOpenHistory}
-          hitSlop={space.md}
-          style={({ pressed }) => pressed && styles.pressed}
+          style={({ pressed }) => [styles.historyButton, pressed && styles.pressed]}
           accessibilityRole="link"
           accessibilityLabel="Open history"
         >
           <Text style={styles.historyLink}>History ›</Text>
         </Pressable>
       </View>
-      {expenses.length > 0 ? (
-        <Text style={styles.hint}>Swipe left to delete, right for yesterday</Text>
-      ) : null}
-
       <Animated.FlatList
         data={expenses}
         itemLayoutAnimation={rowLayout}
@@ -112,6 +114,12 @@ export function ExpenseList({ expenses, onDelete, onMoveToYesterday, onOpenHisto
         // Leave room at the bottom so the undo bar never covers the last row.
         contentContainerStyle={styles.listContent}
         ItemSeparatorComponent={Separator}
+        // Below the rows, so nothing moves when it goes away for good.
+        ListFooterComponent={
+          hint.show && expenses.length > 0 ? (
+            <Text style={styles.hint}>Swipe left to delete, right to move to yesterday</Text>
+          ) : undefined
+        }
         ListEmptyComponent={
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>Nothing logged yet</Text>
@@ -129,6 +137,7 @@ export function ExpenseList({ expenses, onDelete, onMoveToYesterday, onOpenHisto
                 progress={progress}
                 onPress={() => {
                   methods.close();
+                  hint.dismiss();
                   void onMoveToYesterday(item);
                 }}
               />
@@ -138,6 +147,7 @@ export function ExpenseList({ expenses, onDelete, onMoveToYesterday, onOpenHisto
                 progress={progress}
                 onPress={() => {
                   methods.close();
+                  hint.dismiss();
                   void onDelete(item);
                 }}
               />
@@ -185,15 +195,16 @@ const styles = StyleSheet.create({
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'baseline',
-    paddingBottom: space.sm,
+    alignItems: 'center',
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
+  // A full-size target, with the text's right edge still lining up with the page.
+  historyButton: { minHeight: HIT, minWidth: HIT, paddingLeft: space.lg, justifyContent: 'center' },
   historyLink: { ...type.label, color: colors.accent },
   pressed: { opacity: 0.6 },
   sectionTitle: { ...type.caption, color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.8 },
-  hint: { ...type.caption, color: colors.muted, paddingTop: space.sm },
+  hint: { ...type.caption, color: colors.muted, paddingTop: space.lg, textAlign: 'center' },
   swipeContainer: { backgroundColor: colors.background },
   // Leave room at the bottom so the undo bar never covers the last row.
   listContent: { paddingBottom: 96 },

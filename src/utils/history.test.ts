@@ -1,5 +1,5 @@
 import type { Expense } from '../types/expense';
-import { monthItems } from './history';
+import { monthItems, msToNextDay } from './history';
 
 const at = (id: string, date: Date, amountPaise: number): Expense => ({
   id,
@@ -31,5 +31,12 @@ describe('monthItems', () => {
     expect(items[2].label).toMatch(/^Yesterday, /);
     expect(items.flatMap((i) => (i.kind === 'day' ? [i.expenses.length] : []))).toEqual([2, 1, 1]);
     expect(new Set(items.map((i) => i.key)).size).toBe(items.length); // keys are unique
+  });
+});
+
+describe('msToNextDay', () => {
+  it('counts to the next local midnight, across a month end', () => {
+    expect(msToNextDay(new Date(2026, 11, 31, 23, 59, 30))).toBe(30_000);
+    expect(msToNextDay(new Date(2026, 5, 10, 0, 0, 0))).toBe(24 * 60 * 60 * 1000);
   });
 });

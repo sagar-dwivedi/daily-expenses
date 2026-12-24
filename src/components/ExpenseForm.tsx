@@ -23,6 +23,8 @@ export function ExpenseForm({ onAdd }: Props) {
 
   // The button enables only for an amount that will actually save, so there is no error to show for it.
   const paise = parseRupeesToPaise(amount);
+  // A long amount gets smaller text and more room, so its first digits never scroll out of sight.
+  const long = amount.length > 6;
   const canSave = paise !== null && !saving;
 
   async function handleAdd() {
@@ -48,7 +50,11 @@ export function ExpenseForm({ onAdd }: Props) {
       <View style={styles.row}>
         {/* The whole amount area focuses the field, not just the thin line of text. Screen readers skip
             this wrapper and go straight to the input. */}
-        <Pressable style={styles.amountRow} onPress={() => amountRef.current?.focus()} accessible={false}>
+        <Pressable
+          style={[styles.amountRow, long && styles.amountRowLong]}
+          onPress={() => amountRef.current?.focus()}
+          accessible={false}
+        >
           <Text
             style={[styles.currency, amount.length > 0 && styles.currencyActive]}
             maxFontSizeMultiplier={FONT_CAP}
@@ -57,7 +63,7 @@ export function ExpenseForm({ onAdd }: Props) {
           </Text>
           <TextInput
             ref={amountRef}
-            style={styles.amountInput}
+            style={[styles.amountInput, long && styles.amountInputLong]}
             placeholder="0.00"
             placeholderTextColor={colors.muted}
             keyboardType="decimal-pad"
@@ -110,7 +116,11 @@ export function ExpenseForm({ onAdd }: Props) {
           <Text style={[styles.buttonText, !canSave && styles.buttonTextDisabled]}>+</Text>
         </Pressable>
       </View>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive">
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -151,6 +161,8 @@ const styles = StyleSheet.create({
     textAlignVertical: 'center',
     fontVariant: ['tabular-nums'],
   },
+  amountRowLong: { flex: 1.8 },
+  amountInputLong: { fontSize: 20 },
   descriptionInput: {
     ...type.body,
     flex: 1,

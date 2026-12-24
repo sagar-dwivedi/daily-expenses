@@ -6,6 +6,11 @@ export function dayKey(d: Date): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+// How long until the next local day starts.
+export function msToNextDay(now: Date): number {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime();
+}
+
 export type HistoryItem =
   | { kind: 'month'; key: string; label: string; totalPaise: number; count: number }
   | { kind: 'day'; key: string; label: string; totalPaise: number; expenses: Expense[] };
