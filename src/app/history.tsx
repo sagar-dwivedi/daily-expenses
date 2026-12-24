@@ -4,13 +4,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LoadError } from '../components/LoadError';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { useDataVersion } from '../db/dataVersion';
 import { firstExpenseDate, listExpensesBetween } from '../db/expenses';
 import { Observe } from '../observe';
 import { colors, font, HIT, radius, space, type } from '../theme';
 import { monthItems, type HistoryItem } from '../utils/history';
-import { formatPaise } from '../utils/money';
+import { countLabel, formatPaise } from '../utils/money';
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 
@@ -22,62 +23,81 @@ const previousMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth() - 1, 1
 // the middle of a day would give a partial one).
 export default function HistoryScreen() {
   const db = useSQLiteContext();
-  const version = useDataVersion(); // a restore landing in the background starts the list over
+  const version = useDataVersion(); // a restore landing in the background reloads the list
   const insets = useSafeAreaInsets();
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [done, setDone] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0); // goes up on Try again
   const next = useRef<Date | null>(null); // the next month to load; null once the first expense's month is done
   const floor = useRef<Date | null>(null); // the month of the first expense
+  const oldest = useRef<Date | null>(null); // the oldest month on screen, so a reload covers the same ground
   const busy = useRef(false);
-  const generation = useRef(0); // bumped on every restart, so a slow load can't land on the new list
+  const generation = useRef(0); // bumped on every reload, so a slow load can't land on the new list
+
+  // Loads whole months from `month` back: at least as far as `through`, and then on past months with
+  // nothing in them, so one load always brings something (or reaches the first expense).
+  const collect = useCallback(
+    async (month: Date, first: Date, through: Date | null) => {
+      const now = new Date();
+      const found: HistoryItem[] = [];
+      let last = month;
+      while (month >= first && (found.length === 0 || (through && month >= through))) {
+        const to = new Date(month.getFullYear(), month.getMonth() + 1, 1);
+        const rows = await listExpensesBetween(db, month.toISOString(), to.toISOString());
+        if (rows.length > 0) found.push(...monthItems(month, rows, now));
+        last = month;
+        month = previousMonth(month);
+      }
+      return { found, last, next: month >= first ? month : null };
+    },
+    [db],
+  );
 
   const loadMore = useCallback(async () => {
     if (busy.current || !next.current || !floor.current) return;
     busy.current = true;
     const gen = generation.current;
     try {
-      let month = next.current;
-      const now = new Date();
-      const found: HistoryItem[] = [];
-      // Skip months with nothing in them, so one load always brings something (or reaches the end).
-      while (month >= floor.current && found.length === 0) {
-        const to = new Date(month.getFullYear(), month.getMonth() + 1, 1);
-        const rows = await listExpensesBetween(db, month.toISOString(), to.toISOString());
-        if (rows.length > 0) found.push(...monthItems(month, rows, now));
-        month = previousMonth(month);
-      }
+      const page = await collect(next.current, floor.current, null);
       if (gen !== generation.current) return;
-      next.current = month >= floor.current ? month : null;
-      setItems((prev) => [...prev, ...found]);
-      if (!next.current) setDone(true);
+      next.current = page.next;
+      oldest.current = page.last;
+      setItems((prev) => [...prev, ...page.found]);
+      setDone(!page.next);
     } catch (e) {
       Observe.reportError(e); // the list stays as it is; scrolling to the end tries again
     } finally {
       if (gen === generation.current) busy.current = false;
     }
-  }, [db]);
+  }, [collect]);
 
+  // The first load, and a reload whenever the data changes. A reload fetches every month already on
+  // screen and swaps them in together, so the list keeps its scroll position.
   useEffect(() => {
     const gen = ++generation.current;
-    busy.current = false;
+    busy.current = true;
     (async () => {
       const first = await firstExpenseDate(db);
+      const start = first && monthStartOf(first);
+      const page = start && (await collect(monthStartOf(new Date()), start, oldest.current));
       if (gen !== generation.current) return;
-      setItems([]);
-      if (!first) {
-        next.current = floor.current = null;
-        setDone(true);
-        setLoaded(true);
-        return;
-      }
-      floor.current = monthStartOf(first);
-      next.current = monthStartOf(new Date());
-      setDone(false);
-      await loadMore();
-      if (gen === generation.current) setLoaded(true);
-    })().catch((e) => Observe.reportError(e));
-  }, [db, version, loadMore]);
+      floor.current = start;
+      next.current = page?.next ?? null;
+      oldest.current = page?.last ?? null;
+      setItems(page?.found ?? []);
+      setDone(!page?.next);
+      setLoaded(true);
+    })()
+      .catch((e) => {
+        Observe.reportError(e);
+        if (gen === generation.current) setFailed(true); // shown only while there is no list to keep
+      })
+      .finally(() => {
+        if (gen === generation.current) busy.current = false;
+      });
+  }, [db, version, attempt, collect]);
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + space.md, paddingBottom: insets.bottom }]}>
@@ -104,6 +124,13 @@ export default function HistoryScreen() {
                 <Text style={styles.emptyButtonText}>Add an expense</Text>
               </Pressable>
             </View>
+          ) : failed ? (
+            <LoadError
+              onRetry={() => {
+                setFailed(false);
+                setAttempt(attempt + 1);
+              }}
+            />
           ) : undefined
         }
         ListFooterComponent={
@@ -124,7 +151,7 @@ function Row({ item }: { item: HistoryItem }) {
       <View style={styles.month} accessible accessibilityRole="header">
         <View>
           <Text style={styles.monthLabel}>{item.label}</Text>
-          <Text style={styles.monthCount}>{item.count === 1 ? '1 expense' : `${item.count} expenses`}</Text>
+          <Text style={styles.monthCount}>{countLabel(item.count)}</Text>
         </View>
         <Text style={styles.monthTotal}>{formatPaise(item.totalPaise)}</Text>
       </View>
@@ -136,9 +163,7 @@ function Row({ item }: { item: HistoryItem }) {
       <View style={styles.dayHeader} accessible accessibilityRole="header">
         <View style={styles.dayTitle}>
           <Text style={styles.dayLabel}>{item.label}</Text>
-          <Text style={styles.dayCount}>
-            {item.expenses.length === 1 ? '1 expense' : `${item.expenses.length} expenses`}
-          </Text>
+          <Text style={styles.dayCount}>{countLabel(item.expenses.length)}</Text>
         </View>
         <Text style={styles.dayTotal}>{formatPaise(item.totalPaise)}</Text>
       </View>
@@ -178,7 +203,8 @@ const styles = StyleSheet.create({
   },
   monthLabel: { ...type.title, color: colors.text },
   monthCount: { ...type.caption, color: colors.muted },
-  monthTotal: { ...type.label, color: colors.accent, fontVariant: ['tabular-nums'] },
+  // Totals are plain text: the accent is kept for things you can tap or have selected.
+  monthTotal: { ...type.headline, color: colors.text, fontVariant: ['tabular-nums'] },
   day: {
     backgroundColor: colors.card,
     borderRadius: radius.control,
@@ -196,7 +222,7 @@ const styles = StyleSheet.create({
   dayTitle: { flex: 1, marginRight: space.md },
   dayLabel: { ...type.headline, color: colors.text },
   dayCount: { ...type.caption, color: colors.muted },
-  dayTotal: { ...type.headline, color: colors.accent, fontVariant: ['tabular-nums'] },
+  dayTotal: { ...type.headline, color: colors.text, fontVariant: ['tabular-nums'] },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.md },
   rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   rowMain: { flex: 1, marginRight: space.md },
