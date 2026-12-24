@@ -1,0 +1,33 @@
+src/hooks/useSwipeHint.ts
+  s_aa75150ffac285::t_7978aa38491c54 1-29
+src/utils/history.test.ts
+  s_aa75150ffac285::t_7978aa38491c54 2,36-40
+  s_aa75150ffac285::t_cdde4f0284102d 41-42
+src/components/ExpenseHeader.tsx
+  s_aa75150ffac285::t_7978aa38491c54 4,6-7,15,26,50
+src/components/ExpenseForm.tsx
+  s_aa75150ffac285::t_7978aa38491c54 26-27,53-57,66,119-123,164-165
+src/app/index.tsx
+  s_aa75150ffac285::t_7978aa38491c54 3,18,30,61-63,66-71,74-79,81-84,97
+src/components/ExpenseList.tsx
+  s_aa75150ffac285::t_fb3eb73082fbb3 121
+  s_aa75150ffac285::t_7978aa38491c54 11,14,85-86,91-96,100,117-120,122,140,150,198,202-203,207
+src/utils/history.ts
+  s_aa75150ffac285::t_7978aa38491c54 9-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "fadc80d68172054fe307ece285de9474e75eed85",
+  "prompts": {},
+  "sessions": {
+    "s_aa75150ffac285": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae27ef64-c387-4a95-a2f2-c46a83f66eca",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
