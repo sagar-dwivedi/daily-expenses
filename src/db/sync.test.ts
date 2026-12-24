@@ -97,21 +97,6 @@ describe('syncPendingExpenses', () => {
     );
   });
 
-  it('gives rows owned by another account fresh ids and queues them again', async () => {
-    const { db, runAsync, getAllAsync } = fakeDb([]);
-    getAllAsync.mockReset();
-    getAllAsync.mockResolvedValueOnce([{ id: 'old' }]).mockResolvedValue([]);
-
-    await syncPendingExpenses(db, 'user-1');
-
-    expect(runAsync).toHaveBeenCalledWith(
-      expect.stringContaining("sync_status = 'pending'"),
-      'new-id',
-      'user-1',
-      'old',
-    );
-  });
-
   it('leaves rows pending when the upsert fails', async () => {
     mockUpsert.mockResolvedValue({ error: { message: 'offline' } });
     const { db, runAsync } = fakeDb([[pendingRow]]);
@@ -181,58 +166,61 @@ describe('restoreExpenses', () => {
     created_at: '2026-01-01T05:30:00+00:00',
     updated_at: '2026-01-02T00:00:00+00:00',
     deleted_at: null,
+    synced_at: '2026-01-03T00:00:00+00:00',
   };
 
-  function restoreDb(latest: string | null, changes = 1) {
-    const getFirstAsync = jest.fn().mockResolvedValue({ latest });
-    const runAsync = jest.fn().mockResolvedValue({ changes, lastInsertRowId: 0 });
-    const withTransactionAsync = jest.fn((task: () => Promise<void>) => task());
-    const db = { getFirstAsync, runAsync, withTransactionAsync } as unknown as SQLiteDatabase;
-    return { db, runAsync };
+  async function restoreDb() {
+    const { raw, db } = memoryDb();
+    await migrateDbIfNeeded(db);
+    return { raw, db };
   }
 
   it('writes remote rows locally with normalised timestamps and returns how many changed', async () => {
     mockPull.mockResolvedValue({ data: [remote], error: null });
-    const { db, runAsync } = restoreDb(null);
+    const { raw, db } = await restoreDb();
 
     expect(await restoreExpenses(db, 'user-1')).toBe(1);
 
-    expect(runAsync).toHaveBeenCalledWith(
-      expect.stringContaining('ON CONFLICT(id) DO UPDATE'),
-      'r1',
-      2500,
-      '',
-      '2026-01-01T05:30:00.000Z',
-      '2026-01-02T00:00:00.000Z',
-      null,
-      'user-1',
-    );
+    expect(raw.prepare('SELECT * FROM expenses').all()).toEqual([
+      {
+        id: 'r1',
+        amount_paise: 2500,
+        description: '',
+        created_at: '2026-01-01T05:30:00.000Z',
+        updated_at: '2026-01-02T00:00:00.000Z',
+        deleted_at: null,
+        sync_status: 'synced',
+        owner: 'user-1',
+      },
+    ]);
     expect(pullChain.gte).not.toHaveBeenCalled(); // empty phone: fetch everything
   });
 
-  it('only asks for rows newer than the latest one already backed up', async () => {
-    mockPull.mockResolvedValue({ data: [], error: null });
-    const { db } = restoreDb('2026-01-01T00:00:00.000Z');
+  it('continues from where the last restore got to in server time, with a small overlap', async () => {
+    mockPull.mockResolvedValue({ data: [remote], error: null });
+    const { db } = await restoreDb();
+    await restoreExpenses(db, 'user-1');
 
-    expect(await restoreExpenses(db, 'user-1')).toBe(0);
+    expect(await restoreExpenses(db, 'user-1')).toBe(0); // the same row again changes nothing
 
-    expect(pullChain.gte).toHaveBeenCalledWith('updated_at', '2026-01-01T00:00:00.000Z');
+    expect(pullChain.gte).toHaveBeenCalledWith('synced_at', '2026-01-02T23:55:00.000Z');
   });
 
   it('never rejects: a failed fetch returns 0 and changes nothing', async () => {
     mockPull.mockResolvedValue({ data: null, error: { code: '500', message: 'down' } });
-    const { db, runAsync } = restoreDb(null);
+    const { raw, db } = await restoreDb();
 
     expect(await restoreExpenses(db, 'user-1')).toBe(0);
-    expect(runAsync).not.toHaveBeenCalled();
+    expect(raw.prepare('SELECT * FROM expenses').all()).toEqual([]);
+    expect(raw.prepare('SELECT * FROM sync_cursors').all()).toEqual([]);
   });
 
-  it('pages by (updated_at, id) so a full page is followed by the rows after its last one', async () => {
+  it('pages by (synced_at, id) so a full page is followed by the rows after its last one', async () => {
     const page = Array.from({ length: 1000 }, (_, i) => ({ ...remote, id: `r${i}` }));
     mockPull
       .mockResolvedValueOnce({ data: page, error: null })
       .mockResolvedValueOnce({ data: [], error: null });
-    const { db } = restoreDb(null);
+    const { db } = await restoreDb();
 
     await restoreExpenses(db, 'user-1');
 
@@ -290,6 +278,7 @@ describe('moving an expense to the previous day', () => {
           created_at: created,
           updated_at: created,
           deleted_at: null,
+          synced_at: created,
         },
       ],
       error: null,

@@ -10,7 +10,7 @@ describe('migrateDbIfNeeded', () => {
 
     await migrateDbIfNeeded(db);
 
-    expect(version(raw)).toBe(2);
+    expect(version(raw)).toBe(3);
     const columns = raw
       .prepare('PRAGMA table_info(expenses)')
       .all()
@@ -49,7 +49,7 @@ describe('migrateDbIfNeeded', () => {
 
     await migrateDbIfNeeded(db);
 
-    expect(version(raw)).toBe(2);
+    expect(version(raw)).toBe(3);
     expect(raw.prepare('SELECT id, owner FROM expenses ORDER BY id').all()).toEqual([
       { id: 'a', owner: 'legacy' },
       { id: 'b', owner: 'legacy' },

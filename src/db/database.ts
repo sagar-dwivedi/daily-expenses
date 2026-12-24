@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 3;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase) {
   await db.execAsync('PRAGMA journal_mode = WAL');
@@ -32,6 +32,25 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
       await db.execAsync(`
         ALTER TABLE expenses ADD COLUMN owner TEXT;
         UPDATE expenses SET owner = 'legacy';
+      `);
+    }
+
+    if (currentVersion < 3) {
+      // sync_cursors: how far each account's restore has read, in server time.
+      // expense_ids: the id an expense has under each account it was backed up to. `origin` ties those
+      // ids together; synced_version is the updated_at that was in the cloud when the account was left.
+      await db.execAsync(`
+        CREATE TABLE sync_cursors (
+          user_id TEXT PRIMARY KEY NOT NULL,
+          synced_at TEXT NOT NULL
+        );
+        CREATE TABLE expense_ids (
+          id TEXT PRIMARY KEY NOT NULL,
+          origin TEXT NOT NULL,
+          owner TEXT NOT NULL,
+          synced_version TEXT,
+          UNIQUE (origin, owner)
+        );
       `);
     }
 

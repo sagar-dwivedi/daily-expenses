@@ -76,29 +76,56 @@ export function syncPendingExpenses(db: SQLiteDatabase, userId: string): Promise
 }
 
 // Rows last backed up under another account (or the old anonymous user) can't be written by this
-// one: row-level security rejects an upsert onto an id someone else owns. Give them fresh ids and
-// queue them again, so signing in uploads everything on this device to the new account.
+// one: row-level security rejects an upsert onto an id someone else owns. Give them this account's
+// ids, so signing in uploads everything on this device to it. An account signed into before gets the
+// ids it already had, so its cloud copies are updated rather than duplicated; rows unchanged since
+// then stay synced, so they can't overwrite an edit made meanwhile on another device.
 async function rekeyForeignRows(db: SQLiteDatabase, userId: string) {
-  const rows = await db.getAllAsync<{ id: string }>(
-    'SELECT id FROM expenses WHERE owner IS NOT NULL AND owner != ?',
-    userId,
-  );
-  if (rows.length === 0) return;
-  await serialized(() =>
-    db.withTransactionAsync(async () => {
-      for (const { id } of rows) {
-        await db.runAsync(
-          `UPDATE expenses SET id = ?, owner = ?, sync_status = 'pending' WHERE id = ?`,
-          Crypto.randomUUID(),
+  await serialized(async () => {
+    const rows = await db.getAllAsync<{
+      id: string;
+      owner: string;
+      updated_at: string;
+      sync_status: 'pending' | 'synced';
+    }>(
+      'SELECT id, owner, updated_at, sync_status FROM expenses WHERE owner IS NOT NULL AND owner != ?',
+      userId,
+    );
+    if (rows.length === 0) return;
+    const remember = `INSERT OR REPLACE INTO expense_ids (id, origin, owner, synced_version) VALUES (?, ?, ?, ?)`;
+    await db.withTransactionAsync(async () => {
+      for (const row of rows) {
+        const link = await db.getFirstAsync<{ origin: string }>(
+          'SELECT origin FROM expense_ids WHERE id = ?',
+          row.id,
+        );
+        const origin = link?.origin ?? row.id;
+        const left = row.sync_status === 'synced' ? row.updated_at : null;
+        await db.runAsync(remember, row.id, origin, row.owner, left);
+
+        const known = await db.getFirstAsync<{ id: string; synced_version: string | null }>(
+          'SELECT id, synced_version FROM expense_ids WHERE origin = ? AND owner = ?',
+          origin,
           userId,
+        );
+        const id = known?.id ?? Crypto.randomUUID();
+        if (!known) await db.runAsync(remember, id, origin, userId, null);
+        await db.runAsync(
+          'UPDATE expenses SET id = ?, owner = ?, sync_status = ? WHERE id = ?',
           id,
+          userId,
+          known?.synced_version === row.updated_at ? 'synced' : 'pending',
+          row.id,
         );
       }
-    }),
-  );
+    });
+  });
 }
 
 const PULL_PAGE = 1000;
+// Each restore re-reads this much before its saved position: a write stamped slightly earlier can
+// become visible slightly later. Rows already here are left alone, so reading them again is harmless.
+const PULL_OVERLAP_MS = 5 * 60 * 1000;
 
 type RemoteRow = {
   id: string;
@@ -107,6 +134,7 @@ type RemoteRow = {
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+  synced_at: string; // set by the server on every write
 };
 
 // Postgres hands timestamps back as "2026-01-01T00:00:00+00:00"; the local database stores and
@@ -114,13 +142,16 @@ type RemoteRow = {
 const iso = (value: string) => new Date(value).toISOString();
 
 // Copies this account's expenses from Supabase into the local database: a new phone gets its
-// history back, and edits made on another device arrive. Only rows newer than the latest one
-// already backed up are fetched. A local row with unsent changes is never overwritten, and a
+// history back, and edits made on another device arrive. Only rows the server stored since this
+// account's last restore here are fetched; the first restore fetches everything. A local row with unsent changes is never overwritten, and a
 // remote row only replaces a local one that is older. Returns how many local rows changed;
 // never rejects, so a failure just means the next call tries again.
 export async function restoreExpenses(db: SQLiteDatabase, userId: string): Promise<number> {
   const started = Date.now();
-  const run = queue.then(() => pullRemote(db, userId));
+  const run = queue
+    // Usually done by the sync before this. If that failed, pulling first would bring in second copies.
+    .then(() => rekeyForeignRows(db, userId))
+    .then(() => pullRemote(db, userId));
   queue = run.then(
     () => undefined,
     () => undefined,
@@ -142,30 +173,33 @@ export async function restoreExpenses(db: SQLiteDatabase, userId: string): Promi
 
 async function pullRemote(db: SQLiteDatabase, userId: string): Promise<number> {
   const supabase = client();
-  const cursor = await db.getFirstAsync<{ latest: string | null }>(
-    `SELECT MAX(updated_at) AS latest FROM expenses WHERE sync_status = 'synced' AND owner = ?`,
+  const cursor = await db.getFirstAsync<{ synced_at: string }>(
+    'SELECT synced_at FROM sync_cursors WHERE user_id = ?',
     userId,
   );
   let changed = 0;
-  // Keyset paging on (updated_at, id): each page starts after the last row of the previous one, so
+  // Keyset paging on (synced_at, id): each page starts after the last row of the previous one, so
   // it stays fast and never skips or repeats a row (offset paging does both on a changing table).
   let after: RemoteRow | null = null;
   while (true) {
     let query = supabase.from('expenses').select('*').eq('user_id', userId);
     if (after) {
       query = query.or(
-        `updated_at.gt.${after.updated_at},and(updated_at.eq.${after.updated_at},id.gt.${after.id})`,
+        `synced_at.gt.${after.synced_at},and(synced_at.eq.${after.synced_at},id.gt.${after.id})`,
       );
-    } else if (cursor?.latest) {
-      query = query.gte('updated_at', cursor.latest);
+    } else if (cursor) {
+      const from = new Date(new Date(cursor.synced_at).getTime() - PULL_OVERLAP_MS).toISOString();
+      query = query.gte('synced_at', from);
     }
     const { data, error } = await query
-      .order('updated_at')
+      .order('synced_at')
       .order('id')
       .limit(PULL_PAGE)
       .overrideTypes<RemoteRow[], { merge: false }>();
     if (error) throw error;
     const rows = data ?? [];
+    if (rows.length === 0) return changed;
+    const last = rows[rows.length - 1];
 
     await serialized(() =>
       db.withTransactionAsync(async () => {
@@ -192,10 +226,16 @@ async function pullRemote(db: SQLiteDatabase, userId: string): Promise<number> {
           );
           changed += result.changes;
         }
+        // Saved with the rows, so an interrupted restore continues from the last complete page.
+        await db.runAsync(
+          'INSERT OR REPLACE INTO sync_cursors (user_id, synced_at) VALUES (?, ?)',
+          userId,
+          iso(last.synced_at),
+        );
       }),
     );
     if (rows.length < PULL_PAGE) return changed;
-    after = rows[rows.length - 1];
+    after = last;
   }
 }
 
