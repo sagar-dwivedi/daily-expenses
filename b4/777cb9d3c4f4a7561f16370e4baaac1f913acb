@@ -1,0 +1,37 @@
+src/utils/stats.ts
+  s_3c32c26f8daa1d::t_ee5edb36fd0acb 148-158
+src/utils/stats.test.ts
+  s_3c32c26f8daa1d::t_ee5edb36fd0acb 6,196-207
+  s_3c32c26f8daa1d::t_1fa01af204ffe1 208-209
+src/components/SegmentedControl.tsx
+  s_3c32c26f8daa1d::t_ec09bc8c5ecb0d 5,46,59-60,78-80
+src/app/(tabs)/stats.tsx
+  s_3c32c26f8daa1d::t_ec09bc8c5ecb0d 7,9,213-223,225-226,228-249,339-344,347-348,359,367
+  s_3c32c26f8daa1d::t_ee5edb36fd0acb 23,170,275
+src/app/(tabs)/history.tsx
+  s_3c32c26f8daa1d::t_ec09bc8c5ecb0d 125-129
+  s_3c32c26f8daa1d::t_d02cc2d4d14b25 4,15
+src/components/EmptyState.tsx
+  s_3c32c26f8daa1d::t_ec09bc8c5ecb0d 1,3,7-8,16-20,31-39
+src/components/StatRow.tsx
+  s_3c32c26f8daa1d::t_ec09bc8c5ecb0d 3,32,41
+src/components/BarChart.tsx
+  s_3c32c26f8daa1d::t_02ee5d56425452 205-214
+  s_3c32c26f8daa1d::t_ec09bc8c5ecb0d 1-204,215-327
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "b4777cb9d3c4f4a7561f16370e4baaac1f913acb",
+  "prompts": {},
+  "sessions": {
+    "s_3c32c26f8daa1d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "938f8707-b769-41ec-89d1-a0a67c68db30",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
