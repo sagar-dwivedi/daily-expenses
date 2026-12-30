@@ -48,7 +48,13 @@ export function SegmentedControl<T extends string>({
             accessibilityLabel={o.accessibilityLabel ?? o.label}
             accessibilityState={{ selected: active }}
           >
-            <Text style={[styles.text, active && styles.textActive]}>{o.label}</Text>
+            <Text
+              style={[styles.text, active && styles.textActive]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.3}
+            >
+              {o.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -74,9 +80,11 @@ const useStyles = themed((colors) =>
       bottom: INSET,
       backgroundColor: colors.thumb,
       borderRadius: radius.pill,
+      boxShadow: '0 2px 6px rgba(0, 0, 0, 0.1)',
     },
     segment: { flex: 1, minHeight: HEIGHT - 2 * INSET, alignItems: 'center', justifyContent: 'center' },
-    text: { ...type.small, color: colors.muted },
-    textActive: { ...type.label, color: colors.text },
+    // As on iOS, the thumb and the weight mark the choice, not the colour: grey would look disabled.
+    text: { ...type.small, color: colors.text },
+    textActive: { ...type.label },
   }),
 );
