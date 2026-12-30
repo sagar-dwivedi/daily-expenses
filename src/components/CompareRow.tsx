@@ -31,10 +31,10 @@ export function CompareRow({ title, subtitle, current, previous, baseline, basel
       accessibilityLabel={`${title}, ${subtitle}: ${formatPaise(current)}. ${change ? `${change.text}, compared with ${baseline}, ${baselineSpan}` : NO_BASELINE}`}
     >
       <View style={styles.text}>
-        <Text style={styles.label} numberOfLines={1}>
+        <Text style={styles.label} numberOfLines={2}>
           {title}
         </Text>
-        <Text style={styles.note} numberOfLines={1}>
+        <Text style={styles.note} numberOfLines={2}>
           {change ? `vs ${baselineSpan}` : NO_BASELINE}
         </Text>
       </View>

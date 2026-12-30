@@ -8,10 +8,10 @@ export function StatRow({ label, value, note }: { label: string; value: string; 
   return (
     <View style={styles.row} accessible accessibilityLabel={`${label}: ${value}, ${note}`}>
       <View style={styles.text}>
-        <Text style={styles.label} numberOfLines={1}>
+        <Text style={styles.label} numberOfLines={2}>
           {label}
         </Text>
-        <Text style={styles.note} numberOfLines={1}>
+        <Text style={styles.note} numberOfLines={2}>
           {note}
         </Text>
       </View>
