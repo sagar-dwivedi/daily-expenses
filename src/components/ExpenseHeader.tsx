@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown, FadeOutUp, LayoutAnimationConfig } from 'react-native-reanimated';
 
-import { HIT, radius, space, type, themed } from '../theme';
+import { HIT, motion, radius, space, type, themed } from '../theme';
 import { countLabel, formatPaise } from '../utils/money';
 
 function dateLabel(day: Date) {
@@ -78,17 +79,26 @@ export function ExpenseHeader({
 
       <Text style={styles.date}>{dateLabel(today)}</Text>
 
-      {/* One line that shrinks for large amounts instead of wrapping. */}
-      <Text
-        style={styles.total}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.5}
-        accessibilityLabel={`Today's spending, ${total}, ${countLabel(count)}`}
-      >
-        {total.slice(0, dot)}
-        <Text style={styles.cents}>{total.slice(dot)}</Text>
-      </Text>
+      {/* As on iOS, a changed total rolls into place: the old figure leaves upwards as the new one rises. */}
+      <LayoutAnimationConfig skipEntering>
+        <Animated.View
+          key={total}
+          entering={FadeInDown.springify(motion.duration).dampingRatio(motion.dampingRatio)}
+          exiting={FadeOutUp.duration(motion.fade)}
+        >
+          {/* One line that shrinks for large amounts instead of wrapping. */}
+          <Text
+            style={styles.total}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
+            accessibilityLabel={`Today's spending, ${total}, ${countLabel(count)}`}
+          >
+            {total.slice(0, dot)}
+            <Text style={styles.cents}>{total.slice(dot)}</Text>
+          </Text>
+        </Animated.View>
+      </LayoutAnimationConfig>
     </View>
   );
 }

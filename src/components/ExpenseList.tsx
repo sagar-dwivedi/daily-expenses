@@ -1,5 +1,13 @@
 import { useRef } from 'react';
-import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import {
+  type FlatListInstance,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import ReanimatedSwipeable, {
   SwipeDirection,
   type SwipeableMethods,
@@ -23,6 +31,7 @@ import { useTabBarSpace } from '../hooks/useTabBarSpace';
 import { font, HIT, motion, radius, space, type, themed, useColors } from '../theme';
 import type { Expense } from '../types/expense';
 import { countLabel, formatPaise } from '../utils/money';
+import { ScrollToTop } from './ScrollToTop';
 
 type Props = {
   expenses: Expense[];
@@ -35,6 +44,9 @@ const icons = {
   right: require('../../assets/swipe/trash.png'),
 };
 
+const receipt = require('../../assets/receipt.png');
+
+const FADE = space.xxl; // also the gap above the list, so at rest nothing is faded
 const SLOT = 76; // room for the button when a row rests open
 const FULL_SWIPE = 0.5; // of the screen's width: letting go beyond this does the action
 
@@ -216,6 +228,8 @@ function ExpenseRow({ item, first, last, onDelete, onMoveToYesterday, onOpening,
 export function ExpenseList({ expenses, onDelete, onMoveToYesterday }: Props) {
   const styles = useStyles();
   const hint = useSwipeHint();
+  const colors = useColors();
+  const list = useRef<FlatListInstance>(null);
   const { clearance } = useTabBarSpace();
   // One row open at a time, and none while scrolling.
   const open = useRef<SwipeableMethods>(null);
@@ -226,26 +240,32 @@ export function ExpenseList({ expenses, onDelete, onMoveToYesterday }: Props) {
 
   return (
     <View style={styles.wrapper}>
-      {expenses.length > 0 ? (
-        <Text
-          style={styles.sectionTitle}
-          accessibilityRole="header"
-          accessibilityLabel={`Today, ${countLabel(expenses.length)}`}
-        >
-          {countLabel(expenses.length)}
-        </Text>
-      ) : null}
+      <ScrollToTop target={list} />
       <Animated.FlatList
+        ref={list}
         data={expenses}
         itemLayoutAnimation={rowLayout}
         // Rows already there when the screen opens just appear; only changes animate.
         skipEnteringExitingAnimations
         keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        fadingEdgeLength={{ start: FADE, end: 0 }} // rows melt away under the add card instead of being cut off
         onScrollBeginDrag={() => closeOthers(null)}
         // Leave room at the bottom so the undo bar and the tab bar never cover the last row.
-        contentContainerStyle={{ paddingBottom: UNDO_ROOM + clearance }}
+        contentContainerStyle={{ paddingTop: FADE, paddingBottom: UNDO_ROOM + clearance }}
         ItemSeparatorComponent={Separator}
+        ListHeaderComponent={
+          expenses.length > 0 ? (
+            <Text
+              style={styles.sectionTitle}
+              accessibilityRole="header"
+              accessibilityLabel={`Today, ${countLabel(expenses.length)}`}
+            >
+              {countLabel(expenses.length)}
+            </Text>
+          ) : undefined
+        }
         // Below the rows, so nothing moves when it goes away for good.
         ListFooterComponent={
           hint.show && expenses.length > 0 ? (
@@ -254,8 +274,9 @@ export function ExpenseList({ expenses, onDelete, onMoveToYesterday }: Props) {
         }
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>Nothing logged yet</Text>
-            <Text style={styles.emptyBody}>Type an amount above and tap + to add your first expense.</Text>
+            <Image source={receipt} style={styles.emptyIcon} tintColor={colors.muted} />
+            <Text style={styles.emptyTitle}>No Expenses Today</Text>
+            <Text style={styles.emptyBody}>Enter an amount above and tap + to add one.</Text>
           </View>
         }
         renderItem={({ item, index }) => (
@@ -328,6 +349,7 @@ const useStyles = themed((colors) =>
     rowTime: { ...type.caption, color: colors.muted },
     rowAmount: { ...type.body, fontFamily: font.semibold, color: colors.text, fontVariant: ['tabular-nums'] },
     empty: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: space.xxl },
+    emptyIcon: { width: 52, height: 52, marginBottom: space.md },
     emptyTitle: { ...type.title3, color: colors.text },
     emptyBody: { ...type.small, color: colors.muted, marginTop: space.xs, textAlign: 'center' },
   }),

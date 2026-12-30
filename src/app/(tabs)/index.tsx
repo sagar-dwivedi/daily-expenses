@@ -119,7 +119,7 @@ const useStyles = themed((colors) =>
       paddingHorizontal: space.xl,
     },
     content: { flex: 1 },
-    list: { flex: 1, marginTop: space.xl },
+    list: { flex: 1 },
     listArea: { flex: 1, backgroundColor: colors.background },
   }),
 );
