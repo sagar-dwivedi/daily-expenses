@@ -40,9 +40,9 @@ export function UndoBar({ change, blurTarget, onUndo, onExpire }: Props) {
     >
       <Glass blurTarget={blurTarget} />
       <Text style={styles.message} numberOfLines={1}>
-        {change.kind === 'delete' ? 'Deleted' : 'Moved'} {formatPaise(expense.amountPaise)}
+        {/* What happened comes first, so a long note or amount is what gets cut off. */}
+        {change.kind === 'delete' ? 'Deleted' : 'Moved to yesterday ·'} {formatPaise(expense.amountPaise)}
         {expense.description ? ` · ${expense.description}` : ''}
-        {change.kind === 'move' ? ' to yesterday' : ''}
       </Text>
       <Pressable onPress={onUndo} accessibilityRole="button" style={styles.undoButton}>
         <Text style={styles.undo}>Undo</Text>

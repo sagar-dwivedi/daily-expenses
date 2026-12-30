@@ -32,10 +32,13 @@ import { HIT, motion, radius, space, type, themed, useColors } from '../theme';
 import type { Expense } from '../types/expense';
 import { countLabel, formatPaise } from '../utils/money';
 import { EmptyState } from './EmptyState';
+import { LoadError } from './LoadError';
 import { ScrollToTop } from './ScrollToTop';
 
 type Props = {
   expenses: Expense[];
+  failed: boolean; // the first load failed, so an empty list doesn't mean no expenses
+  onRetry: () => void;
   onDelete: (expense: Expense) => Promise<boolean>;
   onMoveToYesterday: (expense: Expense) => Promise<boolean>;
 };
@@ -120,7 +123,7 @@ function SwipeAction({ side, translation, leaving, label, onPress, onPull }: Act
   );
 }
 
-type RowProps = Omit<Props, 'expenses'> & {
+type RowProps = Pick<Props, 'onDelete' | 'onMoveToYesterday'> & {
   item: Expense;
   first: boolean;
   last: boolean;
@@ -224,7 +227,7 @@ function ExpenseRow({ item, first, last, onDelete, onMoveToYesterday, onOpening,
   );
 }
 
-export function ExpenseList({ expenses, onDelete, onMoveToYesterday }: Props) {
+export function ExpenseList({ expenses, failed, onRetry, onDelete, onMoveToYesterday }: Props) {
   const styles = useStyles();
   const hint = useSwipeHint();
   const list = useRef<FlatListInstance>(null);
@@ -271,7 +274,13 @@ export function ExpenseList({ expenses, onDelete, onMoveToYesterday }: Props) {
             <Text style={styles.hint}>Swipe left to delete, right to move to yesterday</Text>
           ) : undefined
         }
-        ListEmptyComponent={<EmptyState title="No Expenses Today" body="Enter an amount above to add one." />}
+        ListEmptyComponent={
+          failed ? (
+            <LoadError onRetry={onRetry} />
+          ) : (
+            <EmptyState title="No Expenses Today" body="Enter an amount above to add one." />
+          )
+        }
         renderItem={({ item, index }) => (
           <ExpenseRow
             item={item}

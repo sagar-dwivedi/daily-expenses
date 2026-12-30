@@ -48,7 +48,7 @@ export function useExpenses() {
           setExpenses(rows);
           setLoaded(true);
         })
-        .catch((e) => Observe.reportError(e)) // the screen stays empty rather than the splash hanging
+        .catch((e) => Observe.reportError(e)) // the screen offers a retry rather than the splash hanging
         .finally(() => setSettled(true));
       return () => {
         active = false;

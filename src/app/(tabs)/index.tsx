@@ -102,7 +102,13 @@ export default function ExpenseScreen() {
         {/* The undo bar floats over the bottom of this area, so it rises with the keyboard. */}
         <View style={styles.list}>
           <BlurTargetView ref={listArea} style={styles.listArea}>
-            <ExpenseList expenses={expenses} onDelete={remove} onMoveToYesterday={moveToYesterday} />
+            <ExpenseList
+              expenses={expenses}
+              failed={settled && !loaded}
+              onRetry={bumpDataVersion}
+              onDelete={remove}
+              onMoveToYesterday={moveToYesterday}
+            />
           </BlurTargetView>
           <UndoBar blurTarget={listArea} change={lastChange} onUndo={undo} onExpire={dismissUndo} />
         </View>
