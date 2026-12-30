@@ -206,8 +206,10 @@ const useStyles = themed((colors) =>
     content: { paddingHorizontal: GUTTER },
     month: {
       flexDirection: 'row',
+      flexWrap: 'wrap', // at large text sizes the total moves to its own line instead of off the screen
       justifyContent: 'space-between',
       alignItems: 'baseline',
+      columnGap: space.md,
       paddingTop: space.xl,
     },
     laterMonth: { paddingTop: 32 }, // more than between days, so a new month stands out
@@ -218,7 +220,9 @@ const useStyles = themed((colors) =>
     day: { marginTop: space.xl },
     dayHeader: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       justifyContent: 'space-between',
+      columnGap: space.md,
       paddingHorizontal: space.lg,
       paddingBottom: space.sm,
     },
