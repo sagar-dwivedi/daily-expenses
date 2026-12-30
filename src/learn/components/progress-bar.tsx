@@ -4,7 +4,6 @@ import { useTheme } from '../theme';
 
 type Props = { done: number; total: number };
 
-/** One segment per step, so the length of the lesson is visible too. */
 export function ProgressBar({ done, total }: Props) {
   const theme = useTheme();
   return (
@@ -13,19 +12,14 @@ export function ProgressBar({ done, total }: Props) {
       accessibilityRole="progressbar"
       accessibilityLabel="Lesson progress"
       accessibilityValue={{ min: 0, max: total, now: done, text: `${done} of ${total} steps` }}
-      style={styles.bar}
+      style={[styles.bar, { backgroundColor: theme.border }]}
     >
-      {Array.from({ length: total }, (_, index) => (
-        <View
-          key={index}
-          style={[styles.segment, { backgroundColor: index < done ? theme.accent : theme.border }]}
-        />
-      ))}
+      <View style={[styles.fill, { backgroundColor: theme.accent, width: `${(done / total) * 100}%` }]} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', gap: 4 },
-  segment: { flex: 1, height: 4, borderRadius: 2 },
+  bar: { height: 4, borderRadius: 2, overflow: 'hidden' },
+  fill: { height: 4, borderRadius: 2 },
 });

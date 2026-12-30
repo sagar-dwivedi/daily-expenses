@@ -13,7 +13,7 @@ import { useTheme } from '../../learn/theme';
 import { ScrollToTop } from '../../components/ScrollToTop';
 import { TabHeader } from '../../components/ScreenHeader';
 import { TabPage } from '../../components/TabPage';
-import { GUTTER, type } from '../../theme';
+import { GUTTER, space, type } from '../../theme';
 
 type Lessons = SectionList<Lesson, (typeof sections)[number]>;
 const AnimatedSectionList = Animated.createAnimatedComponent(SectionList<Lesson, (typeof sections)[number]>);
@@ -59,7 +59,7 @@ export default function LessonList() {
                   accessibilityLabel={`${section.title}, ${finished} of ${section.data.length} lessons done`}
                   style={styles.section}
                 >
-                  <Text style={[styles.sectionTitle, { color: theme.text }]}>{section.title}</Text>
+                  <Text style={[styles.sectionTitle, { color: theme.muted }]}>{section.title}</Text>
                   <Text style={[styles.sectionCount, { color: theme.muted }]}>
                     {finished}/{section.data.length}
                   </Text>
@@ -96,11 +96,10 @@ const styles = StyleSheet.create({
   section: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    gap: 12,
-    paddingHorizontal: GUTTER,
-    paddingTop: 28,
-    paddingBottom: 6,
+    paddingHorizontal: GUTTER + space.lg,
+    paddingTop: space.xl,
+    paddingBottom: space.sm,
   },
-  sectionTitle: { ...type.title3, flex: 1 },
-  sectionCount: { ...type.small, lineHeight: 25, fontVariant: ['tabular-nums'] },
+  sectionTitle: { ...type.label, flex: 1 },
+  sectionCount: { ...type.label, fontVariant: ['tabular-nums'] },
 });

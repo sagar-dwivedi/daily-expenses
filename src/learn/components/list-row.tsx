@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { useTheme } from '../theme';
 import { GUTTER, font, radius, type } from '../../theme';
@@ -49,7 +50,15 @@ export function ListRow({
         { backgroundColor: pressed ? theme.track : theme.surface },
       ]}
     >
-      {!first && <View style={[styles.divider, { backgroundColor: theme.border }]} />}
+      {!first && (
+        <View
+          style={[
+            styles.divider,
+            leading !== undefined && styles.dividerInset,
+            { backgroundColor: theme.border },
+          ]}
+        />
+      )}
       {leading !== undefined && (
         <Text style={[styles.leading, { color: disabled ? theme.muted : theme.accent }]}>{leading}</Text>
       )}
@@ -68,10 +77,18 @@ export function ListRow({
       {trailing && (
         <Text style={[styles.trailing, { color: disabled ? theme.muted : theme.accent }]}>{trailing}</Text>
       )}
-      {!disabled && role === 'button' && (
-        <Text accessible={false} style={[styles.chevron, { color: theme.muted }]}>
-          ›
-        </Text>
+      {!disabled && (
+        <Svg width={12} height={12} viewBox="0 0 12 12">
+          <Path
+            // An arrow out of the app for a link, otherwise a chevron.
+            d={role === 'link' ? 'M2 10 L10 2 M3.5 2 H10 V8.5' : 'M4.5 1 L9.5 6 L4.5 11'}
+            stroke={theme.muted}
+            strokeWidth={1.8}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+          />
+        </Svg>
       )}
     </Pressable>
   );
@@ -81,7 +98,7 @@ const styles = StyleSheet.create({
   row: {
     minHeight: 52,
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     gap: 14,
     marginHorizontal: GUTTER,
     paddingHorizontal: 16,
@@ -90,7 +107,8 @@ const styles = StyleSheet.create({
   first: { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
   last: { borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
   // Starts at the text, as iOS does.
-  divider: { position: 'absolute', top: 0, left: 54, right: 0, height: StyleSheet.hairlineWidth },
+  divider: { position: 'absolute', top: 0, left: 16, right: 0, height: StyleSheet.hairlineWidth },
+  dividerInset: { left: 54 },
   leading: {
     width: 24,
     fontSize: 16,
@@ -103,5 +121,4 @@ const styles = StyleSheet.create({
   highlighted: { fontFamily: font.semibold },
   detail: type.small,
   trailing: { ...type.label, lineHeight: 22, fontVariant: ['tabular-nums'] },
-  chevron: { fontFamily: font.regular, fontSize: 22, lineHeight: 22 },
 });

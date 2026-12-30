@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Quiz } from '../lessons/types';
 import { useTheme } from '../theme';
-import { font, radius, type } from '../../theme';
+import { font, radius, space, type } from '../../theme';
 
 type Props = { quiz: Quiz; picked: number | null; onPick: (index: number) => void };
 
@@ -12,9 +12,9 @@ export function QuizBlock({ quiz, picked, onPick }: Props) {
   const wasRight = picked === quiz.answer;
 
   return (
-    <View style={[styles.quiz, { borderColor: theme.border }]}>
+    <View style={styles.quiz}>
       <Text style={[styles.prompt, { color: theme.text }]}>{quiz.prompt}</Text>
-      <View style={styles.options}>
+      <View style={[styles.options, { backgroundColor: theme.surface }]}>
         {quiz.options.map((option, index) => {
           const right = answered && index === quiz.answer;
           const wrong = answered && index === picked && !right;
@@ -22,41 +22,38 @@ export function QuizBlock({ quiz, picked, onPick }: Props) {
           const backgroundColor = right ? theme.correctTint : wrong ? theme.wrongTint : theme.surface;
           const result = right ? ', correct answer' : wrong ? ', your answer, incorrect' : '';
           return (
-            <View key={option} style={styles.clip}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={option + result}
-                accessibilityState={{ disabled: answered, selected: index === picked }}
-                disabled={answered}
-                onPress={() => onPick(index)}
-                style={({ pressed }) => [
-                  styles.option,
-                  {
-                    backgroundColor,
-                    borderColor: pressed ? theme.accent : right || wrong ? color : theme.border,
-                  },
+            <Pressable
+              key={option}
+              accessibilityRole="button"
+              accessibilityLabel={option + result}
+              accessibilityState={{ disabled: answered, selected: index === picked }}
+              disabled={answered}
+              onPress={() => onPick(index)}
+              style={({ pressed }) => [
+                styles.option,
+                { backgroundColor: pressed ? theme.track : backgroundColor },
+              ]}
+            >
+              {index > 0 && <View style={[styles.divider, { backgroundColor: theme.border }]} />}
+              <View
+                style={[
+                  styles.marker,
+                  { borderColor: color, backgroundColor: right || wrong ? color : undefined },
                 ]}
               >
-                <View
-                  style={[
-                    styles.marker,
-                    { borderColor: color, backgroundColor: right || wrong ? color : undefined },
-                  ]}
-                >
-                  <Text style={[styles.markerText, { color: right || wrong ? theme.surface : color }]}>
-                    {right ? '✓' : wrong ? '✕' : String.fromCharCode(65 + index)}
-                  </Text>
-                </View>
-                <Text
-                  style={[
-                    styles.optionText,
-                    { color: answered && !right && !wrong ? theme.muted : theme.text },
-                  ]}
-                >
-                  {option}
+                <Text style={[styles.markerText, { color: right || wrong ? theme.surface : color }]}>
+                  {right ? '✓' : wrong ? '✕' : String.fromCharCode(65 + index)}
                 </Text>
-              </Pressable>
-            </View>
+              </View>
+              <Text
+                style={[
+                  styles.optionText,
+                  { color: answered && !right && !wrong ? theme.muted : theme.text },
+                ]}
+              >
+                {option}
+              </Text>
+            </Pressable>
           );
         })}
       </View>
@@ -76,21 +73,20 @@ export function QuizBlock({ quiz, picked, onPick }: Props) {
 }
 
 const styles = StyleSheet.create({
-  quiz: { gap: 16, marginTop: 8, paddingTop: 24, borderTopWidth: StyleSheet.hairlineWidth },
+  quiz: { gap: space.lg, marginTop: space.md },
   prompt: type.title3,
-  options: { gap: 10 },
-  // Clips the Android ripple to the rounded corners.
-  clip: { borderRadius: radius.card, overflow: 'hidden' },
+  // One grouped card of answers.
+  options: { borderRadius: radius.card, overflow: 'hidden' },
   option: {
     minHeight: 54,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderRadius: radius.card,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
   },
+  // Starts at the text, as iOS does.
+  divider: { position: 'absolute', top: 0, left: 54, right: 0, height: StyleSheet.hairlineWidth },
   marker: {
     minWidth: 26,
     minHeight: 26,

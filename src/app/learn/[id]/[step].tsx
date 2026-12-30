@@ -1,12 +1,9 @@
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
-import { ScreenHeader } from '../../../components/ScreenHeader';
+import { StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 
 import { FooterButton } from '../../../learn/components/footer-button';
-import { ProgressBar } from '../../../learn/components/progress-bar';
+import { LessonPage } from '../../../learn/components/lesson-page';
 import { StepContent } from '../../../learn/components/step-content';
 import { findLesson } from '../../../learn/lessons';
 import { stepLink } from '../../../learn/links';
@@ -17,7 +14,6 @@ import { GUTTER, space, type } from '../../../theme';
 /** One step of a lesson. Each is its own screen, so the system back gesture returns to the previous one. */
 export default function LessonStep() {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id: string; step: string }>();
   const navigation = useNavigation();
   const scroll = useRef<ScrollViewInstance>(null);
@@ -43,41 +39,35 @@ export default function LessonStep() {
   }
 
   return (
-    <View style={styles.screen}>
-      <View style={{ paddingTop: insets.top + space.md, paddingHorizontal: GUTTER }}>
-        <ScreenHeader title={`${number} of ${total}`} />
-      </View>
-      <View style={styles.progress}>
-        <ProgressBar done={number} total={total} />
-      </View>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        ref={scroll}
-        contentContainerStyle={styles.content}
-        // Answering adds the explanation, which can land below the fold.
-        onContentSizeChange={() => {
-          if (picked !== null) scroll.current?.scrollToEnd();
-        }}
-      >
+    <LessonPage
+      title={`${number} of ${total}`}
+      progress={{ done: number, total }}
+      scroller={scroll}
+      // Answering adds the explanation, which can land below the fold.
+      onContentSizeChange={() => {
+        if (picked !== null) scroll.current?.scrollToEnd();
+      }}
+      footer={
+        <FooterButton
+          label={blocked ? 'Answer to continue' : isLast ? 'Finish lesson' : 'Next'}
+          quiet={blocked}
+          // The question can be below the fold, so take the reader to it.
+          onPress={blocked ? () => scroll.current?.scrollToEnd() : next}
+        />
+      }
+    >
+      <View style={styles.content}>
         <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>
           {step.title}
         </Text>
         <StepContent blocks={step.blocks} picked={picked} onPick={setPicked} />
-      </ScrollView>
-      <FooterButton
-        label={blocked ? 'Answer to continue' : isLast ? 'Finish lesson' : 'Next'}
-        quiet={blocked}
-        // The question can be below the fold, so take the reader to it.
-        onPress={blocked ? () => scroll.current?.scrollToEnd() : next}
-      />
-    </View>
+      </View>
+    </LessonPage>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  progress: { paddingHorizontal: GUTTER, paddingVertical: 8 },
-  content: { paddingHorizontal: GUTTER, paddingTop: 16, paddingBottom: 28, gap: 18 },
+  content: { paddingHorizontal: GUTTER, gap: space.xl },
   title: type.title,
   missing: { ...type.reading, padding: 20 },
 });

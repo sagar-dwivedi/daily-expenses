@@ -4,7 +4,7 @@ import { CodeBlock } from '../components/code-block';
 import { QuizBlock } from '../components/quiz-block';
 import type { Block, Term } from '../lessons/types';
 import { useTheme } from '../theme';
-import { font, type } from '../../theme';
+import { radius, space, type } from '../../theme';
 
 type Props = { blocks: Block[]; picked: number | null; onPick: (option: number) => void };
 
@@ -35,15 +35,15 @@ export function StepContent({ blocks, picked, onPick }: Props) {
 function TermList({ terms }: { terms: Term[] }) {
   const theme = useTheme();
   return (
-    <View style={styles.terms}>
+    <View style={[styles.terms, { backgroundColor: theme.surface }]}>
       {terms.map(({ term, detail }, index) => (
         <View
           key={term}
           accessible
           style={[styles.item, index > 0 && styles.divided, { borderColor: theme.border }]}
         >
-          <Text style={[styles.text, styles.term, { color: theme.text }]}>{term}</Text>
-          <Text style={[styles.text, { color: theme.muted }]}>{detail}</Text>
+          <Text style={[styles.term, { color: theme.text }]}>{term}</Text>
+          <Text style={[styles.detail, { color: theme.muted }]}>{detail}</Text>
         </View>
       ))}
     </View>
@@ -52,8 +52,10 @@ function TermList({ terms }: { terms: Term[] }) {
 
 const styles = StyleSheet.create({
   text: type.reading,
-  terms: { marginVertical: -4 },
-  item: { paddingVertical: 12, gap: 2 },
+  // A grouped card, padded on the left only, so the lines between terms run to its edge.
+  terms: { borderRadius: radius.card, paddingLeft: space.lg },
+  item: { paddingVertical: space.md, paddingRight: space.lg, gap: 2 },
   divided: { borderTopWidth: StyleSheet.hairlineWidth },
-  term: { fontFamily: font.semibold },
+  term: type.headline,
+  detail: type.small,
 });

@@ -1,33 +1,54 @@
 import { router } from 'expo-router';
 import type { RefObject } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, type TextStyle, type ViewInstance } from 'react-native';
 import Animated, {
+  type AnimatedStyle,
   interpolate,
   type SharedValue,
   useAnimatedStyle,
   useDerivedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
-import { HIT, radius, space, type, themed } from '../theme';
+import { HIT, radius, space, type, themed, useColors } from '../theme';
 import { Glass } from './Glass';
 
+const BACK = 44; // iOS's bar button
+
 // Back button on the left, centred title: for screens opened over the tabs.
-export function ScreenHeader({ title }: { title: string }) {
+export function ScreenHeader({
+  title,
+  titleStyle,
+}: {
+  title: string;
+  titleStyle?: AnimatedStyle<TextStyle>;
+}) {
   const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.bar}>
       <Pressable
         onPress={() => router.back()}
         accessibilityRole="button"
         accessibilityLabel="Back"
+        hitSlop={(HIT - BACK) / 2}
         style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
       >
-        <Text style={styles.back}>‹</Text>
+        <Svg width={11} height={19} viewBox="0 0 11 19">
+          <Path
+            d="M9.5 1.5 L1.5 9.5 L9.5 17.5"
+            stroke={colors.text}
+            strokeWidth={2.4}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+          />
+        </Svg>
       </Pressable>
-      <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
+      <Animated.Text style={[styles.title, titleStyle]} accessibilityRole="header" numberOfLines={1}>
         {title}
-      </Text>
+      </Animated.Text>
       <View style={styles.spacer} />
     </View>
   );
@@ -41,6 +62,12 @@ export function TabHeader({ title }: { title: string }) {
       {title}
     </Text>
   );
+}
+
+// The frosted backing of a bar at the top of a screen.
+export function BarGlass({ blurTarget }: { blurTarget: RefObject<ViewInstance | null> }) {
+  const styles = useStyles();
+  return <Glass blurTarget={blurTarget} style={styles.barGlass} />;
 }
 
 const BAR = 44; // iOS's bar height below the status bar
@@ -73,7 +100,7 @@ export function CompactTitle({ title, scrollY, blurTarget }: CompactProps) {
       // The large title is the one screen readers get.
       importantForAccessibility="no-hide-descendants"
     >
-      <Glass blurTarget={blurTarget} style={styles.barGlass} />
+      <BarGlass blurTarget={blurTarget} />
       <Animated.Text style={[styles.compactText, text]}>{title}</Animated.Text>
     </Animated.View>
   );
@@ -88,25 +115,22 @@ const useStyles = themed((colors) =>
       minHeight: HIT,
       marginBottom: space.md,
     },
+    // The same glass as the tab bar.
     backButton: {
-      width: HIT,
-      height: HIT,
+      width: BACK,
+      height: BACK,
       borderRadius: radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors.card,
+      paddingRight: 2, // an arrowhead looks centred a little left of the middle
+      backgroundColor: colors.glass,
+      borderWidth: 1,
+      borderColor: colors.glassEdge,
+      boxShadow: '0 2px 12px rgba(0, 0, 0, 0.1)',
     },
     pressed: { opacity: 0.6 },
-    // The glyph sits low and to the right in its box; the offsets centre it in the circle.
-    back: {
-      ...type.largeTitle,
-      color: colors.text,
-      includeFontPadding: false,
-      marginTop: -6,
-      marginRight: 3,
-    },
     title: { ...type.headline, flex: 1, textAlign: 'center', color: colors.text, marginHorizontal: space.md },
-    spacer: { width: HIT },
+    spacer: { width: BACK },
     compact: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
     barGlass: {
       borderRadius: 0,
