@@ -1,0 +1,21 @@
+src/components/CompareRow.tsx
+  s_3c32c26f8daa1d::t_8bb31117aa0fc0 34,37
+src/components/StatRow.tsx
+  s_3c32c26f8daa1d::t_8bb31117aa0fc0 11,14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "38a94e891648489d104775aea5e5493c5eab365f",
+  "prompts": {},
+  "sessions": {
+    "s_3c32c26f8daa1d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "938f8707-b769-41ec-89d1-a0a67c68db30",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
