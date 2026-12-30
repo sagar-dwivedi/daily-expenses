@@ -51,6 +51,7 @@ export default function LessonStep() {
         <ProgressBar done={number} total={total} />
       </View>
       <ScrollView
+        showsVerticalScrollIndicator={false}
         ref={scroll}
         contentContainerStyle={styles.content}
         // Answering adds the explanation, which can land below the fold.

@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   prompt: type.title3,
   options: { gap: 10 },
   // Clips the Android ripple to the rounded corners.
-  clip: { borderRadius: radius.control, overflow: 'hidden' },
+  clip: { borderRadius: radius.card, overflow: 'hidden' },
   option: {
     minHeight: 54,
     flexDirection: 'row',
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderWidth: 1,
-    borderRadius: radius.control,
+    borderRadius: radius.card,
   },
   marker: {
     minWidth: 26,
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   },
   markerText: { ...type.caption, fontFamily: font.semibold },
   optionText: { ...type.body, flex: 1 },
-  why: { padding: 16, gap: 4, borderRadius: radius.control },
+  why: { padding: 16, gap: 4, borderRadius: radius.card },
   verdict: type.headline,
   whyText: type.reading,
 });

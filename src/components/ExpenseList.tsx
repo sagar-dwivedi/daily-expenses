@@ -240,6 +240,7 @@ export function ExpenseList({ expenses, onDelete, onMoveToYesterday }: Props) {
     <View style={styles.wrapper}>
       <ScrollToTop target={list} />
       <Animated.FlatList
+        showsVerticalScrollIndicator={false}
         ref={list}
         data={expenses}
         itemLayoutAnimation={rowLayout}

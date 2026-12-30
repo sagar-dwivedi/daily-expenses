@@ -33,7 +33,7 @@ export default function LessonOverview() {
       <View style={{ paddingTop: insets.top + space.md, paddingHorizontal: GUTTER }}>
         <ScreenHeader title={lesson.title} />
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={styles.intro}>
           <Text style={[styles.text, { color: theme.text }]}>{lesson.outcome}</Text>
           <ProgressBar done={done} total={total} />

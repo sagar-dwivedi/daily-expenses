@@ -34,6 +34,7 @@ export default function LessonList() {
         <>
           <ScrollToTop target={toTop} />
           <AnimatedSectionList
+            showsVerticalScrollIndicator={false}
             onScroll={onScroll}
             ref={scroller}
             sections={sections}

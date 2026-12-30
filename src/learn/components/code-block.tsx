@@ -1,9 +1,8 @@
 import { ScrollView, StyleSheet, Text, useWindowDimensions } from 'react-native';
 
 import { mono, useTheme } from '../theme';
-import { radius } from '../../theme';
+import { GUTTER, radius } from '../../theme';
 
-const SCREEN_MARGIN = 20;
 const PADDING = 14;
 /** Width of one character relative to the font size, in Menlo and Android's monospace. */
 const CHARACTER_WIDTH = 0.602;
@@ -13,14 +12,13 @@ export function CodeBlock({ code }: { code: string }) {
   const theme = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const longest = Math.max(...code.split('\n').map((line) => line.length));
-  const available = width - 2 * (SCREEN_MARGIN + PADDING) - 2;
+  const available = width - 2 * (GUTTER + PADDING) - 2;
   const fitting = available / (longest * CHARACTER_WIDTH * fontScale);
   const fontSize = Math.min(15, Math.max(12, fitting));
 
   return (
     <ScrollView
       horizontal
-      persistentScrollbar={fitting < fontSize}
       style={[styles.block, { backgroundColor: theme.surface, borderColor: theme.border }]}
       contentContainerStyle={styles.content}
     >
@@ -30,7 +28,7 @@ export function CodeBlock({ code }: { code: string }) {
 }
 
 const styles = StyleSheet.create({
-  block: { flexGrow: 0, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.control },
+  block: { flexGrow: 0, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.card },
   content: { padding: PADDING },
   text: { fontFamily: mono },
 });
