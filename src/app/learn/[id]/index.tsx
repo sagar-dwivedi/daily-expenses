@@ -11,7 +11,7 @@ import { findLesson } from '../../../learn/lessons';
 import { stepLink } from '../../../learn/links';
 import { stepsDone, useProgress } from '../../../learn/progress';
 import { useTheme } from '../../../learn/theme';
-import { space, type } from '../../../theme';
+import { GUTTER, space, type } from '../../../theme';
 
 export default function LessonOverview() {
   const theme = useTheme();
@@ -30,7 +30,7 @@ export default function LessonOverview() {
 
   return (
     <View style={styles.screen}>
-      <View style={{ paddingTop: insets.top + space.md, paddingHorizontal: space.xl }}>
+      <View style={{ paddingTop: insets.top + space.md, paddingHorizontal: GUTTER }}>
         <ScreenHeader title={lesson.title} />
       </View>
       <ScrollView contentContainerStyle={styles.content}>
@@ -82,10 +82,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingBottom: 24 },
   text: type.reading,
-  intro: { gap: 16, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16 },
+  intro: { gap: 16, paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: 16 },
   heading: {
     ...type.title3,
-    paddingHorizontal: 20,
+    paddingHorizontal: GUTTER,
     paddingTop: 28,
     paddingBottom: 6,
   },

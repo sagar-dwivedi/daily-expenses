@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '../theme';
-import { radius, type } from '../../theme';
+import { GUTTER, radius, type } from '../../theme';
 
 type Props = {
   label: string;
@@ -34,7 +34,7 @@ export function FooterButton({ label, quiet = false, onPress }: Props) {
 }
 
 const styles = StyleSheet.create({
-  footer: { paddingHorizontal: 20, paddingTop: 12 },
+  footer: { paddingHorizontal: GUTTER, paddingTop: 12 },
   button: {
     minHeight: 50,
     justifyContent: 'center',

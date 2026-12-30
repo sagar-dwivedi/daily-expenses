@@ -15,7 +15,7 @@ import { useDailyReminder } from '../../hooks/useDailyReminder';
 import { useExpenses } from '../../hooks/useExpenses';
 import { useSyncFailing } from '../../hooks/useSyncFailing';
 import { useObserve } from '../../observe';
-import { space, themed } from '../../theme';
+import { GUTTER, space, themed } from '../../theme';
 import { dayKey, msToNextDay } from '../../utils/history';
 
 export default function ExpenseScreen() {
@@ -116,7 +116,7 @@ const useStyles = themed((colors) =>
     screen: {
       flex: 1,
       backgroundColor: colors.background,
-      paddingHorizontal: space.xl,
+      paddingHorizontal: GUTTER,
     },
     content: { flex: 1 },
     list: { flex: 1 },

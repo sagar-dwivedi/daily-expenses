@@ -1,9 +1,8 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useMemo, useRef, useState, useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CompareCard } from '../../components/CompareCard';
 import { LineChart } from '../../components/LineChart';
@@ -12,12 +11,12 @@ import { ScrollToTop } from '../../components/ScrollToTop';
 import { TabHeader } from '../../components/ScreenHeader';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { StatRow } from '../../components/StatRow';
+import { TabPage } from '../../components/TabPage';
 import { useDataVersion } from '../../db/dataVersion';
 import { firstExpenseDate, listExpensesBetween, totalsBetween } from '../../db/expenses';
 import type { Expense } from '../../types/expense';
-import { useTabBarSpace } from '../../hooks/useTabBarSpace';
 import { Observe, useObserve } from '../../observe';
-import { HIT, motion, radius, space, type, themed } from '../../theme';
+import { GUTTER, HIT, motion, radius, space, type, themed } from '../../theme';
 import { formatPaise } from '../../utils/money';
 import {
   bucketsSince,
@@ -51,9 +50,7 @@ export default function StatsScreen() {
   const styles = useStyles();
   const db = useSQLiteContext();
   const version = useDataVersion(); // reload when rows change, e.g. a restore finishing in the background
-  const insets = useSafeAreaInsets();
   const scroller = useRef<ScrollViewInstance>(null);
-  const { clearance } = useTabBarSpace();
   const { markInteractive } = useObserve();
   const [period, setPeriod] = useState<Period>('day');
   // The period `expenses` was loaded for. Everything drawn follows this, not `period`, so tapping a tab
@@ -178,162 +175,169 @@ export default function StatsScreen() {
   const notes = useMemo(() => topNotes(expenses), [expenses]);
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + space.md }]}>
-      <TabHeader title="Spending" />
-      <ScrollToTop target={scroller} />
-      <ScrollView
-        ref={scroller}
-        style={styles.scroll}
-        showsVerticalScrollIndicator={false}
-        scrollEnabled={!chartActive}
-        alwaysBounceVertical={false}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: clearance }]}
-      >
-        <View style={styles.segmented}>
-          <SegmentedControl
-            options={PERIODS.map((p) => ({
-              key: p.key,
-              label: p.label,
-              accessibilityLabel: p.title,
-            }))}
-            value={period}
-            onChange={(next) => {
-              setPeriod(next);
-              setScrub(null);
-            }}
-          />
-        </View>
-
-        {/* Held back until both loads land, so the first frames of the slide-in show no ₹0.00 or empty
-            cards. The queries are quick, so this appears as a short fade, not a wait. */}
-        {loaded && compare.ready ? (
-          <Animated.View entering={FadeIn.duration(motion.fade)}>
-            <View style={styles.summary}>
-              {/* While a chart point is selected, the headline reads it instead of the period. */}
-              <Text style={styles.summaryLabel} accessibilityLiveRegion="polite">
-                {scrubbing ? titles[scrub] : periodTitle}
-              </Text>
-              <Text style={styles.summaryTotal} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
-                {formatPaise(scrubbing ? values[scrub] : total)}
-              </Text>
+    <TabPage title="Spending">
+      {({ onScroll, room }) => (
+        <>
+          <ScrollToTop target={scroller} />
+          <Animated.ScrollView
+            onScroll={onScroll}
+            ref={scroller}
+            style={styles.scroll}
+            showsVerticalScrollIndicator={false}
+            scrollEnabled={!chartActive}
+            alwaysBounceVertical={false}
+            contentContainerStyle={[styles.scrollContent, room]}
+          >
+            <TabHeader title="Spending" />
+            <View style={styles.segmented}>
+              <SegmentedControl
+                options={PERIODS.map((p) => ({
+                  key: p.key,
+                  label: p.label,
+                  accessibilityLabel: p.title,
+                }))}
+                value={period}
+                onChange={(next) => {
+                  setPeriod(next);
+                  setScrub(null);
+                }}
+              />
             </View>
 
-            {hasData ? (
-              <LineChart
-                drawKey={viewPeriod}
-                average={average}
-                pinned={pinned}
-                onActiveChange={setChartActive}
-                values={values}
-                labels={labels}
-                selected={scrub}
-                onSelect={setScrub}
-                formatValue={formatPaise}
-                accessibilityLabel={`${periodTitle}, total ${formatPaise(total)}, average ${formatPaise(average)} per ${UNIT[viewPeriod]}, highest ${formatPaise(values[peakIndex])} on ${shown[peakIndex].title}`}
-              />
-            ) : (
-              <View style={styles.empty}>
-                <Text style={styles.emptyTitle}>No spending in this view</Text>
-                <Text style={styles.emptyBody}>Expenses you add will appear here.</Text>
-                <Pressable
-                  onPress={() => router.navigate('/')}
-                  style={styles.emptyButton}
-                  accessibilityRole="button"
-                  accessibilityLabel="Add an expense"
-                >
-                  <Text style={styles.emptyButtonText}>Add an expense</Text>
-                </Pressable>
-              </View>
-            )}
-
-            <Animated.View layout={sectionLayout} style={styles.compareRow}>
-              <CompareCard
-                title="Today"
-                subtitle={spanLabel(cmp.day.current.start, cmp.day.current.end)}
-                current={compare.dayNow}
-                previous={compare.dayPrev}
-                baseline="last week"
-                baselineSpan={spanLabel(cmp.day.previous.start, cmp.day.previous.end)}
-              />
-              <CompareCard
-                title="This week"
-                subtitle={spanLabel(cmp.week.current.start, cmp.week.current.end)}
-                current={compare.weekNow}
-                previous={compare.weekPrev}
-                baseline="last week"
-                baselineSpan={spanLabel(cmp.week.previous.start, cmp.week.previous.end)}
-              />
-            </Animated.View>
-
-            {hasData ? (
-              <Animated.View layout={sectionLayout} style={[styles.section, styles.group]}>
-                <StatRow
-                  label={`Avg per ${UNIT[viewPeriod]}`}
-                  value={formatPaise(average)}
-                  note={`over ${counted} ${UNIT[viewPeriod]}${counted === 1 ? '' : 's'}`}
-                />
-                <StatRow label="Typical expense" value={formatPaise(median)} note="median" />
-                <StatRow
-                  label="Highest"
-                  value={formatPaise(values[peakIndex])}
-                  note={shown[peakIndex].title}
-                />
-                <StatRow
-                  label={UNIT_PLURAL[viewPeriod]}
-                  value={`${activeCount} of ${counted}`}
-                  note="had spending"
-                />
-              </Animated.View>
-            ) : null}
-
-            {notes.length > 0 ? (
-              <Animated.View layout={sectionLayout} style={styles.section}>
-                <Text style={styles.sectionTitle} accessibilityRole="header">
-                  Top notes
-                </Text>
-                <View style={styles.group}>
-                  {notes.map((n) => (
-                    <StatRow
-                      key={n.note}
-                      label={n.note}
-                      value={formatPaise(n.totalPaise)}
-                      note={n.count === 1 ? '1 time' : `${n.count} times`}
-                    />
-                  ))}
+            {/* Held back until both loads land, so the first frames of the slide-in show no ₹0.00 or empty
+            cards. The queries are quick, so this appears as a short fade, not a wait. */}
+            {loaded && compare.ready ? (
+              <Animated.View entering={FadeIn.duration(motion.fade)}>
+                <View style={styles.summary}>
+                  {/* While a chart point is selected, the headline reads it instead of the period. */}
+                  <Text style={styles.summaryLabel} accessibilityLiveRegion="polite">
+                    {scrubbing ? titles[scrub] : periodTitle}
+                  </Text>
+                  <Text
+                    style={styles.summaryTotal}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.5}
+                  >
+                    {formatPaise(scrubbing ? values[scrub] : total)}
+                  </Text>
                 </View>
-              </Animated.View>
-            ) : null}
 
-            <Pressable
-              onPress={() => router.navigate('/history')}
-              style={({ pressed }) => [styles.group, styles.historyLink, pressed && styles.pressed]}
-              accessibilityRole="link"
-              accessibilityLabel="All expenses"
-            >
-              <Text style={styles.historyLinkText}>All expenses</Text>
-              <Text style={styles.historyLinkChevron}>›</Text>
-            </Pressable>
-          </Animated.View>
-        ) : failed ? (
-          <LoadError
-            onRetry={() => {
-              setFailed(false);
-              setAttempt(attempt + 1);
-            }}
-          />
-        ) : null}
-      </ScrollView>
-    </View>
+                {hasData ? (
+                  <LineChart
+                    drawKey={viewPeriod}
+                    average={average}
+                    pinned={pinned}
+                    onActiveChange={setChartActive}
+                    values={values}
+                    labels={labels}
+                    selected={scrub}
+                    onSelect={setScrub}
+                    formatValue={formatPaise}
+                    accessibilityLabel={`${periodTitle}, total ${formatPaise(total)}, average ${formatPaise(average)} per ${UNIT[viewPeriod]}, highest ${formatPaise(values[peakIndex])} on ${shown[peakIndex].title}`}
+                  />
+                ) : (
+                  <View style={styles.empty}>
+                    <Text style={styles.emptyTitle}>No spending in this view</Text>
+                    <Text style={styles.emptyBody}>Expenses you add will appear here.</Text>
+                    <Pressable
+                      onPress={() => router.navigate('/')}
+                      style={styles.emptyButton}
+                      accessibilityRole="button"
+                      accessibilityLabel="Add an expense"
+                    >
+                      <Text style={styles.emptyButtonText}>Add an expense</Text>
+                    </Pressable>
+                  </View>
+                )}
+
+                <Animated.View layout={sectionLayout} style={styles.compareRow}>
+                  <CompareCard
+                    title="Today"
+                    subtitle={spanLabel(cmp.day.current.start, cmp.day.current.end)}
+                    current={compare.dayNow}
+                    previous={compare.dayPrev}
+                    baseline="last week"
+                    baselineSpan={spanLabel(cmp.day.previous.start, cmp.day.previous.end)}
+                  />
+                  <CompareCard
+                    title="This week"
+                    subtitle={spanLabel(cmp.week.current.start, cmp.week.current.end)}
+                    current={compare.weekNow}
+                    previous={compare.weekPrev}
+                    baseline="last week"
+                    baselineSpan={spanLabel(cmp.week.previous.start, cmp.week.previous.end)}
+                  />
+                </Animated.View>
+
+                {hasData ? (
+                  <Animated.View layout={sectionLayout} style={[styles.section, styles.group]}>
+                    <StatRow
+                      label={`Avg per ${UNIT[viewPeriod]}`}
+                      value={formatPaise(average)}
+                      note={`over ${counted} ${UNIT[viewPeriod]}${counted === 1 ? '' : 's'}`}
+                    />
+                    <StatRow label="Typical expense" value={formatPaise(median)} note="median" />
+                    <StatRow
+                      label="Highest"
+                      value={formatPaise(values[peakIndex])}
+                      note={shown[peakIndex].title}
+                    />
+                    <StatRow
+                      label={UNIT_PLURAL[viewPeriod]}
+                      value={`${activeCount} of ${counted}`}
+                      note="had spending"
+                    />
+                  </Animated.View>
+                ) : null}
+
+                {notes.length > 0 ? (
+                  <Animated.View layout={sectionLayout} style={styles.section}>
+                    <Text style={styles.sectionTitle} accessibilityRole="header">
+                      Top notes
+                    </Text>
+                    <View style={styles.group}>
+                      {notes.map((n) => (
+                        <StatRow
+                          key={n.note}
+                          label={n.note}
+                          value={formatPaise(n.totalPaise)}
+                          note={n.count === 1 ? '1 time' : `${n.count} times`}
+                        />
+                      ))}
+                    </View>
+                  </Animated.View>
+                ) : null}
+
+                <Pressable
+                  onPress={() => router.navigate('/history')}
+                  style={({ pressed }) => [styles.group, styles.historyLink, pressed && styles.pressed]}
+                  accessibilityRole="link"
+                  accessibilityLabel="All expenses"
+                >
+                  <Text style={styles.historyLinkText}>All expenses</Text>
+                  <Text style={styles.historyLinkChevron}>›</Text>
+                </Pressable>
+              </Animated.View>
+            ) : failed ? (
+              <LoadError
+                onRetry={() => {
+                  setFailed(false);
+                  setAttempt(attempt + 1);
+                }}
+              />
+            ) : null}
+          </Animated.ScrollView>
+        </>
+      )}
+    </TabPage>
   );
 }
 
 const useStyles = themed((colors) =>
   StyleSheet.create({
-    screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.xl },
-    // Runs to the screen edges with the page margin inside it: a scroll view clips its content, and the
-    // chart's end dots sit just past the margin.
-    scroll: { flex: 1, marginHorizontal: -space.xl },
-    scrollContent: { paddingHorizontal: space.xl },
+    scroll: { flex: 1 },
+    scrollContent: { paddingHorizontal: GUTTER },
     segmented: { marginBottom: space.lg },
     summary: { marginBottom: space.lg },
     summaryLabel: { ...type.caption, color: colors.muted },

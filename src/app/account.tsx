@@ -24,7 +24,7 @@ import { subscribeSyncStatus, syncPendingExpenses, uploadCount } from '../db/syn
 import { useAuthUser, type AuthUser } from '../hooks/useAuthUser';
 import { useSyncFailing } from '../hooks/useSyncFailing';
 import { Observe } from '../observe';
-import { font, radius, space, type, themed, useColors } from '../theme';
+import { GUTTER, font, radius, space, type, themed, useColors } from '../theme';
 import { friendlyAuthError, isExistingAccount, validateCredentials } from '../utils/authErrors';
 
 export default function AccountScreen() {
@@ -345,7 +345,7 @@ function SignInForm() {
 
 const useStyles = themed((colors) =>
   StyleSheet.create({
-    screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.xl },
+    screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: GUTTER },
     scroll: { flex: 1 },
     card: { gap: space.lg, backgroundColor: colors.card, borderRadius: radius.card, padding: space.lg },
     fields: { gap: space.sm },

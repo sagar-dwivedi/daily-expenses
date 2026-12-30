@@ -1,25 +1,18 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type FlatListInstance,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type FlatListInstance } from 'react-native';
+import Animated from 'react-native-reanimated';
 
+import { EmptyState } from '../../components/EmptyState';
 import { LoadError } from '../../components/LoadError';
 import { ScrollToTop } from '../../components/ScrollToTop';
 import { TabHeader } from '../../components/ScreenHeader';
+import { TabPage } from '../../components/TabPage';
 import { useDataVersion } from '../../db/dataVersion';
 import { firstExpenseDate, listExpensesBetween } from '../../db/expenses';
-import { useTabBarSpace } from '../../hooks/useTabBarSpace';
 import { Observe } from '../../observe';
-import { font, HIT, radius, space, type, themed, useColors } from '../../theme';
+import { GUTTER, font, HIT, radius, space, type, themed, useColors } from '../../theme';
 import { monthItems, type HistoryItem } from '../../utils/history';
 import { countLabel, formatPaise } from '../../utils/money';
 
@@ -36,9 +29,7 @@ export default function HistoryScreen() {
   const colors = useColors();
   const db = useSQLiteContext();
   const version = useDataVersion(); // a restore landing in the background reloads the list
-  const insets = useSafeAreaInsets();
   const scroller = useRef<FlatListInstance>(null);
-  const { clearance } = useTabBarSpace();
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [done, setDone] = useState(false);
@@ -114,50 +105,53 @@ export default function HistoryScreen() {
   }, [db, version, attempt, collect]);
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + space.md }]}>
-      <TabHeader title="History" />
-      <ScrollToTop target={scroller} />
-      <FlatList
-        ref={scroller}
-        data={items}
-        keyExtractor={(item) => item.key}
-        renderItem={({ item }) => <Row item={item} />}
-        onEndReached={loadMore}
-        onEndReachedThreshold={0.6}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: clearance }}
-        ListEmptyComponent={
-          loaded ? (
-            <View style={styles.empty}>
-              <Text style={styles.emptyTitle}>No expenses yet</Text>
-              <Text style={styles.emptyBody}>Everything you log will be listed here.</Text>
-              <Pressable
-                onPress={() => router.navigate('/')}
-                style={styles.emptyButton}
-                accessibilityRole="button"
-                accessibilityLabel="Add an expense"
-              >
-                <Text style={styles.emptyButtonText}>Add an expense</Text>
-              </Pressable>
-            </View>
-          ) : failed ? (
-            <LoadError
-              onRetry={() => {
-                setFailed(false);
-                setAttempt(attempt + 1);
-              }}
-            />
-          ) : undefined
-        }
-        ListFooterComponent={
-          !loaded || items.length === 0 ? undefined : done ? (
-            <Text style={styles.end}>The start of your history</Text>
-          ) : (
-            <ActivityIndicator color={colors.muted} style={styles.footer} />
-          )
-        }
-      />
-    </View>
+    <TabPage title="History">
+      {({ onScroll, room }) => (
+        <>
+          <ScrollToTop target={scroller} />
+          <Animated.FlatList
+            ref={scroller}
+            ListHeaderComponent={<TabHeader title="History" />}
+            onScroll={onScroll}
+            data={items}
+            keyExtractor={(item) => item.key}
+            renderItem={({ item }) => <Row item={item} />}
+            onEndReached={loadMore}
+            onEndReachedThreshold={0.6}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={[styles.content, room]}
+            ListEmptyComponent={
+              loaded ? (
+                <EmptyState title="No Expenses" body="Everything you log will be listed here.">
+                  <Pressable
+                    onPress={() => router.navigate('/')}
+                    style={styles.emptyButton}
+                    accessibilityRole="button"
+                    accessibilityLabel="Add an expense"
+                  >
+                    <Text style={styles.emptyButtonText}>Add an expense</Text>
+                  </Pressable>
+                </EmptyState>
+              ) : failed ? (
+                <LoadError
+                  onRetry={() => {
+                    setFailed(false);
+                    setAttempt(attempt + 1);
+                  }}
+                />
+              ) : undefined
+            }
+            ListFooterComponent={
+              !loaded || items.length === 0 ? undefined : done ? (
+                <Text style={styles.end}>The start of your history</Text>
+              ) : (
+                <ActivityIndicator color={colors.muted} style={styles.footer} />
+              )
+            }
+          />
+        </>
+      )}
+    </TabPage>
   );
 }
 
@@ -174,83 +168,79 @@ function Row({ item }: { item: HistoryItem }) {
       </View>
     );
   }
-  // One card per day: the date and its total on top, then each expense, so a day reads as a unit.
+  // As on Today: the date and its total above a card of that day's expenses. A single expense already
+  // shows the day's total.
+  const count = item.expenses.length;
   return (
     <View style={styles.day}>
-      <View style={styles.dayHeader} accessible accessibilityRole="header">
-        <View style={styles.dayTitle}>
-          <Text style={styles.dayLabel}>{item.label}</Text>
-          <Text style={styles.dayCount}>{countLabel(item.expenses.length)}</Text>
-        </View>
-        <Text style={styles.dayTotal}>{formatPaise(item.totalPaise)}</Text>
+      <View
+        style={styles.dayHeader}
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={`${item.label}, ${countLabel(count)}, ${formatPaise(item.totalPaise)}`}
+      >
+        <Text style={styles.dayLabel}>{item.label}</Text>
+        {count > 1 ? <Text style={styles.dayTotal}>{formatPaise(item.totalPaise)}</Text> : null}
       </View>
-      {item.expenses.map((expense, i) => {
-        const time = timeFormat.format(new Date(expense.createdAt));
-        return (
-          <View
-            key={expense.id}
-            style={[styles.row, i > 0 && styles.rowDivider]}
-            accessible
-            accessibilityLabel={`${expense.description || 'No description'}, ${formatPaise(expense.amountPaise)}, ${time}`}
-          >
-            <View style={styles.rowMain}>
-              <Text
-                style={[styles.rowDescription, !expense.description && styles.rowDescriptionEmpty]}
-                numberOfLines={1}
-              >
-                {expense.description || 'No description'}
-              </Text>
-              <Text style={styles.rowTime}>{time}</Text>
+      <View style={styles.card}>
+        {item.expenses.map((expense, i) => {
+          const time = timeFormat.format(new Date(expense.createdAt));
+          return (
+            <View
+              key={expense.id}
+              style={[styles.row, i > 0 && styles.rowDivider]}
+              accessible
+              accessibilityLabel={`${expense.description || 'No description'}, ${formatPaise(expense.amountPaise)}, ${time}`}
+            >
+              <View style={styles.rowMain}>
+                <Text
+                  style={[styles.rowDescription, !expense.description && styles.rowDescriptionEmpty]}
+                  numberOfLines={1}
+                >
+                  {expense.description || 'No description'}
+                </Text>
+                <Text style={styles.rowTime}>{time}</Text>
+              </View>
+              <Text style={styles.rowAmount}>{formatPaise(expense.amountPaise)}</Text>
             </View>
-            <Text style={styles.rowAmount}>{formatPaise(expense.amountPaise)}</Text>
-          </View>
-        );
-      })}
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const useStyles = themed((colors) =>
   StyleSheet.create({
-    screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.xl },
+    content: { paddingHorizontal: GUTTER },
     month: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'baseline',
       paddingTop: space.xl,
     },
-    monthLabel: { ...type.title, color: colors.text },
+    monthLabel: { ...type.title2, color: colors.text },
     monthCount: { ...type.caption, color: colors.muted },
     // Totals are plain text: the accent is kept for things you can tap or have selected.
     monthTotal: { ...type.headline, color: colors.text, fontVariant: ['tabular-nums'] },
-    day: {
-      backgroundColor: colors.card,
-      borderRadius: radius.card,
-      paddingHorizontal: space.lg,
-      marginTop: space.md,
-    },
+    day: { marginTop: space.xl },
     dayHeader: {
       flexDirection: 'row',
       justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingVertical: space.md,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
+      paddingHorizontal: space.lg,
+      paddingBottom: space.sm,
     },
-    dayTitle: { flex: 1, marginRight: space.md },
-    dayLabel: { ...type.headline, color: colors.text },
-    dayCount: { ...type.caption, color: colors.muted },
-    dayTotal: { ...type.headline, color: colors.text, fontVariant: ['tabular-nums'] },
-    row: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.md },
+    dayLabel: { ...type.label, color: colors.muted },
+    dayTotal: { ...type.label, color: colors.muted, fontVariant: ['tabular-nums'] },
+    // Padded on the left only, so the lines between rows run to the card's edge.
+    card: { backgroundColor: colors.card, borderRadius: radius.card, paddingLeft: space.lg },
+    row: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.md, paddingRight: space.lg },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
     rowMain: { flex: 1, marginRight: space.md },
     rowDescription: { ...type.body, color: colors.text },
     rowDescriptionEmpty: { color: colors.muted },
     rowTime: { ...type.caption, color: colors.muted },
     rowAmount: { ...type.body, fontFamily: font.semibold, color: colors.text, fontVariant: ['tabular-nums'] },
-    empty: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: space.xxl },
-    emptyTitle: { ...type.headline, color: colors.text },
-    emptyBody: { ...type.body, color: colors.muted, marginTop: space.xs, textAlign: 'center' },
     footer: { paddingVertical: space.xl },
     end: { ...type.caption, color: colors.muted, textAlign: 'center', paddingVertical: space.xl },
     emptyButton: {

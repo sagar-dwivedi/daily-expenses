@@ -12,7 +12,7 @@ import { findLesson } from '../../../learn/lessons';
 import { stepLink } from '../../../learn/links';
 import { finishStep } from '../../../learn/progress';
 import { useTheme } from '../../../learn/theme';
-import { space, type } from '../../../theme';
+import { GUTTER, space, type } from '../../../theme';
 
 /** One step of a lesson. Each is its own screen, so the system back gesture returns to the previous one. */
 export default function LessonStep() {
@@ -44,7 +44,7 @@ export default function LessonStep() {
 
   return (
     <View style={styles.screen}>
-      <View style={{ paddingTop: insets.top + space.md, paddingHorizontal: space.xl }}>
+      <View style={{ paddingTop: insets.top + space.md, paddingHorizontal: GUTTER }}>
         <ScreenHeader title={`${number} of ${total}`} />
       </View>
       <View style={styles.progress}>
@@ -75,8 +75,8 @@ export default function LessonStep() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  progress: { paddingHorizontal: 20, paddingVertical: 8 },
-  content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 28, gap: 18 },
+  progress: { paddingHorizontal: GUTTER, paddingVertical: 8 },
+  content: { paddingHorizontal: GUTTER, paddingTop: 16, paddingBottom: 28, gap: 18 },
   title: type.title,
   missing: { ...type.reading, padding: 20 },
 });

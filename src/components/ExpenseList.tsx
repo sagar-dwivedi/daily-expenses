@@ -31,6 +31,7 @@ import { useTabBarSpace } from '../hooks/useTabBarSpace';
 import { font, HIT, motion, radius, space, type, themed, useColors } from '../theme';
 import type { Expense } from '../types/expense';
 import { countLabel, formatPaise } from '../utils/money';
+import { EmptyState } from './EmptyState';
 import { ScrollToTop } from './ScrollToTop';
 
 type Props = {
@@ -43,8 +44,6 @@ const icons = {
   left: require('../../assets/swipe/yesterday.png'),
   right: require('../../assets/swipe/trash.png'),
 };
-
-const receipt = require('../../assets/receipt.png');
 
 const FADE = space.xxl; // also the gap above the list, so at rest nothing is faded
 const SLOT = 76; // room for the button when a row rests open
@@ -228,7 +227,6 @@ function ExpenseRow({ item, first, last, onDelete, onMoveToYesterday, onOpening,
 export function ExpenseList({ expenses, onDelete, onMoveToYesterday }: Props) {
   const styles = useStyles();
   const hint = useSwipeHint();
-  const colors = useColors();
   const list = useRef<FlatListInstance>(null);
   const { clearance } = useTabBarSpace();
   // One row open at a time, and none while scrolling.
@@ -272,13 +270,7 @@ export function ExpenseList({ expenses, onDelete, onMoveToYesterday }: Props) {
             <Text style={styles.hint}>Swipe left to delete, right to move to yesterday</Text>
           ) : undefined
         }
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <Image source={receipt} style={styles.emptyIcon} tintColor={colors.muted} />
-            <Text style={styles.emptyTitle}>No Expenses Today</Text>
-            <Text style={styles.emptyBody}>Enter an amount above and tap + to add one.</Text>
-          </View>
-        }
+        ListEmptyComponent={<EmptyState title="No Expenses Today" body="Enter an amount above to add one." />}
         renderItem={({ item, index }) => (
           <ExpenseRow
             item={item}
@@ -348,9 +340,5 @@ const useStyles = themed((colors) =>
     rowDescriptionEmpty: { color: colors.muted },
     rowTime: { ...type.caption, color: colors.muted },
     rowAmount: { ...type.body, fontFamily: font.semibold, color: colors.text, fontVariant: ['tabular-nums'] },
-    empty: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: space.xxl },
-    emptyIcon: { width: 52, height: 52, marginBottom: space.md },
-    emptyTitle: { ...type.title3, color: colors.text },
-    emptyBody: { ...type.small, color: colors.muted, marginTop: space.xs, textAlign: 'center' },
   }),
 );

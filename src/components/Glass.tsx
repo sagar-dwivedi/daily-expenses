@@ -1,11 +1,13 @@
 import { BlurView } from 'expo-blur';
 import type { RefObject } from 'react';
-import { StyleSheet, type ViewInstance } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
 
 import { radius, themed, useIsDark } from '../theme';
 
+type Props = { blurTarget: RefObject<ViewInstance | null>; style?: StyleProp<ViewStyle> };
+
 // The frosted backing of anything that floats: fills its parent and blurs `blurTarget`, the view behind.
-export function Glass({ blurTarget }: { blurTarget: RefObject<ViewInstance | null> }) {
+export function Glass({ blurTarget, style }: Props) {
   const styles = useStyles();
   const isDark = useIsDark();
   return (
@@ -15,7 +17,7 @@ export function Glass({ blurTarget }: { blurTarget: RefObject<ViewInstance | nul
       blurMethod="dimezisBlurViewSdk31Plus"
       intensity={50}
       tint={isDark ? 'dark' : 'light'}
-      style={styles.glass}
+      style={[styles.glass, style]}
     />
   );
 }

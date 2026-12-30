@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../theme';
-import { font, radius, type } from '../../theme';
+import { GUTTER, font, radius, type } from '../../theme';
 
 type Props = {
   leading?: string;
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'baseline',
     gap: 14,
-    marginHorizontal: 20,
+    marginHorizontal: GUTTER,
     paddingHorizontal: 16,
     paddingVertical: 13,
   },

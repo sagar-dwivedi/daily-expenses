@@ -1,7 +1,16 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { RefObject } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native';
+import Animated, {
+  interpolate,
+  type SharedValue,
+  useAnimatedStyle,
+  useDerivedValue,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HIT, radius, space, type, themed } from '../theme';
+import { Glass } from './Glass';
 
 // Back button on the left, centred title: for screens opened over the tabs.
 export function ScreenHeader({ title }: { title: string }) {
@@ -34,6 +43,42 @@ export function TabHeader({ title }: { title: string }) {
   );
 }
 
+const BAR = 44; // iOS's bar height below the status bar
+// How far a tab scrolls before its large title has left the screen.
+const LARGE_GONE = space.md + type.largeTitle.lineHeight;
+
+type CompactProps = {
+  title: string;
+  scrollY: SharedValue<number>;
+  blurTarget: RefObject<ViewInstance | null>; // the scroller, which runs up behind the status bar
+};
+
+// iOS's navigation bar. The page passes under frosted glass, first behind the status bar alone; once the
+// large title has gone, the glass grows down and the small title takes over.
+export function CompactTitle({ title, scrollY, blurTarget }: CompactProps) {
+  const styles = useStyles();
+  const { top } = useSafeAreaInsets();
+  const grown = useDerivedValue(() =>
+    interpolate(scrollY.get(), [LARGE_GONE - space.lg, LARGE_GONE], [0, 1], 'clamp'),
+  );
+  const bar = useAnimatedStyle(() => ({
+    height: top + BAR * grown.get(),
+    opacity: interpolate(scrollY.get(), [0, space.sm], [0, 1], 'clamp'),
+  }));
+  const text = useAnimatedStyle(() => ({ opacity: grown.get() }));
+  return (
+    <Animated.View
+      style={[styles.compact, bar]}
+      pointerEvents="none"
+      // The large title is the one screen readers get.
+      importantForAccessibility="no-hide-descendants"
+    >
+      <Glass blurTarget={blurTarget} style={styles.barGlass} />
+      <Animated.Text style={[styles.compactText, text]}>{title}</Animated.Text>
+    </Animated.View>
+  );
+}
+
 const useStyles = themed((colors) =>
   StyleSheet.create({
     bar: {
@@ -62,6 +107,24 @@ const useStyles = themed((colors) =>
     },
     title: { ...type.headline, flex: 1, textAlign: 'center', color: colors.text, marginHorizontal: space.md },
     spacer: { width: HIT },
+    compact: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
+    barGlass: {
+      borderRadius: 0,
+      borderWidth: 0,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.border,
+      // Android 11 and older have no blur here, and a title over sharp text can't be read.
+      backgroundColor: Number(Platform.Version) < 31 ? colors.background : `${colors.background}B3`,
+    },
+    compactText: {
+      ...type.headline,
+      position: 'absolute',
+      bottom: (BAR - type.headline.lineHeight) / 2,
+      left: 0,
+      right: 0,
+      textAlign: 'center',
+      color: colors.text,
+    },
     tabTitle: { ...type.largeTitle, color: colors.text, marginBottom: space.lg },
   }),
 );
