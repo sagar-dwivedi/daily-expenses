@@ -1,4 +1,4 @@
-import type { GoTrueClient } from '@supabase/auth-js';
+import type { GoTrueClient, Session, User } from '@supabase/auth-js';
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import { AppState } from 'react-native';
 
@@ -12,6 +12,21 @@ export const cloudConfigured = Boolean(url && key);
 export type Supabase = { auth: GoTrueClient; from: PostgrestClient['from'] };
 
 let client: Supabase | null = null;
+
+// supabase-js's default name. Keeping it means people already signed in stay signed in.
+const storageKey = (projectUrl: string) => `sb-${new URL(projectUrl).hostname.split('.')[0]}-auth-token`;
+
+// The account saved on this device, even when its login has expired and can't be refreshed yet.
+// Supabase reports that as no session while offline, but only deletes the saved one on sign-out or
+// when the server rejects it.
+export function getStoredUser(): User | null {
+  if (!url || !getSupabase()) return null; // getSupabase also installs localStorage
+  try {
+    return (JSON.parse(localStorage.getItem(storageKey(url)) ?? 'null') as Session | null)?.user ?? null;
+  } catch {
+    return null; // unreadable: Supabase will report it as signed out too
+  }
+}
 
 // Built from @supabase/auth-js and @supabase/postgrest-js directly, wired the way supabase-js wires
 // them, instead of using supabase-js: that also bundles realtime, storage and functions, about 5% of
@@ -34,8 +49,7 @@ export function getSupabase(): Supabase | null {
     const auth = new Auth({
       url: new URL('auth/v1', `${base.href.replace(/\/$/, '')}/`).href,
       headers: { Authorization: `Bearer ${key}`, apikey: key },
-      // supabase-js's default name. Keeping it means people already signed in stay signed in.
-      storageKey: `sb-${base.hostname.split('.')[0]}-auth-token`,
+      storageKey: storageKey(url),
       storage: localStorage,
       autoRefreshToken: true,
       persistSession: true,

@@ -97,3 +97,21 @@ describe('table requests', () => {
     expect(h.get('Authorization')).toBe('Bearer custom');
   });
 });
+
+describe('getStoredUser', () => {
+  const stored = (value: string | null) => {
+    (globalThis as { localStorage?: unknown }).localStorage = {
+      getItem: (name: string) => (name === 'sb-abc-auth-token' ? value : null),
+    };
+    return load(CONFIGURED).getStoredUser();
+  };
+
+  it('still knows the account when its login has expired', () => {
+    expect(stored(JSON.stringify({ expires_at: 1, user: { id: 'u1' } }))).toEqual({ id: 'u1' });
+  });
+
+  it('is null when signed out, or when the saved login is unreadable', () => {
+    expect(stored(null)).toBeNull();
+    expect(stored('{')).toBeNull();
+  });
+});

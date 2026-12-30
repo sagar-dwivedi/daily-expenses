@@ -19,7 +19,9 @@ export function useBackup() {
     return () => clearTimeout(timer);
   }, []);
 
-  const userId = useAuthUser(ready)?.id;
+  // Only a live login: the refresh that follows reconnecting then starts the catch-up below.
+  const user = useAuthUser(ready);
+  const userId = user?.live ? user.id : undefined;
   const version = useDataVersion();
 
   // Any local change (or arrival of restored rows) is pushed straight away; failures retry next time.

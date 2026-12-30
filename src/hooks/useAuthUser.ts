@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react';
 
-import { getSupabase } from '../db/supabase';
+import type { User } from '@supabase/auth-js';
 
-export type AuthUser = { id: string; email: string };
+import { getStoredUser, getSupabase } from '../db/supabase';
+
+// `live` is false while the login is only what this device remembers: just opened, or expired with
+// no network to refresh it. Show the account either way, but wait for `live` before syncing.
+export type AuthUser = { id: string; email: string; live: boolean };
+
+const toAuthUser = (u: User | null | undefined, live: boolean): AuthUser | null =>
+  u && !u.is_anonymous ? { id: u.id, email: u.email ?? '', live } : null;
 
 // The signed-in account: undefined until the stored session has been read, null when signed out.
 // `enabled` holds this off until the screen has drawn, so loading the Supabase client doesn't
@@ -18,10 +25,11 @@ export function useAuthUser(enabled = true): AuthUser | null | undefined {
       void Promise.resolve().then(() => setUser(null));
       return;
     }
-    // Fires once straight away with the stored session, then on every sign-in, sign-out and refresh.
+    // Show a remembered account at once: offline, the first event below waits on refresh retries.
+    void Promise.resolve().then(() => setUser(toAuthUser(getStoredUser(), false) ?? undefined));
+    // Fires with the stored session once it is usable, then on every sign-in, sign-out and refresh.
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      const u = session?.user;
-      setUser(u && !u.is_anonymous ? { id: u.id, email: u.email ?? '' } : null);
+      setUser(session ? toAuthUser(session.user, true) : toAuthUser(getStoredUser(), false));
     });
     return () => data.subscription.unsubscribe();
   }, [enabled]);
