@@ -1,0 +1,44 @@
+src/app/(tabs)/learn.tsx
+  s_3c32c26f8daa1d::t_70e8a7f3670fe3 16,62,99-101,103-104
+src/learn/components/progress-bar.tsx
+  s_3c32c26f8daa1d::t_70e8a7f3670fe3 15,17,23-24
+src/components/ScreenHeader.tsx
+  s_3c32c26f8daa1d::t_70e8a7f3670fe3 67-72,103
+  s_3c32c26f8daa1d::t_4989e25641fcae 3,5,20-26,49,51
+  s_3c32c26f8daa1d::t_31e13981ee0117 12,14,17-18,28,35,38-47,118,120-121,125-129,133
+src/learn/components/step-content.tsx
+  s_3c32c26f8daa1d::t_70e8a7f3670fe3 7,38,45-46,55-57,59-60
+src/learn/components/continue-card.tsx
+  s_3c32c26f8daa1d::t_70e8a7f3670fe3 8,35-36
+src/learn/components/list-row.tsx
+  s_3c32c26f8daa1d::t_4989e25641fcae 2,81-91
+  s_3c32c26f8daa1d::t_70e8a7f3670fe3 53-61,80,101,110-111
+src/app/learn/[id]/[step].tsx
+  s_3c32c26f8daa1d::t_70e8a7f3670fe3 3,6,42-59,64-65,70
+src/learn/components/lesson-page.tsx
+  s_3c32c26f8daa1d::t_4989e25641fcae 3,13,18-19,30-38,47-52,66-75,84,95
+  s_3c32c26f8daa1d::t_70e8a7f3670fe3 1-2,4-12,14-17,20-29,39-46,53-65,76-83,85-94,96-99
+src/learn/components/quiz-block.tsx
+  s_3c32c26f8daa1d::t_70e8a7f3670fe3 5,15,17,25-41,44-45,47-56,76,78-79,85-86,88-89
+src/learn/components/code-block.tsx
+  s_3c32c26f8daa1d::t_70e8a7f3670fe3 6,15,22,31
+src/app/learn/[id]/index.tsx
+  s_3c32c26f8daa1d::t_4989e25641fcae 31
+  s_3c32c26f8daa1d::t_70e8a7f3670fe3 2,5,29-30,32-41,43-73,79,81-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "81a23c1ff4ce30d392d58d2c1320b24a662ed044",
+  "prompts": {},
+  "sessions": {
+    "s_3c32c26f8daa1d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "938f8707-b769-41ec-89d1-a0a67c68db30",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
