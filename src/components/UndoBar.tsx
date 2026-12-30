@@ -2,8 +2,9 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
-import { colors, motion, radius, space, type } from '../theme';
+import { motion, radius, space, type, themed } from '../theme';
 import type { Change } from '../hooks/useExpenses';
+import { useTabBarSpace } from '../hooks/useTabBarSpace';
 import { formatPaise } from '../utils/money';
 
 // Long enough to notice and reach Undo, short enough not to linger.
@@ -17,6 +18,8 @@ type Props = {
 };
 
 export function UndoBar({ change, onUndo, onExpire }: Props) {
+  const styles = useStyles();
+  const { clearance } = useTabBarSpace();
   useEffect(() => {
     if (!change) return;
     const timer = setTimeout(onExpire, UNDO_WINDOW_MS);
@@ -30,7 +33,7 @@ export function UndoBar({ change, onUndo, onExpire }: Props) {
     <Animated.View
       entering={FadeInDown.springify(motion.duration).dampingRatio(motion.dampingRatio)}
       exiting={FadeOutDown.duration(motion.fade)}
-      style={styles.bar}
+      style={[styles.bar, { bottom: clearance }]}
       accessibilityLiveRegion="polite"
     >
       <Text style={styles.message} numberOfLines={1}>
@@ -45,26 +48,26 @@ export function UndoBar({ change, onUndo, onExpire }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  bar: {
-    // Floats over the bottom of its parent (the list area), which ends above the keyboard and the
-    // system bars, so the bar is never hidden behind either.
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: space.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.elevated,
-    borderRadius: radius.control,
-    paddingVertical: space.xs,
-    paddingLeft: space.lg,
-    paddingRight: space.sm,
-  },
-  message: { ...type.body, flex: 1, marginRight: space.md, color: colors.text },
-  // The tap target is the whole padded area (48 dp tall), not just the word: there are only
-  // five seconds to hit it.
-  undoButton: { paddingVertical: space.md, paddingHorizontal: space.md },
-  undo: { ...type.label, color: colors.accent },
-});
+const useStyles = themed((colors) =>
+  StyleSheet.create({
+    bar: {
+      // Floats over the bottom of its parent (the list area), just above the tab bar.
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: colors.elevated,
+      borderRadius: radius.pill,
+      paddingVertical: space.xs,
+      paddingLeft: space.lg,
+      paddingRight: space.sm,
+    },
+    message: { ...type.body, flex: 1, marginRight: space.md, color: colors.text },
+    // The tap target is the whole padded area (48 dp tall), not just the word: there are only
+    // five seconds to hit it.
+    undoButton: { paddingVertical: space.md, paddingHorizontal: space.md },
+    undo: { ...type.label, color: colors.accent },
+  }),
+);

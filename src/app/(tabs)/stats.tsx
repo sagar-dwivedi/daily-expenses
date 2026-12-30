@@ -5,18 +5,19 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CompareCard } from '../components/CompareCard';
-import { LineChart } from '../components/LineChart';
-import { LoadError } from '../components/LoadError';
-import { ScreenHeader } from '../components/ScreenHeader';
-import { SegmentedControl } from '../components/SegmentedControl';
-import { StatRow } from '../components/StatRow';
-import { useDataVersion } from '../db/dataVersion';
-import { firstExpenseDate, listExpensesBetween, totalsBetween } from '../db/expenses';
-import type { Expense } from '../types/expense';
-import { Observe, useObserve } from '../observe';
-import { colors, HIT, motion, radius, space, type } from '../theme';
-import { formatPaise } from '../utils/money';
+import { CompareCard } from '../../components/CompareCard';
+import { LineChart } from '../../components/LineChart';
+import { LoadError } from '../../components/LoadError';
+import { TabHeader } from '../../components/ScreenHeader';
+import { SegmentedControl } from '../../components/SegmentedControl';
+import { StatRow } from '../../components/StatRow';
+import { useDataVersion } from '../../db/dataVersion';
+import { firstExpenseDate, listExpensesBetween, totalsBetween } from '../../db/expenses';
+import type { Expense } from '../../types/expense';
+import { useTabBarSpace } from '../../hooks/useTabBarSpace';
+import { Observe, useObserve } from '../../observe';
+import { HIT, motion, radius, space, type, themed } from '../../theme';
+import { formatPaise } from '../../utils/money';
 import {
   bucketsSince,
   medianPaise,
@@ -26,7 +27,7 @@ import {
   spanLabel,
   topNotes,
   type Period,
-} from '../utils/stats';
+} from '../../utils/stats';
 
 const UNIT: Record<Period, string> = { day: 'day', week: 'week', year: 'month' };
 const UNIT_PLURAL: Record<Period, string> = {
@@ -46,9 +47,11 @@ const PERIODS: { key: Period; label: string; title: string }[] = [
 ];
 
 export default function StatsScreen() {
+  const styles = useStyles();
   const db = useSQLiteContext();
   const version = useDataVersion(); // reload when rows change, e.g. a restore finishing in the background
   const insets = useSafeAreaInsets();
+  const { clearance } = useTabBarSpace();
   const { markInteractive } = useObserve();
   const [period, setPeriod] = useState<Period>('day');
   // The period `expenses` was loaded for. Everything drawn follows this, not `period`, so tapping a tab
@@ -161,14 +164,14 @@ export default function StatsScreen() {
   const notes = useMemo(() => topNotes(expenses), [expenses]);
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + space.md, paddingBottom: insets.bottom }]}>
-      <ScreenHeader title="Spending" />
+    <View style={[styles.screen, { paddingTop: insets.top + space.md }]}>
+      <TabHeader title="Spending" />
       <ScrollView
         style={styles.scroll}
         showsVerticalScrollIndicator={false}
         scrollEnabled={!chartActive}
         alwaysBounceVertical={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: clearance }]}
       >
         <View style={styles.segmented}>
           <SegmentedControl
@@ -217,10 +220,10 @@ export default function StatsScreen() {
                 <Text style={styles.emptyTitle}>No spending in this view</Text>
                 <Text style={styles.emptyBody}>Expenses you add will appear here.</Text>
                 <Pressable
-                  onPress={() => router.back()}
+                  onPress={() => router.navigate('/')}
                   style={styles.emptyButton}
                   accessibilityRole="button"
-                  accessibilityLabel="Go back and add an expense"
+                  accessibilityLabel="Add an expense"
                 >
                   <Text style={styles.emptyButtonText}>Add an expense</Text>
                 </Pressable>
@@ -247,7 +250,7 @@ export default function StatsScreen() {
             </Animated.View>
 
             {hasData ? (
-              <Animated.View layout={sectionLayout} style={styles.section}>
+              <Animated.View layout={sectionLayout} style={[styles.section, styles.group]}>
                 <StatRow
                   label={`Avg per ${UNIT[viewPeriod]}`}
                   value={formatPaise(average)}
@@ -272,20 +275,22 @@ export default function StatsScreen() {
                 <Text style={styles.sectionTitle} accessibilityRole="header">
                   Top notes
                 </Text>
-                {notes.map((n) => (
-                  <StatRow
-                    key={n.note}
-                    label={n.note}
-                    value={formatPaise(n.totalPaise)}
-                    note={n.count === 1 ? '1 time' : `${n.count} times`}
-                  />
-                ))}
+                <View style={styles.group}>
+                  {notes.map((n) => (
+                    <StatRow
+                      key={n.note}
+                      label={n.note}
+                      value={formatPaise(n.totalPaise)}
+                      note={n.count === 1 ? '1 time' : `${n.count} times`}
+                    />
+                  ))}
+                </View>
               </Animated.View>
             ) : null}
 
             <Pressable
               onPress={() => router.navigate('/history')}
-              style={styles.historyLink}
+              style={({ pressed }) => [styles.group, styles.historyLink, pressed && styles.pressed]}
               accessibilityRole="link"
               accessibilityLabel="All expenses"
             >
@@ -306,45 +311,53 @@ export default function StatsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.xl },
-  // Runs to the screen edges with the page margin inside it: a scroll view clips its content, and the
-  // chart's end dots sit just past the margin.
-  scroll: { flex: 1, marginHorizontal: -space.xl },
-  scrollContent: { paddingHorizontal: space.xl, paddingBottom: space.xxl },
-  segmented: { marginBottom: space.lg },
-  summary: { marginBottom: space.lg },
-  summaryLabel: { ...type.caption, color: colors.muted },
-  summaryTotal: { ...type.display, color: colors.text, fontVariant: ['tabular-nums'] },
-  compareRow: { flexDirection: 'row', gap: space.md, marginTop: space.xl, marginBottom: space.xl },
-  section: { marginBottom: space.xl },
-  sectionTitle: {
-    ...type.caption,
-    color: colors.muted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    paddingBottom: space.xs,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-  },
-  historyLink: {
-    minHeight: HIT,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  historyLinkText: { ...type.label, color: colors.accent },
-  historyLinkChevron: { ...type.headline, color: colors.accent },
-  empty: { alignItems: 'center', paddingVertical: 48 },
-  emptyTitle: { ...type.headline, color: colors.text },
-  emptyBody: { ...type.body, color: colors.muted, marginTop: space.xs },
-  emptyButton: {
-    marginTop: space.lg,
-    minHeight: HIT,
-    justifyContent: 'center',
-    backgroundColor: colors.accent,
-    borderRadius: radius.control,
-    paddingHorizontal: space.xl,
-  },
-  emptyButtonText: { ...type.label, color: colors.onAccent },
-});
+const useStyles = themed((colors) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.xl },
+    // Runs to the screen edges with the page margin inside it: a scroll view clips its content, and the
+    // chart's end dots sit just past the margin.
+    scroll: { flex: 1, marginHorizontal: -space.xl },
+    scrollContent: { paddingHorizontal: space.xl },
+    segmented: { marginBottom: space.lg },
+    summary: { marginBottom: space.lg },
+    summaryLabel: { ...type.caption, color: colors.muted },
+    summaryTotal: { ...type.display, color: colors.text, fontVariant: ['tabular-nums'] },
+    compareRow: { flexDirection: 'row', gap: space.md, marginTop: space.xl, marginBottom: space.xl },
+    section: { marginBottom: space.xl },
+    sectionTitle: {
+      ...type.caption,
+      color: colors.muted,
+      textTransform: 'uppercase',
+      letterSpacing: 0.8,
+      paddingBottom: space.sm,
+      paddingHorizontal: space.lg,
+    },
+    group: {
+      backgroundColor: colors.card,
+      borderRadius: radius.card,
+      paddingHorizontal: space.lg,
+      overflow: 'hidden',
+    },
+    historyLink: {
+      minHeight: HIT,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    historyLinkText: { ...type.body, color: colors.text },
+    historyLinkChevron: { ...type.headline, color: colors.muted },
+    pressed: { opacity: 0.6 },
+    empty: { alignItems: 'center', paddingVertical: 48 },
+    emptyTitle: { ...type.headline, color: colors.text },
+    emptyBody: { ...type.body, color: colors.muted, marginTop: space.xs },
+    emptyButton: {
+      marginTop: space.lg,
+      minHeight: HIT,
+      justifyContent: 'center',
+      backgroundColor: colors.accentFill,
+      borderRadius: radius.pill,
+      paddingHorizontal: space.xl,
+    },
+    emptyButtonText: { ...type.label, color: colors.onAccent },
+  }),
+);

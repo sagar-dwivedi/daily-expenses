@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, space, type } from '../theme';
+import { radius, space, type, themed } from '../theme';
 import { formatPaise } from '../utils/money';
 
 // Below ₹100 a percentage is noise (₹1 to ₹3 would read as +200%), so only the
@@ -20,6 +20,7 @@ type Props = {
 // spending down is green: lower spending is the good direction here. Every line is a
 // single line, so the two cards side by side always have the same height.
 export function CompareCard({ title, subtitle, current, previous, baseline, baselineSpan }: Props) {
+  const styles = useStyles();
   const { text, tone } = describeChange(current, previous);
 
   return (
@@ -35,7 +36,7 @@ export function CompareCard({ title, subtitle, current, previous, baseline, base
         {formatPaise(current)}
       </Text>
       <Text
-        style={[styles.change, toneStyle[tone]]}
+        style={[styles.change, styles[tone]]}
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.8}
@@ -68,23 +69,22 @@ function describeChange(current: number, previous: number): { text: string; tone
   return { text: `${amount} (${sign}${pct}%)`, tone };
 }
 
-const toneStyle = {
-  up: { color: colors.danger },
-  down: { color: colors.success },
-  neutral: { color: colors.muted },
-};
-
-const styles = StyleSheet.create({
-  // A flat surface; every line is a single line, so the two cards side by side match in height.
-  card: {
-    flex: 1,
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    paddingVertical: space.md,
-    paddingHorizontal: space.lg,
-  },
-  label: { ...type.caption, color: colors.muted },
-  value: { ...type.title, color: colors.text, fontVariant: ['tabular-nums'], includeFontPadding: false },
-  change: { ...type.label },
-  note: { ...type.caption, color: colors.muted },
-});
+const useStyles = themed((colors) =>
+  StyleSheet.create({
+    // A flat surface; every line is a single line, so the two cards side by side match in height.
+    card: {
+      flex: 1,
+      backgroundColor: colors.card,
+      borderRadius: radius.card,
+      paddingVertical: space.md,
+      paddingHorizontal: space.lg,
+    },
+    label: { ...type.caption, color: colors.muted },
+    value: { ...type.title, color: colors.text, fontVariant: ['tabular-nums'], includeFontPadding: false },
+    change: { ...type.label },
+    up: { color: colors.danger },
+    down: { color: colors.success },
+    neutral: { color: colors.muted },
+    note: { ...type.caption, color: colors.muted },
+  }),
+);

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
 
-import { colors, HIT, motion, radius, space, type } from '../theme';
+import { HIT, motion, radius, space, type, themed } from '../theme';
 
 type Option<T extends string> = { key: T; label: string; accessibilityLabel?: string };
 
@@ -17,6 +17,7 @@ export function SegmentedControl<T extends string>({
   value: T;
   onChange: (key: T) => void;
 }) {
+  const styles = useStyles();
   const [width, setWidth] = useState(0);
   const segment = Math.max(0, (width - 2 * INSET) / options.length);
   const index = Math.max(
@@ -56,22 +57,24 @@ export function SegmentedControl<T extends string>({
 
 const INSET = space.xs;
 
-const styles = StyleSheet.create({
-  track: {
-    flexDirection: 'row',
-    padding: INSET,
-    backgroundColor: colors.card,
-    borderRadius: radius.control,
-  },
-  thumb: {
-    position: 'absolute',
-    top: INSET,
-    left: INSET,
-    bottom: INSET,
-    backgroundColor: colors.accentSoft,
-    borderRadius: radius.control - INSET,
-  },
-  segment: { flex: 1, minHeight: HIT - 2 * INSET, alignItems: 'center', justifyContent: 'center' },
-  text: { ...type.label, color: colors.muted },
-  textActive: { color: colors.accent },
-});
+const useStyles = themed((colors) =>
+  StyleSheet.create({
+    track: {
+      flexDirection: 'row',
+      padding: INSET,
+      backgroundColor: colors.elevated,
+      borderRadius: radius.pill,
+    },
+    thumb: {
+      position: 'absolute',
+      top: INSET,
+      left: INSET,
+      bottom: INSET,
+      backgroundColor: colors.thumb,
+      borderRadius: radius.pill,
+    },
+    segment: { flex: 1, minHeight: HIT - 2 * INSET, alignItems: 'center', justifyContent: 'center' },
+    text: { ...type.label, color: colors.muted },
+    textActive: { color: colors.text },
+  }),
+);

@@ -1,7 +1,8 @@
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
 import * as Updates from 'expo-updates';
 import { Suspense, useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
@@ -10,21 +11,10 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { migrateDbIfNeeded } from '../db/database';
 import { Observe, ObserveRoot } from '../observe';
 import { useBackup } from '../hooks/useBackup';
-import { colors, space, type } from '../theme';
+import { space, themed, type, useColors, useIsDark } from '../theme';
 
-// React Navigation paints its own background behind sliding screens (light by default), which
-// showed as a white flash between screens. Use the app's dark colours for it.
-const navigationTheme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    background: colors.background,
-    card: colors.background,
-    border: colors.border,
-    primary: colors.accent,
-    text: colors.text,
-  },
-};
+// A link straight to a lesson or the account still gets the tabs behind it.
+export const unstable_settings = { anchor: '(tabs)' };
 
 // Keep the native splash up until the app is actually ready to draw.
 void SplashScreen.preventAutoHideAsync();
@@ -51,6 +41,27 @@ function Backup() {
 // safe-area context, and the Inter fonts are embedded at build time by the expo-font plugin
 // (app.json), so they are ready on the first frame.
 export default function RootLayout() {
+  const styles = useStyles();
+  const colors = useColors();
+  const isDark = useIsDark();
+  // React Navigation paints its own background behind sliding screens; without this it flashes.
+  const base = isDark ? DarkTheme : DefaultTheme;
+  const navigationTheme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: colors.background,
+      card: colors.background,
+      border: colors.border,
+      primary: colors.accent,
+      text: colors.text,
+    },
+  };
+  // So does the native window behind everything.
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(colors.background).catch((e) => Observe.reportError(e));
+  }, [colors.background]);
+
   // The main screen hides the splash once today's expenses are on it. This is only a safety net, so a
   // database or render failure can never leave the splash covering the app (or its error screen).
   useEffect(() => {
@@ -60,9 +71,9 @@ export default function RootLayout() {
 
   return (
     <>
-      {/* Outside the error boundary and the database, so the status bar stays light on the loading
-          and error screens too (both have the dark background). */}
-      <StatusBar style="light" />
+      {/* Outside the error boundary and the database, so the status bar matches the loading and error
+          screens too. */}
+      <StatusBar style="auto" />
       <ObserveRoot errorBoundaryFallback={<ErrorScreen />}>
         <GestureHandlerRootView style={styles.root}>
           <Suspense fallback={<LoadingScreen />}>
@@ -73,9 +84,7 @@ export default function RootLayout() {
                   screenOptions={{
                     headerShown: false,
                     contentStyle: { backgroundColor: colors.background },
-                    // Every screen is a view over Home, so they all rise in the same way instead of
-                    // pushing sideways.
-                    animation: 'fade_from_bottom',
+                    animation: 'ios_from_right',
                   }}
                 />
               </ThemeProvider>
@@ -90,6 +99,7 @@ export default function RootLayout() {
 // Shown instead of a blank screen if rendering throws. Expenses live in the local
 // database, so nothing is lost.
 function ErrorScreen() {
+  const styles = useStyles();
   return (
     <View style={styles.centered} accessibilityRole="alert">
       <Text style={styles.errorTitle}>Something went wrong</Text>
@@ -101,6 +111,8 @@ function ErrorScreen() {
 // Shown only if the database is still opening after the splash has been hidden
 // (it normally isn't, since the splash stays up until the database is ready).
 function LoadingScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <View style={styles.centered}>
       <ActivityIndicator color={colors.accent} />
@@ -109,16 +121,18 @@ function LoadingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  centered: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space.md,
-    backgroundColor: colors.background,
-  },
-  loading: { ...type.body, color: colors.muted },
-  errorTitle: { ...type.headline, color: colors.text },
-  errorBody: { ...type.body, color: colors.muted, textAlign: 'center', paddingHorizontal: space.xxl },
-});
+const useStyles = themed((colors) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background },
+    centered: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: space.md,
+      backgroundColor: colors.background,
+    },
+    loading: { ...type.body, color: colors.muted },
+    errorTitle: { ...type.headline, color: colors.text },
+    errorBody: { ...type.body, color: colors.muted, textAlign: 'center', paddingHorizontal: space.xxl },
+  }),
+);

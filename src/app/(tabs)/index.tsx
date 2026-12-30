@@ -1,30 +1,24 @@
 import { router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { AppState, Keyboard, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { AppState, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ExpenseForm } from '../components/ExpenseForm';
-import { ExpenseHeader } from '../components/ExpenseHeader';
-import { ExpenseList } from '../components/ExpenseList';
-import { UndoBar } from '../components/UndoBar';
-import { bumpDataVersion } from '../db/dataVersion';
-import { useAuthUser } from '../hooks/useAuthUser';
-import { useDailyReminder } from '../hooks/useDailyReminder';
-import { useExpenses } from '../hooks/useExpenses';
-import { useSyncFailing } from '../hooks/useSyncFailing';
-import { useObserve } from '../observe';
-import { colors, space } from '../theme';
-import { dayKey, msToNextDay } from '../utils/history';
-
-// Spending and History have no text fields, so close the keyboard as they open rather than leaving it
-// covering half the screen. Account is left out: it focuses its own email field.
-function openScreen(path: '/stats' | '/history') {
-  Keyboard.dismiss();
-  router.navigate(path);
-}
+import { ExpenseForm } from '../../components/ExpenseForm';
+import { ExpenseHeader } from '../../components/ExpenseHeader';
+import { ExpenseList } from '../../components/ExpenseList';
+import { UndoBar } from '../../components/UndoBar';
+import { bumpDataVersion } from '../../db/dataVersion';
+import { useAuthUser } from '../../hooks/useAuthUser';
+import { useDailyReminder } from '../../hooks/useDailyReminder';
+import { useExpenses } from '../../hooks/useExpenses';
+import { useSyncFailing } from '../../hooks/useSyncFailing';
+import { useObserve } from '../../observe';
+import { space, themed } from '../../theme';
+import { dayKey, msToNextDay } from '../../utils/history';
 
 export default function ExpenseScreen() {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { markInteractive } = useObserve();
   const [today, setToday] = useState(() => new Date());
@@ -87,7 +81,7 @@ export default function ExpenseScreen() {
   return (
     // The system insets sit on this outer view: KeyboardAvoidingView replaces its own bottom padding
     // with the keyboard height, so insets put on it would be lost while the keyboard is closed.
-    <View style={[styles.screen, { paddingTop: insets.top + space.md, paddingBottom: insets.bottom }]}>
+    <View style={[styles.screen, { paddingTop: insets.top + space.md }]}>
       <KeyboardAvoidingView
         style={styles.content}
         // Android is edge-to-edge, so the window doesn't resize for the keyboard: it needs padding too.
@@ -100,18 +94,12 @@ export default function ExpenseScreen() {
           backupFailing={syncFailing}
           signedIn={user === undefined ? undefined : user !== null}
           accountInitial={user?.email[0]}
-          onOpenStats={() => openScreen('/stats')}
           onOpenAccount={() => router.navigate('/account')}
         />
         <ExpenseForm onAdd={add} />
         {/* The undo bar floats over the bottom of this area, so it rises with the keyboard. */}
         <View style={styles.list}>
-          <ExpenseList
-            expenses={expenses}
-            onDelete={remove}
-            onMoveToYesterday={moveToYesterday}
-            onOpenHistory={() => openScreen('/history')}
-          />
+          <ExpenseList expenses={expenses} onDelete={remove} onMoveToYesterday={moveToYesterday} />
           <UndoBar change={lastChange} onUndo={undo} onExpire={dismissUndo} />
         </View>
       </KeyboardAvoidingView>
@@ -119,12 +107,14 @@ export default function ExpenseScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-    paddingHorizontal: space.xl,
-  },
-  content: { flex: 1 },
-  list: { flex: 1, marginTop: space.xl },
-});
+const useStyles = themed((colors) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+      paddingHorizontal: space.xl,
+    },
+    content: { flex: 1 },
+    list: { flex: 1, marginTop: space.xl },
+  }),
+);

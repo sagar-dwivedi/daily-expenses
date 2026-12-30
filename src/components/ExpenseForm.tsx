@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, type TextInputInstance, View } from 'react-native';
 
 import { Observe } from '../observe';
-import { colors, HIT, radius, space, type } from '../theme';
+import { HIT, radius, space, type, themed, useColors } from '../theme';
 import { parseRupeesToPaise, sanitizeAmountInput } from '../utils/money';
 
 type Props = {
@@ -13,6 +13,8 @@ type Props = {
 const FONT_CAP = 1.3;
 
 export function ExpenseForm({ onAdd }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -125,67 +127,69 @@ export function ExpenseForm({ onAdd }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  // A flat surface; a 1 dp accent edge while typing shows the form is live.
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    paddingVertical: space.sm,
-    paddingLeft: space.lg,
-    paddingRight: space.sm,
-    gap: space.sm,
-  },
-  cardFocused: { borderColor: colors.accent },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  // The amount gets a little more than the note: it needs room for up to 10 characters at title size.
-  amountRow: { flexDirection: 'row', alignItems: 'center', flex: 1.1 },
-  // Same font box as the input beside it (no Android font padding, centred), so the ₹ and the digits
-  // share one baseline.
-  currency: {
-    ...type.title,
-    color: colors.muted,
-    marginRight: space.xs,
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
-  currencyActive: { color: colors.accent },
-  amountInput: {
-    ...type.title,
-    flex: 1,
-    color: colors.text,
-    paddingVertical: space.xs,
-    // Android adds invisible font padding and top-aligns text by default; both push it off-centre.
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-    fontVariant: ['tabular-nums'],
-  },
-  amountRowLong: { flex: 1.8 },
-  amountInputLong: { fontSize: 20 },
-  descriptionInput: {
-    ...type.body,
-    flex: 1,
-    color: colors.text,
-    paddingVertical: space.sm,
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
-  // A short, centred rule between the two fields. colors.border is too close to the card to see, so
-  // this uses the muted text colour, dimmed.
-  divider: { width: 1, height: 24, backgroundColor: colors.muted, opacity: 0.4 },
-  error: { ...type.caption, color: colors.danger, paddingBottom: space.xs },
-  // A 48 dp rounded square: a "+" says "add" without a label row of its own.
-  button: {
-    width: HIT,
-    height: HIT,
-    borderRadius: radius.control,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonPressed: { backgroundColor: colors.accentPressed, transform: [{ scale: 0.94 }] },
-  buttonDisabled: { backgroundColor: colors.disabled },
-  buttonTextDisabled: { color: colors.muted },
-  buttonText: { ...type.title, color: colors.onAccent },
-});
+const useStyles = themed((colors) =>
+  StyleSheet.create({
+    // A flat surface; a 1 dp accent edge while typing shows the form is live.
+    card: {
+      backgroundColor: colors.card,
+      borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: 'transparent',
+      paddingVertical: space.sm,
+      paddingLeft: space.lg,
+      paddingRight: space.sm,
+      gap: space.sm,
+    },
+    cardFocused: { borderColor: colors.accent },
+    row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+    // The amount gets a little more than the note: it needs room for up to 10 characters at title size.
+    amountRow: { flexDirection: 'row', alignItems: 'center', flex: 1.1 },
+    // Same font box as the input beside it (no Android font padding, centred), so the ₹ and the digits
+    // share one baseline.
+    currency: {
+      ...type.title,
+      color: colors.muted,
+      marginRight: space.xs,
+      includeFontPadding: false,
+      textAlignVertical: 'center',
+    },
+    currencyActive: { color: colors.accent },
+    amountInput: {
+      ...type.title,
+      flex: 1,
+      color: colors.text,
+      paddingVertical: space.xs,
+      // Android adds invisible font padding and top-aligns text by default; both push it off-centre.
+      includeFontPadding: false,
+      textAlignVertical: 'center',
+      fontVariant: ['tabular-nums'],
+    },
+    amountRowLong: { flex: 1.8 },
+    amountInputLong: { fontSize: 20 },
+    descriptionInput: {
+      ...type.body,
+      flex: 1,
+      color: colors.text,
+      paddingVertical: space.sm,
+      includeFontPadding: false,
+      textAlignVertical: 'center',
+    },
+    // A short, centred rule between the two fields. colors.border is too close to the card to see, so
+    // this uses the muted text colour, dimmed.
+    divider: { width: 1, height: 24, backgroundColor: colors.muted, opacity: 0.4 },
+    error: { ...type.caption, color: colors.danger, paddingBottom: space.xs },
+    // A 48 dp rounded square: a "+" says "add" without a label row of its own.
+    button: {
+      width: HIT,
+      height: HIT,
+      borderRadius: radius.pill,
+      backgroundColor: colors.accentFill,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    buttonPressed: { backgroundColor: colors.accentPressed, transform: [{ scale: 0.94 }] },
+    buttonDisabled: { backgroundColor: colors.disabled },
+    buttonTextDisabled: { color: colors.muted },
+    buttonText: { ...type.title, color: colors.onAccent },
+  }),
+);

@@ -4,14 +4,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { LoadError } from '../components/LoadError';
-import { ScreenHeader } from '../components/ScreenHeader';
-import { useDataVersion } from '../db/dataVersion';
-import { firstExpenseDate, listExpensesBetween } from '../db/expenses';
-import { Observe } from '../observe';
-import { colors, font, HIT, radius, space, type } from '../theme';
-import { monthItems, type HistoryItem } from '../utils/history';
-import { countLabel, formatPaise } from '../utils/money';
+import { LoadError } from '../../components/LoadError';
+import { TabHeader } from '../../components/ScreenHeader';
+import { useDataVersion } from '../../db/dataVersion';
+import { firstExpenseDate, listExpensesBetween } from '../../db/expenses';
+import { useTabBarSpace } from '../../hooks/useTabBarSpace';
+import { Observe } from '../../observe';
+import { font, HIT, radius, space, type, themed, useColors } from '../../theme';
+import { monthItems, type HistoryItem } from '../../utils/history';
+import { countLabel, formatPaise } from '../../utils/money';
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 
@@ -22,9 +23,12 @@ const previousMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth() - 1, 1
 // the list, so years of history stay fast and every day and month total is exact (a page cut through
 // the middle of a day would give a partial one).
 export default function HistoryScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const db = useSQLiteContext();
   const version = useDataVersion(); // a restore landing in the background reloads the list
   const insets = useSafeAreaInsets();
+  const { clearance } = useTabBarSpace();
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [done, setDone] = useState(false);
@@ -100,8 +104,8 @@ export default function HistoryScreen() {
   }, [db, version, attempt, collect]);
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + space.md, paddingBottom: insets.bottom }]}>
-      <ScreenHeader title="History" />
+    <View style={[styles.screen, { paddingTop: insets.top + space.md }]}>
+      <TabHeader title="History" />
       <FlatList
         data={items}
         keyExtractor={(item) => item.key}
@@ -109,17 +113,17 @@ export default function HistoryScreen() {
         onEndReached={loadMore}
         onEndReachedThreshold={0.6}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: space.xxl }}
+        contentContainerStyle={{ paddingBottom: clearance }}
         ListEmptyComponent={
           loaded ? (
             <View style={styles.empty}>
               <Text style={styles.emptyTitle}>No expenses yet</Text>
               <Text style={styles.emptyBody}>Everything you log will be listed here.</Text>
               <Pressable
-                onPress={() => router.back()}
+                onPress={() => router.navigate('/')}
                 style={styles.emptyButton}
                 accessibilityRole="button"
-                accessibilityLabel="Go back and add an expense"
+                accessibilityLabel="Add an expense"
               >
                 <Text style={styles.emptyButtonText}>Add an expense</Text>
               </Pressable>
@@ -146,6 +150,7 @@ export default function HistoryScreen() {
 }
 
 function Row({ item }: { item: HistoryItem }) {
+  const styles = useStyles();
   if (item.kind === 'month') {
     return (
       <View style={styles.month} accessible accessibilityRole="header">
@@ -193,55 +198,57 @@ function Row({ item }: { item: HistoryItem }) {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.xl },
-  month: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    paddingTop: space.xl,
-  },
-  monthLabel: { ...type.title, color: colors.text },
-  monthCount: { ...type.caption, color: colors.muted },
-  // Totals are plain text: the accent is kept for things you can tap or have selected.
-  monthTotal: { ...type.headline, color: colors.text, fontVariant: ['tabular-nums'] },
-  day: {
-    backgroundColor: colors.card,
-    borderRadius: radius.control,
-    paddingHorizontal: space.lg,
-    marginTop: space.md,
-  },
-  dayHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: space.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-  },
-  dayTitle: { flex: 1, marginRight: space.md },
-  dayLabel: { ...type.headline, color: colors.text },
-  dayCount: { ...type.caption, color: colors.muted },
-  dayTotal: { ...type.headline, color: colors.text, fontVariant: ['tabular-nums'] },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.md },
-  rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  rowMain: { flex: 1, marginRight: space.md },
-  rowDescription: { ...type.body, color: colors.text },
-  rowDescriptionEmpty: { color: colors.muted },
-  rowTime: { ...type.caption, color: colors.muted },
-  rowAmount: { ...type.body, fontFamily: font.semibold, color: colors.text, fontVariant: ['tabular-nums'] },
-  empty: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: space.xxl },
-  emptyTitle: { ...type.headline, color: colors.text },
-  emptyBody: { ...type.body, color: colors.muted, marginTop: space.xs, textAlign: 'center' },
-  footer: { paddingVertical: space.xl },
-  end: { ...type.caption, color: colors.muted, textAlign: 'center', paddingVertical: space.xl },
-  emptyButton: {
-    marginTop: space.lg,
-    minHeight: HIT,
-    justifyContent: 'center',
-    backgroundColor: colors.accent,
-    borderRadius: radius.control,
-    paddingHorizontal: space.xl,
-  },
-  emptyButtonText: { ...type.label, color: colors.onAccent },
-});
+const useStyles = themed((colors) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.xl },
+    month: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'baseline',
+      paddingTop: space.xl,
+    },
+    monthLabel: { ...type.title, color: colors.text },
+    monthCount: { ...type.caption, color: colors.muted },
+    // Totals are plain text: the accent is kept for things you can tap or have selected.
+    monthTotal: { ...type.headline, color: colors.text, fontVariant: ['tabular-nums'] },
+    day: {
+      backgroundColor: colors.card,
+      borderRadius: radius.card,
+      paddingHorizontal: space.lg,
+      marginTop: space.md,
+    },
+    dayHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: space.md,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
+    },
+    dayTitle: { flex: 1, marginRight: space.md },
+    dayLabel: { ...type.headline, color: colors.text },
+    dayCount: { ...type.caption, color: colors.muted },
+    dayTotal: { ...type.headline, color: colors.text, fontVariant: ['tabular-nums'] },
+    row: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.md },
+    rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+    rowMain: { flex: 1, marginRight: space.md },
+    rowDescription: { ...type.body, color: colors.text },
+    rowDescriptionEmpty: { color: colors.muted },
+    rowTime: { ...type.caption, color: colors.muted },
+    rowAmount: { ...type.body, fontFamily: font.semibold, color: colors.text, fontVariant: ['tabular-nums'] },
+    empty: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: space.xxl },
+    emptyTitle: { ...type.headline, color: colors.text },
+    emptyBody: { ...type.body, color: colors.muted, marginTop: space.xs, textAlign: 'center' },
+    footer: { paddingVertical: space.xl },
+    end: { ...type.caption, color: colors.muted, textAlign: 'center', paddingVertical: space.xl },
+    emptyButton: {
+      marginTop: space.lg,
+      minHeight: HIT,
+      justifyContent: 'center',
+      backgroundColor: colors.accentFill,
+      borderRadius: radius.pill,
+      paddingHorizontal: space.xl,
+    },
+    emptyButtonText: { ...type.label, color: colors.onAccent },
+  }),
+);

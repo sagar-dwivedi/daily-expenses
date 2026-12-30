@@ -16,7 +16,7 @@ import Animated, {
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { haptics } from '../haptics';
-import { colors, type } from '../theme';
+import { type, themed, useColors } from '../theme';
 
 const MIN_HEIGHT = 170;
 const MAX_HEIGHT = 280;
@@ -48,6 +48,7 @@ function useDraw() {
 
 // The line draws itself left to right by sliding its dash pattern: colour stays at full strength.
 function DrawnLine({ d, length }: { d: string; length: number }) {
+  const colors = useColors();
   const progress = useDraw();
   const props = useAnimatedProps(() => ({ strokeDashoffset: length * (1 - progress.value) }));
   return (
@@ -73,6 +74,7 @@ function DrawnArea({ d }: { d: string }) {
 
 // The highest-point marker appears as the line reaches the end.
 function DrawnPeak({ x, y }: { x: number; y: number }) {
+  const colors = useColors();
   const progress = useDraw();
   const props = useAnimatedProps(() => ({ opacity: interpolate(progress.value, [0.7, 1], [0, 1], 'clamp') }));
   return (
@@ -91,6 +93,7 @@ function DrawnPeak({ x, y }: { x: number; y: number }) {
 // A dot on every point so each day reads as data: accent where there was spending, a small muted
 // one on the baseline where there was none. The highest point gets its own larger marker.
 function DrawnDots({ points, values }: { points: { x: number; y: number }[]; values: number[] }) {
+  const colors = useColors();
   const progress = useDraw();
   const props = useAnimatedProps(() => ({ opacity: interpolate(progress.value, [0.7, 1], [0, 1], 'clamp') }));
   return (
@@ -141,6 +144,8 @@ export function LineChart({
   selected,
   onSelect,
 }: Props) {
+  const styles = useStyles();
+  const colors = useColors();
   // Scales with the screen height, within limits; the stats screen scrolls for the rest.
   const HEIGHT = Math.round(Math.min(Math.max(useWindowDimensions().height * 0.22, MIN_HEIGHT), MAX_HEIGHT));
   const [width, setWidth] = useState(0);
@@ -417,31 +422,33 @@ export function LineChart({
   );
 }
 
-const styles = StyleSheet.create({
-  // Wider than the page by PAD on each side, so the plot itself (which starts PAD in) lines up with
-  // the content above and below it; the text lines below add the padding back.
-  wrap: { marginHorizontal: -PAD },
-  // Room for one axis label at the capped scale below (13 pt × 1.3, with its line height).
-  // The plot already leaves PAD below its baseline for the ticks, so the labels need no extra gap.
-  axis: { height: 24 },
-  axisLabel: {
-    ...type.caption,
-    position: 'absolute',
-    top: 0,
-    width: LABEL_W,
-    color: colors.muted,
-  },
-  axisLabelToday: { color: colors.text, fontFamily: type.label.fontFamily },
-  avgKey: { position: 'absolute', top: 0, right: PAD, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  // Quiet like the max label: the word is muted, only the figure is bright.
-  avgLabel: { ...type.caption, color: colors.muted, fontVariant: ['tabular-nums'] },
-  avgValue: { fontFamily: type.label.fontFamily, color: colors.text },
-  maxLabel: {
-    ...type.caption,
-    position: 'absolute',
-    top: 0,
-    left: PAD,
-    color: colors.muted,
-    fontVariant: ['tabular-nums'],
-  },
-});
+const useStyles = themed((colors) =>
+  StyleSheet.create({
+    // Wider than the page by PAD on each side, so the plot itself (which starts PAD in) lines up with
+    // the content above and below it; the text lines below add the padding back.
+    wrap: { marginHorizontal: -PAD },
+    // Room for one axis label at the capped scale below (13 pt × 1.3, with its line height).
+    // The plot already leaves PAD below its baseline for the ticks, so the labels need no extra gap.
+    axis: { height: 24 },
+    axisLabel: {
+      ...type.caption,
+      position: 'absolute',
+      top: 0,
+      width: LABEL_W,
+      color: colors.muted,
+    },
+    axisLabelToday: { color: colors.text, fontFamily: type.label.fontFamily },
+    avgKey: { position: 'absolute', top: 0, right: PAD, flexDirection: 'row', alignItems: 'center', gap: 8 },
+    // Quiet like the max label: the word is muted, only the figure is bright.
+    avgLabel: { ...type.caption, color: colors.muted, fontVariant: ['tabular-nums'] },
+    avgValue: { fontFamily: type.label.fontFamily, color: colors.text },
+    maxLabel: {
+      ...type.caption,
+      position: 'absolute',
+      top: 0,
+      left: PAD,
+      color: colors.muted,
+      fontVariant: ['tabular-nums'],
+    },
+  }),
+);

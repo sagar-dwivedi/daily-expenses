@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, HIT, radius, space, type } from '../theme';
+import { HIT, radius, space, type, themed } from '../theme';
 import { countLabel, formatPaise } from '../utils/money';
 
 function dateLabel(day: Date) {
@@ -18,7 +18,6 @@ type Props = {
   backupFailing: boolean; // the last backup attempt failed
   signedIn?: boolean; // undefined while the stored session is still being read
   accountInitial?: string; // first letter of the signed-in email, shown on the account button
-  onOpenStats: () => void;
   onOpenAccount: () => void;
 };
 
@@ -29,9 +28,9 @@ export function ExpenseHeader({
   backupFailing,
   signedIn,
   accountInitial,
-  onOpenStats,
   onOpenAccount,
 }: Props) {
+  const styles = useStyles();
   const total = formatPaise(totalPaise);
   // Backup state only earns space when it needs action: the last backup failed, or not signed in.
   const chip = backupFailing
@@ -75,14 +74,6 @@ export function ExpenseHeader({
             <Text style={styles.avatarText}>{(accountInitial ?? '·').toUpperCase()}</Text>
           </Pressable>
         ) : null}
-        <Pressable
-          onPress={onOpenStats}
-          style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel="Open spending"
-        >
-          <Text style={styles.linkText}>Spending</Text>
-        </Pressable>
       </View>
 
       {/* One line that shrinks for large amounts instead of wrapping. */}
@@ -103,45 +94,37 @@ export function ExpenseHeader({
 const AVATAR = 36;
 const CHIP = 36;
 
-const styles = StyleSheet.create({
-  header: { marginBottom: space.md },
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: HIT },
-  date: { ...type.label, flex: 1, color: colors.muted },
-  chip: {
-    minHeight: CHIP,
-    justifyContent: 'center',
-    paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-    backgroundColor: colors.elevated,
-  },
-  chipFailing: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.danger },
-  chipText: { ...type.label, color: colors.text },
-  chipTextFailing: { color: colors.danger },
-  avatar: {
-    width: AVATAR,
-    height: AVATAR,
-    borderRadius: AVATAR / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.elevated,
-  },
-  avatarText: { ...type.label, color: colors.text },
-  // A plain text link, not a button shape: navigation stays quiet next to the total.
-  // A full-size target (not just the word), with the text's right edge still lining up with the page.
-  link: {
-    minHeight: HIT,
-    minWidth: HIT,
-    justifyContent: 'center',
-    alignItems: 'flex-end',
-    paddingLeft: space.md,
-  },
-  linkText: { ...type.label, color: colors.accent },
-  pressed: { opacity: 0.6 },
-  total: {
-    ...type.display,
-    includeFontPadding: false, // Android adds extra space around the glyphs otherwise
-    color: colors.text,
-    fontVariant: ['tabular-nums'],
-  },
-  cents: { color: colors.muted },
-});
+const useStyles = themed((colors) =>
+  StyleSheet.create({
+    header: { marginBottom: space.md },
+    topRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: HIT },
+    date: { ...type.label, flex: 1, color: colors.muted },
+    chip: {
+      minHeight: CHIP,
+      justifyContent: 'center',
+      paddingHorizontal: space.md,
+      borderRadius: radius.pill,
+      backgroundColor: colors.card,
+    },
+    chipFailing: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.danger },
+    chipText: { ...type.label, color: colors.text },
+    chipTextFailing: { color: colors.danger },
+    avatar: {
+      width: AVATAR,
+      height: AVATAR,
+      borderRadius: AVATAR / 2,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.accentSoft,
+    },
+    avatarText: { ...type.label, color: colors.accent },
+    pressed: { opacity: 0.6 },
+    total: {
+      ...type.display,
+      includeFontPadding: false, // Android adds extra space around the glyphs otherwise
+      color: colors.text,
+      fontVariant: ['tabular-nums'],
+    },
+    cents: { color: colors.muted },
+  }),
+);
