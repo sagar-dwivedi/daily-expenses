@@ -4,6 +4,7 @@ import {
   bucketTotals,
   comparisons,
   averagePerPeriod,
+  isComparable,
   medianPaise,
   periodRange,
   spanLabel,
@@ -191,6 +192,21 @@ describe('topNotes', () => {
 
     expect(list).toEqual([{ note: 'y', count: 1, totalPaise: 400 }]);
   });
+});
+
+describe('isComparable', () => {
+  const previous = { start: new Date(2026, 11, 7) };
+
+  it('needs logging to have started by the earlier span', () => {
+    expect(isComparable(previous, new Date(2026, 11, 7, 18))).toBe(true); // later that same day
+    expect(isComparable(previous, new Date(2026, 11, 8, 9))).toBe(false);
+    expect(isComparable(previous, null)).toBe(false);
+  });
+});
+
+it('names a week by its dates, not just its Monday', () => {
+  const { buckets } = periodRange('week', new Date(2026, 11, 9));
+  expect(buckets[buckets.length - 1].title).toBe('7–13 Dec');
 });
 
 describe('averagePerPeriod', () => {

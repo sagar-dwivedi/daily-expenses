@@ -7,11 +7,13 @@ import { formatPaise } from '../utils/money';
 // rupee difference is shown for small amounts.
 const PERCENT_FLOOR_PAISE = 10000;
 
+const NO_BASELINE = 'Nothing to compare yet';
+
 type Props = {
   title: string; // "Today" or "This week"
   subtitle: string; // the dates the current figure covers, e.g. "7–9 Dec" (read aloud, not shown)
   current: number;
-  previous: number;
+  previous: number | null; // null when there is no earlier spending to compare with
   baseline: string; // what it is compared with, e.g. "last week"
   baselineSpan: string; // the dates of that period, e.g. "2 Dec"
 };
@@ -21,13 +23,13 @@ type Props = {
 // single line, so the two cards side by side always have the same height.
 export function CompareCard({ title, subtitle, current, previous, baseline, baselineSpan }: Props) {
   const styles = useStyles();
-  const { text, tone } = describeChange(current, previous);
+  const change = previous === null ? null : describeChange(current, previous);
 
   return (
     <View
       style={styles.card}
       accessible
-      accessibilityLabel={`${title}, ${subtitle}: ${formatPaise(current)}. ${text}, compared with ${baseline}, ${baselineSpan}`}
+      accessibilityLabel={`${title}, ${subtitle}: ${formatPaise(current)}. ${change ? `${change.text}, compared with ${baseline}, ${baselineSpan}` : NO_BASELINE}`}
     >
       <Text style={styles.label} numberOfLines={1}>
         {title}
@@ -35,18 +37,20 @@ export function CompareCard({ title, subtitle, current, previous, baseline, base
       <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {formatPaise(current)}
       </Text>
-      <Text
-        style={[styles.change, styles[tone]]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.8}
-      >
-        {text}
-      </Text>
+      {change ? (
+        <Text
+          style={[styles.change, styles[change.tone]]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+        >
+          {change.text}
+        </Text>
+      ) : null}
       <Text style={styles.note} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
         {/* Dates only: "vs last week · 30 Nov – 5 Dec" is too long to share a size with its neighbour.
             The spoken label above still says which period it is. */}
-        vs {baselineSpan}
+        {change ? `vs ${baselineSpan}` : NO_BASELINE}
       </Text>
     </View>
   );

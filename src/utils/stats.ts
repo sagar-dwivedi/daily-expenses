@@ -24,7 +24,7 @@ export function periodRange(period: Period, now: Date): PeriodRange {
   if (period === 'week') {
     const monday = mondayOf(today);
     const first = addDays(monday, -7 * (WEEKS_SHOWN - 1));
-    return buckets(first, WEEKS_SHOWN, 7, dayLabel, dayLabel);
+    return buckets(first, WEEKS_SHOWN, 7, dayLabel, spanLabel);
   }
 
   // The last 12 months, ending with this one: always twelve points, however long you've used the app.
@@ -46,15 +46,16 @@ function buckets(
   count: number,
   step: number,
   axisLabelFor: (d: Date) => string,
-  titleFor: (d: Date) => string,
+  titleFor: (start: Date, end: Date) => string,
 ): PeriodRange {
   const list = Array.from({ length: count }, (_, i) => {
     const start = addDays(first, i * step);
+    const end = addDays(start, step);
     return {
       label: axisLabelFor(start),
-      title: titleFor(start),
+      title: titleFor(start, end),
       start,
-      end: addDays(start, step),
+      end,
     };
   });
   return { from: list[0].start, to: list[list.length - 1].end, buckets: list };
@@ -116,6 +117,14 @@ export function comparisons(now: Date) {
       },
     },
   };
+}
+
+// Whether an earlier span can be compared with: only if you were already logging when it began, or
+// days before the first expense would read as ₹0 spent.
+export function isComparable(previous: { start: Date }, firstExpense: Date | null): boolean {
+  if (!firstExpense) return false;
+  const firstDay = new Date(firstExpense.getFullYear(), firstExpense.getMonth(), firstExpense.getDate());
+  return firstDay.getTime() <= previous.start.getTime();
 }
 
 // Sums paise per bucket. Buckets are half-open: start <= createdAt < end.

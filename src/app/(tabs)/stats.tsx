@@ -25,6 +25,7 @@ import {
   medianPaise,
   bucketTotals,
   comparisons,
+  isComparable,
   periodRange,
   spanLabel,
   topNotes,
@@ -248,43 +249,53 @@ export default function StatsScreen() {
                   )}
                 </View>
 
-                <Animated.View layout={sectionLayout} style={styles.compareRow}>
-                  <CompareCard
-                    title="Today"
-                    subtitle={spanLabel(cmp.day.current.start, cmp.day.current.end)}
-                    current={compare.dayNow}
-                    previous={compare.dayPrev}
-                    baseline="last week"
-                    baselineSpan={spanLabel(cmp.day.previous.start, cmp.day.previous.end)}
-                  />
-                  <CompareCard
-                    title="This week"
-                    subtitle={spanLabel(cmp.week.current.start, cmp.week.current.end)}
-                    current={compare.weekNow}
-                    previous={compare.weekPrev}
-                    baseline="last week"
-                    baselineSpan={spanLabel(cmp.week.previous.start, cmp.week.previous.end)}
-                  />
-                </Animated.View>
+                {/* These follow today, not the chosen period, so they sit with the days only. */}
+                {viewPeriod === 'day' ? (
+                  <Animated.View layout={sectionLayout} style={styles.compareRow}>
+                    <CompareCard
+                      title="Today"
+                      subtitle={spanLabel(cmp.day.current.start, cmp.day.current.end)}
+                      current={compare.dayNow}
+                      previous={isComparable(cmp.day.previous, firstDate) ? compare.dayPrev : null}
+                      baseline="last week"
+                      baselineSpan={spanLabel(cmp.day.previous.start, cmp.day.previous.end)}
+                    />
+                    <CompareCard
+                      title="This week"
+                      subtitle={spanLabel(cmp.week.current.start, cmp.week.current.end)}
+                      current={compare.weekNow}
+                      previous={isComparable(cmp.week.previous, firstDate) ? compare.weekPrev : null}
+                      baseline="last week"
+                      baselineSpan={spanLabel(cmp.week.previous.start, cmp.week.previous.end)}
+                    />
+                  </Animated.View>
+                ) : null}
 
                 {hasData ? (
                   <Animated.View layout={sectionLayout} style={[styles.section, styles.group]}>
-                    <StatRow
-                      label={`Avg per ${UNIT[viewPeriod]}`}
-                      value={formatPaise(average)}
-                      note={`over ${over} ${UNIT[viewPeriod]}${over === 1 ? '' : 's'}`}
-                    />
+                    {/* With one period, its average and highest are just the total again. */}
+                    {counted > 1 ? (
+                      <StatRow
+                        label={`Avg per ${UNIT[viewPeriod]}`}
+                        value={formatPaise(average)}
+                        note={`over ${over} ${UNIT[viewPeriod]}${over === 1 ? '' : 's'}`}
+                      />
+                    ) : null}
                     <StatRow label="Typical expense" value={formatPaise(median)} note="median" />
-                    <StatRow
-                      label="Highest"
-                      value={formatPaise(values[peakIndex])}
-                      note={shown[peakIndex].title}
-                    />
-                    <StatRow
-                      label={UNIT_PLURAL[viewPeriod]}
-                      value={`${activeCount} of ${counted}`}
-                      note="had spending"
-                    />
+                    {counted > 1 ? (
+                      <>
+                        <StatRow
+                          label="Highest"
+                          value={formatPaise(values[peakIndex])}
+                          note={shown[peakIndex].title}
+                        />
+                        <StatRow
+                          label={UNIT_PLURAL[viewPeriod]}
+                          value={`${activeCount} of ${counted}`}
+                          note="had spending"
+                        />
+                      </>
+                    ) : null}
                   </Animated.View>
                 ) : null}
 
@@ -341,11 +352,12 @@ const useStyles = themed((colors) =>
       borderRadius: radius.card,
       paddingHorizontal: space.lg,
       paddingVertical: space.md,
+      marginBottom: space.lg,
     },
     summary: { marginBottom: space.lg },
     summaryLabel: { ...type.caption, color: colors.muted },
     summaryTotal: { ...type.largeTitle, color: colors.text, fontVariant: ['tabular-nums'] },
-    compareRow: { flexDirection: 'row', gap: space.md, marginVertical: space.lg },
+    compareRow: { flexDirection: 'row', gap: space.md, marginBottom: space.lg },
     section: { marginBottom: space.xl },
     sectionTitle: {
       ...type.label,
