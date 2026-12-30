@@ -1,0 +1,25 @@
+src/db/supabase.ts
+  s_3c32c26f8daa1d::t_f507fd46dfa118 1,16-30,52
+src/hooks/useBackup.ts
+  s_3c32c26f8daa1d::t_f507fd46dfa118 22-24
+src/hooks/useAuthUser.ts
+  s_3c32c26f8daa1d::t_f507fd46dfa118 3,5-12,28-30,32
+src/db/supabase.test.ts
+  s_3c32c26f8daa1d::t_f507fd46dfa118 100-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "e8148091d68b2645a05a5f7afc52e3eb13af64b8",
+  "prompts": {},
+  "sessions": {
+    "s_3c32c26f8daa1d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "938f8707-b769-41ec-89d1-a0a67c68db30",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
