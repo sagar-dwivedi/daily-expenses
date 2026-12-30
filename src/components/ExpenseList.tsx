@@ -28,7 +28,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { haptics } from '../haptics';
 import { useSwipeHint } from '../hooks/useSwipeHint';
 import { useTabBarSpace } from '../hooks/useTabBarSpace';
-import { font, HIT, motion, radius, space, type, themed, useColors } from '../theme';
+import { HIT, motion, radius, space, type, themed, useColors } from '../theme';
 import type { Expense } from '../types/expense';
 import { countLabel, formatPaise } from '../utils/money';
 import { EmptyState } from './EmptyState';
@@ -339,6 +339,6 @@ const useStyles = themed((colors) =>
     // A placeholder should recede behind real descriptions.
     rowDescriptionEmpty: { color: colors.muted },
     rowTime: { ...type.caption, color: colors.muted },
-    rowAmount: { ...type.body, fontFamily: font.semibold, color: colors.text, fontVariant: ['tabular-nums'] },
+    rowAmount: { ...type.body, color: colors.text, fontVariant: ['tabular-nums'] },
   }),
 );

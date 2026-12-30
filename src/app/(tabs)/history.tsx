@@ -12,7 +12,7 @@ import { TabPage } from '../../components/TabPage';
 import { useDataVersion } from '../../db/dataVersion';
 import { firstExpenseDate, listExpensesBetween } from '../../db/expenses';
 import { Observe } from '../../observe';
-import { GUTTER, font, HIT, radius, space, type, themed, useColors } from '../../theme';
+import { GUTTER, HIT, radius, space, type, themed, useColors } from '../../theme';
 import { monthItems, type HistoryItem } from '../../utils/history';
 import { countLabel, formatPaise } from '../../utils/money';
 
@@ -115,7 +115,7 @@ export default function HistoryScreen() {
             onScroll={onScroll}
             data={items}
             keyExtractor={(item) => item.key}
-            renderItem={({ item }) => <Row item={item} />}
+            renderItem={({ item, index }) => <Row item={item} first={index === 0} />}
             onEndReached={loadMore}
             onEndReachedThreshold={0.6}
             showsVerticalScrollIndicator={false}
@@ -142,11 +142,7 @@ export default function HistoryScreen() {
               ) : undefined
             }
             ListFooterComponent={
-              !loaded || items.length === 0 ? undefined : done ? (
-                <Text style={styles.end}>The start of your history</Text>
-              ) : (
-                <ActivityIndicator color={colors.muted} style={styles.footer} />
-              )
+              loaded && !done ? <ActivityIndicator color={colors.muted} style={styles.footer} /> : undefined
             }
           />
         </>
@@ -155,11 +151,11 @@ export default function HistoryScreen() {
   );
 }
 
-function Row({ item }: { item: HistoryItem }) {
+function Row({ item, first }: { item: HistoryItem; first: boolean }) {
   const styles = useStyles();
   if (item.kind === 'month') {
     return (
-      <View style={styles.month} accessible accessibilityRole="header">
+      <View style={[styles.month, !first && styles.laterMonth]} accessible accessibilityRole="header">
         <View>
           <Text style={styles.monthLabel}>{item.label}</Text>
           <Text style={styles.monthCount}>{countLabel(item.count)}</Text>
@@ -219,6 +215,7 @@ const useStyles = themed((colors) =>
       alignItems: 'baseline',
       paddingTop: space.xl,
     },
+    laterMonth: { paddingTop: 32 }, // more than between days, so a new month stands out
     monthLabel: { ...type.title2, color: colors.text },
     monthCount: { ...type.caption, color: colors.muted },
     // Totals are plain text: the accent is kept for things you can tap or have selected.
@@ -240,9 +237,8 @@ const useStyles = themed((colors) =>
     rowDescription: { ...type.body, color: colors.text },
     rowDescriptionEmpty: { color: colors.muted },
     rowTime: { ...type.caption, color: colors.muted },
-    rowAmount: { ...type.body, fontFamily: font.semibold, color: colors.text, fontVariant: ['tabular-nums'] },
+    rowAmount: { ...type.body, color: colors.text, fontVariant: ['tabular-nums'] },
     footer: { paddingVertical: space.xl },
-    end: { ...type.caption, color: colors.muted, textAlign: 'center', paddingVertical: space.xl },
     emptyButton: {
       marginTop: space.lg,
       minHeight: HIT,
