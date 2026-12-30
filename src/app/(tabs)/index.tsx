@@ -1,7 +1,8 @@
+import { BlurTargetView } from 'expo-blur';
 import { router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useState } from 'react';
-import { AppState, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, KeyboardAvoidingView, StyleSheet, View, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ExpenseForm } from '../../components/ExpenseForm';
@@ -20,6 +21,7 @@ import { dayKey, msToNextDay } from '../../utils/history';
 export default function ExpenseScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const listArea = useRef<ViewInstance>(null);
   const { markInteractive } = useObserve();
   const [today, setToday] = useState(() => new Date());
   const {
@@ -99,8 +101,10 @@ export default function ExpenseScreen() {
         <ExpenseForm onAdd={add} />
         {/* The undo bar floats over the bottom of this area, so it rises with the keyboard. */}
         <View style={styles.list}>
-          <ExpenseList expenses={expenses} onDelete={remove} onMoveToYesterday={moveToYesterday} />
-          <UndoBar change={lastChange} onUndo={undo} onExpire={dismissUndo} />
+          <BlurTargetView ref={listArea} style={styles.listArea}>
+            <ExpenseList expenses={expenses} onDelete={remove} onMoveToYesterday={moveToYesterday} />
+          </BlurTargetView>
+          <UndoBar blurTarget={listArea} change={lastChange} onUndo={undo} onExpire={dismissUndo} />
         </View>
       </KeyboardAvoidingView>
     </View>
@@ -116,5 +120,6 @@ const useStyles = themed((colors) =>
     },
     content: { flex: 1 },
     list: { flex: 1, marginTop: space.xl },
+    listArea: { flex: 1, backgroundColor: colors.background },
   }),
 );

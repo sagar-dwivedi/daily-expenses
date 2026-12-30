@@ -1,10 +1,19 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type FlatListInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoadError } from '../../components/LoadError';
+import { ScrollToTop } from '../../components/ScrollToTop';
 import { TabHeader } from '../../components/ScreenHeader';
 import { useDataVersion } from '../../db/dataVersion';
 import { firstExpenseDate, listExpensesBetween } from '../../db/expenses';
@@ -28,6 +37,7 @@ export default function HistoryScreen() {
   const db = useSQLiteContext();
   const version = useDataVersion(); // a restore landing in the background reloads the list
   const insets = useSafeAreaInsets();
+  const scroller = useRef<FlatListInstance>(null);
   const { clearance } = useTabBarSpace();
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -106,7 +116,9 @@ export default function HistoryScreen() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top + space.md }]}>
       <TabHeader title="History" />
+      <ScrollToTop target={scroller} />
       <FlatList
+        ref={scroller}
         data={items}
         keyExtractor={(item) => item.key}
         renderItem={({ item }) => <Row item={item} />}

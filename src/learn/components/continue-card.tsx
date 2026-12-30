@@ -5,7 +5,7 @@ import { ProgressBar } from '../components/progress-bar';
 import { stepLink } from '../links';
 import type { Lesson } from '../lessons/types';
 import { useTheme } from '../theme';
-import { font, radius } from '../../theme';
+import { radius, type } from '../../theme';
 
 /** Opens the next unfinished step directly. */
 export function ContinueCard({ lesson, done }: { lesson: Lesson; done: number }) {
@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
   clip: { marginHorizontal: 20, marginTop: 8, borderRadius: radius.card, overflow: 'hidden' },
   card: { padding: 20, gap: 4 },
   pressed: { opacity: 0.8 },
-  action: { fontSize: 15, lineHeight: 20, fontFamily: font.semibold },
-  title: { fontSize: 24, lineHeight: 30, fontFamily: font.semibold },
-  step: { fontFamily: font.regular, fontSize: 16, lineHeight: 22, marginBottom: 14 },
+  action: type.label,
+  title: type.title2,
+  step: { ...type.small, marginBottom: 14 },
 });

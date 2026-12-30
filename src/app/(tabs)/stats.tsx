@@ -1,13 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useMemo, useRef, useState, useEffect } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CompareCard } from '../../components/CompareCard';
 import { LineChart } from '../../components/LineChart';
 import { LoadError } from '../../components/LoadError';
+import { ScrollToTop } from '../../components/ScrollToTop';
 import { TabHeader } from '../../components/ScreenHeader';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { StatRow } from '../../components/StatRow';
@@ -51,6 +52,7 @@ export default function StatsScreen() {
   const db = useSQLiteContext();
   const version = useDataVersion(); // reload when rows change, e.g. a restore finishing in the background
   const insets = useSafeAreaInsets();
+  const scroller = useRef<ScrollViewInstance>(null);
   const { clearance } = useTabBarSpace();
   const { markInteractive } = useObserve();
   const [period, setPeriod] = useState<Period>('day');
@@ -79,60 +81,72 @@ export default function StatsScreen() {
   // The first expense date only changes when rows do, so a period tab switch reuses it.
   const firstCache = useRef<{ version: number; date: Date | null } | null>(null);
 
-  // Reload whenever the screen gains focus, so adds and deletes show up.
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      (async () => {
-        const cached = firstCache.current;
-        const first = cached?.version === version ? cached.date : await firstExpenseDate(db);
-        firstCache.current = { version, date: first };
-        const current = periodRange(period, new Date());
-        const rows = await listExpensesBetween(db, current.from.toISOString(), current.to.toISOString());
-        if (active) {
-          setFirstDate(first);
-          setExpenses(rows);
-          setRange(current);
-          setViewPeriod(period);
-          setLoaded(true);
-          markInteractive();
-        }
-      })().catch((e) => {
-        Observe.reportError(e);
-        if (active) setFailed(true); // shown only if nothing has loaded yet; otherwise the screen stays as it was
-      });
-      return () => {
-        active = false;
-      };
-      // `attempt` is a deliberate trigger: Try again.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [db, period, markInteractive, version, attempt]),
-  );
+  // Reload when the period or the data changes. `version` also moves on at midnight, so there is no need
+  // to reload on every visit.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const cached = firstCache.current;
+      const first = cached?.version === version ? cached.date : await firstExpenseDate(db);
+      firstCache.current = { version, date: first };
+      const current = periodRange(period, new Date());
+      const rows = await listExpensesBetween(db, current.from.toISOString(), current.to.toISOString());
+      if (active) {
+        setFirstDate(first);
+        setExpenses(rows);
+        setRange(current);
+        setViewPeriod(period);
+        setLoaded(true);
+        markInteractive();
+      }
+    })().catch((e) => {
+      Observe.reportError(e);
+      if (active) setFailed(true); // shown only if nothing has loaded yet; otherwise the screen stays as it was
+    });
+    return () => {
+      active = false;
+    };
+    // `attempt` is a deliberate trigger: Try again.
+  }, [db, period, markInteractive, version, attempt]);
 
   // Comparison widget: today vs the same time last week, and this week so far vs
   // the same point of last week. One query sums all four spans.
+  const loadCompare = useCallback(() => {
+    let active = true;
+    (async () => {
+      const now = new Date();
+      const c = comparisons(now);
+      const spans = [c.day.current, c.day.previous, c.week.current, c.week.previous].map((s) => ({
+        fromIso: s.start.toISOString(),
+        toIso: s.end.toISOString(),
+      }));
+      const [dayNow, dayPrev, weekNow, weekPrev] = await totalsBetween(db, spans);
+      if (active) setCompare({ ready: true, dayNow, dayPrev, weekNow, weekPrev, dates: c });
+    })().catch((e) => {
+      Observe.reportError(e);
+      if (active) setFailed(true);
+    });
+    return () => {
+      active = false;
+    };
+    // `version` and `attempt` are deliberate triggers: the expense data changed, or Try again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [db, version, attempt]);
+  // New data loads at once, even while another tab is open, so a visit never starts with old totals.
+  useEffect(() => loadCompare(), [loadCompare]);
+  // "The same time last week" moves with the clock, so each visit refreshes it too, but only once the
+  // tab change is over: redrawing during the fade made it stutter.
   useFocusEffect(
     useCallback(() => {
-      let active = true;
-      (async () => {
-        const now = new Date();
-        const c = comparisons(now);
-        const spans = [c.day.current, c.day.previous, c.week.current, c.week.previous].map((s) => ({
-          fromIso: s.start.toISOString(),
-          toIso: s.end.toISOString(),
-        }));
-        const [dayNow, dayPrev, weekNow, weekPrev] = await totalsBetween(db, spans);
-        if (active) setCompare({ ready: true, dayNow, dayPrev, weekNow, weekPrev, dates: c });
-      })().catch((e) => {
-        Observe.reportError(e);
-        if (active) setFailed(true);
-      });
+      let cancel: (() => void) | undefined;
+      const timer = setTimeout(() => {
+        cancel = loadCompare();
+      }, 600);
       return () => {
-        active = false;
+        clearTimeout(timer);
+        cancel?.();
       };
-      // `version` and `attempt` are deliberate triggers: the expense data changed, or Try again.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [db, version, attempt]),
+    }, [loadCompare]),
   );
 
   const periodTitle = PERIODS.find((p) => p.key === viewPeriod)?.title ?? '';
@@ -166,7 +180,9 @@ export default function StatsScreen() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top + space.md }]}>
       <TabHeader title="Spending" />
+      <ScrollToTop target={scroller} />
       <ScrollView
+        ref={scroller}
         style={styles.scroll}
         showsVerticalScrollIndicator={false}
         scrollEnabled={!chartActive}
@@ -325,10 +341,8 @@ const useStyles = themed((colors) =>
     compareRow: { flexDirection: 'row', gap: space.md, marginTop: space.xl, marginBottom: space.xl },
     section: { marginBottom: space.xl },
     sectionTitle: {
-      ...type.caption,
+      ...type.label,
       color: colors.muted,
-      textTransform: 'uppercase',
-      letterSpacing: 0.8,
       paddingBottom: space.sm,
       paddingHorizontal: space.lg,
     },

@@ -4,7 +4,7 @@ import { CodeBlock } from '../components/code-block';
 import { QuizBlock } from '../components/quiz-block';
 import type { Block, Term } from '../lessons/types';
 import { useTheme } from '../theme';
-import { font } from '../../theme';
+import { font, type } from '../../theme';
 
 type Props = { blocks: Block[]; picked: number | null; onPick: (option: number) => void };
 
@@ -51,7 +51,7 @@ function TermList({ terms }: { terms: Term[] }) {
 }
 
 const styles = StyleSheet.create({
-  text: { fontFamily: font.regular, fontSize: 17, lineHeight: 26 },
+  text: type.reading,
   terms: { marginVertical: -4 },
   item: { paddingVertical: 12, gap: 2 },
   divided: { borderTopWidth: StyleSheet.hairlineWidth },

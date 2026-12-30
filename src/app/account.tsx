@@ -350,7 +350,7 @@ const useStyles = themed((colors) =>
     card: { gap: space.lg, backgroundColor: colors.card, borderRadius: radius.card, padding: space.lg },
     fields: { gap: space.sm },
     divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-    section: { ...type.caption, color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.8 },
+    section: { ...type.label, color: colors.muted },
     profile: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
     profileText: { flex: 1 },
     avatar: {

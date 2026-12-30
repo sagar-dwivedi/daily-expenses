@@ -11,6 +11,7 @@ type Props = {
 
 // The amount is the largest text in the row; past this scale it would crowd out the + button.
 const FONT_CAP = 1.3;
+const BUTTON = 40;
 
 export function ExpenseForm({ onAdd }: Props) {
   const styles = useStyles();
@@ -19,14 +20,11 @@ export function ExpenseForm({ onAdd }: Props) {
   const [description, setDescription] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [focused, setFocused] = useState(false);
   const amountRef = useRef<TextInputInstance>(null);
   const descriptionRef = useRef<TextInputInstance>(null);
 
   // The button enables only for an amount that will actually save, so there is no error to show for it.
   const paise = parseRupeesToPaise(amount);
-  // A long amount gets smaller text and more room, so its first digits never scroll out of sight.
-  const long = amount.length > 6;
   const canSave = paise !== null && !saving;
 
   async function handleAdd() {
@@ -48,15 +46,11 @@ export function ExpenseForm({ onAdd }: Props) {
   }
 
   return (
-    <View style={[styles.card, focused && styles.cardFocused]}>
+    <View style={styles.card}>
       <View style={styles.row}>
         {/* The whole amount area focuses the field, not just the thin line of text. Screen readers skip
             this wrapper and go straight to the input. */}
-        <Pressable
-          style={[styles.amountRow, long && styles.amountRowLong]}
-          onPress={() => amountRef.current?.focus()}
-          accessible={false}
-        >
+        <Pressable style={styles.amountRow} onPress={() => amountRef.current?.focus()} accessible={false}>
           <Text
             style={[styles.currency, amount.length > 0 && styles.currencyActive]}
             maxFontSizeMultiplier={FONT_CAP}
@@ -65,7 +59,7 @@ export function ExpenseForm({ onAdd }: Props) {
           </Text>
           <TextInput
             ref={amountRef}
-            style={[styles.amountInput, long && styles.amountInputLong]}
+            style={styles.amountInput}
             placeholder="0.00"
             placeholderTextColor={colors.muted}
             keyboardType="decimal-pad"
@@ -74,8 +68,6 @@ export function ExpenseForm({ onAdd }: Props) {
               setAmount(sanitizeAmountInput(text));
               if (error) setError(null);
             }}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
             maxLength={10}
             maxFontSizeMultiplier={FONT_CAP}
             importantForAutofill="no"
@@ -86,26 +78,10 @@ export function ExpenseForm({ onAdd }: Props) {
             onSubmitEditing={() => descriptionRef.current?.focus()}
           />
         </Pressable>
-        <View style={styles.divider} />
-        <TextInput
-          ref={descriptionRef}
-          style={styles.descriptionInput}
-          placeholder="Note (optional)"
-          placeholderTextColor={colors.muted}
-          value={description}
-          onChangeText={setDescription}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          maxLength={80}
-          importantForAutofill="no"
-          selectionColor={colors.accent}
-          accessibilityLabel="Note, optional"
-          returnKeyType="done"
-          onSubmitEditing={handleAdd}
-        />
         <Pressable
           onPress={handleAdd}
           disabled={!canSave}
+          hitSlop={(HIT - BUTTON) / 2}
           style={({ pressed }) => [
             styles.button,
             !canSave && styles.buttonDisabled,
@@ -115,9 +91,25 @@ export function ExpenseForm({ onAdd }: Props) {
           accessibilityLabel={saving ? 'Saving' : 'Add expense'}
           accessibilityState={{ disabled: !canSave }}
         >
-          <Text style={[styles.buttonText, !canSave && styles.buttonTextDisabled]}>+</Text>
+          <View style={[styles.plus, !canSave && styles.plusDisabled]} />
+          <View style={[styles.plus, styles.plusUpright, !canSave && styles.plusDisabled]} />
         </Pressable>
       </View>
+      <View style={styles.divider} />
+      <TextInput
+        ref={descriptionRef}
+        style={styles.descriptionInput}
+        placeholder="Note"
+        placeholderTextColor={colors.muted}
+        value={description}
+        onChangeText={setDescription}
+        maxLength={80}
+        importantForAutofill="no"
+        selectionColor={colors.accent}
+        accessibilityLabel="Note, optional"
+        returnKeyType="done"
+        onSubmitEditing={handleAdd}
+      />
       {error ? (
         <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive">
           {error}
@@ -129,21 +121,10 @@ export function ExpenseForm({ onAdd }: Props) {
 
 const useStyles = themed((colors) =>
   StyleSheet.create({
-    // A flat surface; a 1 dp accent edge while typing shows the form is live.
-    card: {
-      backgroundColor: colors.card,
-      borderRadius: radius.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      paddingVertical: space.sm,
-      paddingLeft: space.lg,
-      paddingRight: space.sm,
-      gap: space.sm,
-    },
-    cardFocused: { borderColor: colors.accent },
-    row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-    // The amount gets a little more than the note: it needs room for up to 10 characters at title size.
-    amountRow: { flexDirection: 'row', alignItems: 'center', flex: 1.1 },
+    // An iOS grouped card: the amount and the note are its two rows.
+    card: { backgroundColor: colors.card, borderRadius: radius.card, paddingLeft: space.lg },
+    row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingRight: space.md },
+    amountRow: { flexDirection: 'row', alignItems: 'center', flex: 1, minHeight: 60 },
     // Same font box as the input beside it (no Android font padding, centred), so the ₹ and the digits
     // share one baseline.
     currency: {
@@ -158,30 +139,27 @@ const useStyles = themed((colors) =>
       ...type.title,
       flex: 1,
       color: colors.text,
+      paddingHorizontal: 0,
       paddingVertical: space.xs,
       // Android adds invisible font padding and top-aligns text by default; both push it off-centre.
       includeFontPadding: false,
       textAlignVertical: 'center',
       fontVariant: ['tabular-nums'],
     },
-    amountRowLong: { flex: 1.8 },
-    amountInputLong: { fontSize: 20 },
     descriptionInput: {
       ...type.body,
-      flex: 1,
+      minHeight: HIT,
       color: colors.text,
-      paddingVertical: space.sm,
+      paddingLeft: 0, // Android indents a field by default
+      paddingRight: space.lg,
       includeFontPadding: false,
       textAlignVertical: 'center',
     },
-    // A short, centred rule between the two fields. colors.border is too close to the card to see, so
-    // this uses the muted text colour, dimmed.
-    divider: { width: 1, height: 24, backgroundColor: colors.muted, opacity: 0.4 },
-    error: { ...type.caption, color: colors.danger, paddingBottom: space.xs },
-    // A 48 dp rounded square: a "+" says "add" without a label row of its own.
+    divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+    error: { ...type.caption, color: colors.danger, paddingRight: space.lg, paddingBottom: space.md },
     button: {
-      width: HIT,
-      height: HIT,
+      width: BUTTON,
+      height: BUTTON,
       borderRadius: radius.pill,
       backgroundColor: colors.accentFill,
       alignItems: 'center',
@@ -189,7 +167,15 @@ const useStyles = themed((colors) =>
     },
     buttonPressed: { backgroundColor: colors.accentPressed, transform: [{ scale: 0.94 }] },
     buttonDisabled: { backgroundColor: colors.disabled },
-    buttonTextDisabled: { color: colors.muted },
-    buttonText: { ...type.title, color: colors.onAccent },
+    // Drawn, not typed: a "+" character sits low in its line.
+    plus: {
+      position: 'absolute',
+      width: 16,
+      height: 2.5,
+      borderRadius: radius.pill,
+      backgroundColor: colors.onAccent,
+    },
+    plusUpright: { transform: [{ rotate: '90deg' }] },
+    plusDisabled: { backgroundColor: colors.muted },
   }),
 );

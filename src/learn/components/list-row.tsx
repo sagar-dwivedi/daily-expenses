@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../theme';
-import { font, radius } from '../../theme';
+import { font, radius, type } from '../../theme';
 
 type Props = {
   leading?: string;
@@ -99,9 +99,9 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   body: { flex: 1, gap: 2 },
-  title: { fontFamily: font.regular, fontSize: 17, lineHeight: 24 },
+  title: type.body,
   highlighted: { fontFamily: font.semibold },
-  detail: { fontFamily: font.regular, fontSize: 15, lineHeight: 21 },
-  trailing: { fontSize: 15, lineHeight: 24, fontFamily: font.semibold, fontVariant: ['tabular-nums'] },
-  chevron: { fontFamily: font.regular, fontSize: 22, lineHeight: 24 },
+  detail: type.small,
+  trailing: { ...type.label, lineHeight: 22, fontVariant: ['tabular-nums'] },
+  chevron: { fontFamily: font.regular, fontSize: 22, lineHeight: 22 },
 });

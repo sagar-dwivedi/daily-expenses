@@ -12,7 +12,7 @@ import { findLesson } from '../../../learn/lessons';
 import { stepLink } from '../../../learn/links';
 import { finishStep } from '../../../learn/progress';
 import { useTheme } from '../../../learn/theme';
-import { font, space } from '../../../theme';
+import { space, type } from '../../../theme';
 
 /** One step of a lesson. Each is its own screen, so the system back gesture returns to the previous one. */
 export default function LessonStep() {
@@ -77,6 +77,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   progress: { paddingHorizontal: 20, paddingVertical: 8 },
   content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 28, gap: 18 },
-  title: { fontSize: 26, lineHeight: 32, fontFamily: font.semibold },
-  missing: { fontFamily: font.regular, fontSize: 17, lineHeight: 26, padding: 20 },
+  title: type.title,
+  missing: { ...type.reading, padding: 20 },
 });

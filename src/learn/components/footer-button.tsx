@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '../theme';
-import { font, radius } from '../../theme';
+import { radius, type } from '../../theme';
 
 type Props = {
   label: string;
@@ -43,5 +43,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   pressed: { opacity: 0.7 },
-  label: { fontSize: 17, fontFamily: font.semibold },
+  label: type.headline,
 });

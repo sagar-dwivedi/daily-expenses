@@ -11,16 +11,16 @@ const light = {
   elevated: '#E5E5EA', // controls and fields
   text: '#000000',
   muted: '#4E4E54',
-  border: '#D1D1D6', // dividers: decorative, so deliberately quiet
+  border: '#C6C6C8', // dividers: decorative, so deliberately quiet
   outline: '#77777C', // the edge of an input, which must be seen to find the field
-  accent: '#005BD0', // tinted text and icons
-  accentFill: '#0064E0', // behind onAccent
-  accentPressed: '#004BAB',
+  accent: '#0062CC', // tinted text and icons
+  accentFill: '#0071ED', // behind onAccent
+  accentPressed: '#0058BA',
   accentSoft: '#E3EEFF', // a faint accent wash for avatars
   disabled: '#E5E5EA',
-  danger: '#C00010',
+  danger: '#CE0014',
   dangerFill: '#D70015',
-  success: '#176B2E',
+  success: '#1F7534',
   onAccent: '#FFFFFF',
   thumb: '#FFFFFF', // the raised part of a segmented control
   glass: 'rgba(255, 255, 255, 0.6)',
@@ -39,15 +39,15 @@ const dark: Colors = {
   border: '#38383A',
   outline: '#7C7C80',
   accent: '#409CFF',
-  accentFill: '#0A6AE6',
-  accentPressed: '#0A55B8',
+  accentFill: '#0071ED',
+  accentPressed: '#0058BA',
   accentSoft: '#0A2A4D',
   disabled: '#2C2C2E',
   danger: '#FF6961',
   dangerFill: '#D70015',
   success: '#30DB5B',
   onAccent: '#FFFFFF',
-  thumb: '#5A5A5E',
+  thumb: '#636366',
   glass: 'rgba(28, 28, 30, 0.55)',
   glassEdge: 'rgba(255, 255, 255, 0.16)',
   glassSelected: 'rgba(255, 255, 255, 0.14)',
@@ -82,16 +82,20 @@ export const font = {
   displaySemibold: 'InterDisplay_600SemiBold',
 };
 
-// Eight text roles, so sizes are chosen by purpose instead of by number. Spread one into a style:
+// iOS's text sizes and line heights, by purpose instead of by number, with Inter spaced a little tighter
+// to sit like San Francisco. `reading` is body text with room for paragraphs. Spread one into a style:
 // `{ ...type.body, color: colors.muted }`. Line heights are fixed so rows line up.
 export const type = {
   display: { fontFamily: font.displayRegular, fontSize: 52, lineHeight: 58, letterSpacing: -0.5 },
   title: { fontFamily: font.displaySemibold, fontSize: 28, lineHeight: 34, letterSpacing: -0.2 },
   largeTitle: { fontFamily: font.displaySemibold, fontSize: 34, lineHeight: 41, letterSpacing: -0.4 },
-  headline: { fontFamily: font.semibold, fontSize: 17, lineHeight: 24 },
-  body: { fontFamily: font.regular, fontSize: 17, lineHeight: 24 },
-  small: { fontFamily: font.regular, fontSize: 15, lineHeight: 20 },
-  label: { fontFamily: font.semibold, fontSize: 15, lineHeight: 20 },
+  title2: { fontFamily: font.displaySemibold, fontSize: 22, lineHeight: 28, letterSpacing: -0.2 },
+  title3: { fontFamily: font.displaySemibold, fontSize: 20, lineHeight: 25, letterSpacing: -0.2 },
+  headline: { fontFamily: font.semibold, fontSize: 17, lineHeight: 22, letterSpacing: -0.3 },
+  body: { fontFamily: font.regular, fontSize: 17, lineHeight: 22, letterSpacing: -0.3 },
+  reading: { fontFamily: font.regular, fontSize: 17, lineHeight: 26, letterSpacing: -0.3 },
+  small: { fontFamily: font.regular, fontSize: 15, lineHeight: 20, letterSpacing: -0.2 },
+  label: { fontFamily: font.semibold, fontSize: 15, lineHeight: 20, letterSpacing: -0.2 },
   caption: { fontFamily: font.regular, fontSize: 13, lineHeight: 18 },
 } as const;
 
@@ -99,7 +103,7 @@ export const type = {
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 };
 
 // Corner radii: small details, cards and sheets, controls (buttons, inputs, tabs), and full pills.
-export const radius = { sm: 8, card: 22, control: 14, pill: 999 };
+export const radius = { sm: 8, card: 26, control: 14, pill: 999 };
 
 // One motion language. Anything that moves uses a spring with no bounce (damping ratio 1), so it eases
 // to rest instead of stopping on a fixed curve; anything that appears or leaves fades quickly.

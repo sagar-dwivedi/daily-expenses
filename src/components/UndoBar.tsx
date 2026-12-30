@@ -1,23 +1,25 @@
-import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { useEffect, type RefObject } from 'react';
+import { Pressable, StyleSheet, Text, type ViewInstance } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
 import { motion, radius, space, type, themed } from '../theme';
 import type { Change } from '../hooks/useExpenses';
 import { useTabBarSpace } from '../hooks/useTabBarSpace';
 import { formatPaise } from '../utils/money';
+import { Glass } from './Glass';
 
 // Long enough to notice and reach Undo, short enough not to linger.
 const UNDO_WINDOW_MS = 5000;
 
 type Props = {
   change: Change | null;
+  blurTarget: RefObject<ViewInstance | null>; // what the bar floats over
   onUndo: () => void;
   // Must be stable (useCallback): the timer restarts whenever it changes.
   onExpire: () => void;
 };
 
-export function UndoBar({ change, onUndo, onExpire }: Props) {
+export function UndoBar({ change, blurTarget, onUndo, onExpire }: Props) {
   const styles = useStyles();
   const { clearance } = useTabBarSpace();
   useEffect(() => {
@@ -36,6 +38,7 @@ export function UndoBar({ change, onUndo, onExpire }: Props) {
       style={[styles.bar, { bottom: clearance }]}
       accessibilityLiveRegion="polite"
     >
+      <Glass blurTarget={blurTarget} />
       <Text style={styles.message} numberOfLines={1}>
         {change.kind === 'delete' ? 'Deleted' : 'Moved'} {formatPaise(expense.amountPaise)}
         {expense.description ? ` · ${expense.description}` : ''}
@@ -58,8 +61,8 @@ const useStyles = themed((colors) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      backgroundColor: colors.elevated,
       borderRadius: radius.pill,
+      boxShadow: '0 6px 24px rgba(0, 0, 0, 0.14)',
       paddingVertical: space.xs,
       paddingLeft: space.lg,
       paddingRight: space.sm,

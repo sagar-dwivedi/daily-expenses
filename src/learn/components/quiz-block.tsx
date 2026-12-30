@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Quiz } from '../lessons/types';
 import { useTheme } from '../theme';
-import { font } from '../../theme';
+import { font, radius, type } from '../../theme';
 
 type Props = { quiz: Quiz; picked: number | null; onPick: (index: number) => void };
 
@@ -77,10 +77,10 @@ export function QuizBlock({ quiz, picked, onPick }: Props) {
 
 const styles = StyleSheet.create({
   quiz: { gap: 16, marginTop: 8, paddingTop: 24, borderTopWidth: StyleSheet.hairlineWidth },
-  prompt: { fontSize: 19, lineHeight: 26, fontFamily: font.semibold },
+  prompt: type.title3,
   options: { gap: 10 },
   // Clips the Android ripple to the rounded corners.
-  clip: { borderRadius: 12, overflow: 'hidden' },
+  clip: { borderRadius: radius.control, overflow: 'hidden' },
   option: {
     minHeight: 54,
     flexDirection: 'row',
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: radius.control,
   },
   marker: {
     minWidth: 26,
@@ -99,9 +99,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  markerText: { fontSize: 13, lineHeight: 18, fontFamily: font.semibold },
-  optionText: { flex: 1, fontFamily: font.regular, fontSize: 16, lineHeight: 22 },
-  why: { padding: 16, gap: 4, borderRadius: 12 },
-  verdict: { fontSize: 16, lineHeight: 22, fontFamily: font.semibold },
-  whyText: { fontFamily: font.regular, fontSize: 16, lineHeight: 24 },
+  markerText: { ...type.caption, fontFamily: font.semibold },
+  optionText: { ...type.body, flex: 1 },
+  why: { padding: 16, gap: 4, borderRadius: radius.control },
+  verdict: type.headline,
+  whyText: type.reading,
 });

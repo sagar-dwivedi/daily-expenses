@@ -1,4 +1,5 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
@@ -37,11 +38,22 @@ function Backup() {
   return null;
 }
 
+// Expo Go can't have fonts built in, so development loads them here. Left out of production bundles.
+const devFonts: Record<string, number> = __DEV__
+  ? {
+      Inter_400Regular: require('../../assets/fonts/Inter_400Regular.ttf'),
+      Inter_600SemiBold: require('../../assets/fonts/Inter_600SemiBold.ttf'),
+      InterDisplay_400Regular: require('../../assets/fonts/InterDisplay_400Regular.ttf'),
+      InterDisplay_600SemiBold: require('../../assets/fonts/InterDisplay_600SemiBold.ttf'),
+    }
+  : {};
+
 // Root layout: gestures and the local database wrap every route. Expo Router already provides the
 // safe-area context, and the Inter fonts are embedded at build time by the expo-font plugin
 // (app.json), so they are ready on the first frame.
 export default function RootLayout() {
   const styles = useStyles();
+  const [fontsReady, fontsFailed] = useFonts(devFonts); // ready at once in production, where it is empty
   const colors = useColors();
   const isDark = useIsDark();
   // React Navigation paints its own background behind sliding screens; without this it flashes.
@@ -68,6 +80,8 @@ export default function RootLayout() {
     const timer = setTimeout(() => SplashScreen.hide(), 3000);
     return () => clearTimeout(timer);
   }, []);
+
+  if (!fontsReady && !fontsFailed) return null; // the splash is still up
 
   return (
     <>

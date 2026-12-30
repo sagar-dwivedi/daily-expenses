@@ -11,7 +11,7 @@ import { findLesson } from '../../../learn/lessons';
 import { stepLink } from '../../../learn/links';
 import { stepsDone, useProgress } from '../../../learn/progress';
 import { useTheme } from '../../../learn/theme';
-import { font, space } from '../../../theme';
+import { space, type } from '../../../theme';
 
 export default function LessonOverview() {
   const theme = useTheme();
@@ -81,12 +81,10 @@ export default function LessonOverview() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingBottom: 24 },
-  text: { fontFamily: font.regular, fontSize: 17, lineHeight: 25 },
+  text: type.reading,
   intro: { gap: 16, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16 },
   heading: {
-    fontSize: 20,
-    lineHeight: 26,
-    fontFamily: font.semibold,
+    ...type.title3,
     paddingHorizontal: 20,
     paddingTop: 28,
     paddingBottom: 6,

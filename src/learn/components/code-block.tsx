@@ -1,6 +1,7 @@
 import { ScrollView, StyleSheet, Text, useWindowDimensions } from 'react-native';
 
 import { mono, useTheme } from '../theme';
+import { radius } from '../../theme';
 
 const SCREEN_MARGIN = 20;
 const PADDING = 14;
@@ -29,7 +30,7 @@ export function CodeBlock({ code }: { code: string }) {
 }
 
 const styles = StyleSheet.create({
-  block: { flexGrow: 0, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12 },
+  block: { flexGrow: 0, borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.control },
   content: { padding: PADDING },
   text: { fontFamily: mono },
 });

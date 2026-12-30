@@ -5,9 +5,9 @@ import { countLabel, formatPaise } from '../utils/money';
 
 function dateLabel(day: Date) {
   return day.toLocaleDateString(undefined, {
-    weekday: 'short',
+    weekday: 'long',
     day: 'numeric',
-    month: 'short',
+    month: 'long',
   });
 }
 
@@ -45,8 +45,8 @@ export function ExpenseHeader({
   return (
     <View style={styles.header}>
       <View style={styles.topRow}>
-        <Text style={styles.date} numberOfLines={1}>
-          {dateLabel(today)}
+        <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
+          Today
         </Text>
         {chip ? (
           <Pressable
@@ -76,6 +76,8 @@ export function ExpenseHeader({
         ) : null}
       </View>
 
+      <Text style={styles.date}>{dateLabel(today)}</Text>
+
       {/* One line that shrinks for large amounts instead of wrapping. */}
       <Text
         style={styles.total}
@@ -96,9 +98,11 @@ const CHIP = 36;
 
 const useStyles = themed((colors) =>
   StyleSheet.create({
-    header: { marginBottom: space.md },
-    topRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: HIT },
-    date: { ...type.label, flex: 1, color: colors.muted },
+    header: { marginBottom: space.lg },
+    // The title sits exactly where the other tabs have theirs, so it holds still as tabs change.
+    topRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    title: { ...type.largeTitle, flex: 1, color: colors.text },
+    date: { ...type.small, color: colors.muted, marginBottom: space.lg },
     chip: {
       minHeight: CHIP,
       justifyContent: 'center',

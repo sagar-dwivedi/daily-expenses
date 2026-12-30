@@ -1,21 +1,29 @@
 import { router } from 'expo-router';
-import { SectionList, StyleSheet, Text, View } from 'react-native';
+import { useRef } from 'react';
+import { SectionList, StyleSheet, Text, View, type SectionListInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTabBarSpace } from '../../hooks/useTabBarSpace';
 import { ContinueCard } from '../../learn/components/continue-card';
 import { ListRow } from '../../learn/components/list-row';
 import { lessons, sections } from '../../learn/lessons';
+import type { Lesson } from '../../learn/lessons/types';
 import { lessonLink } from '../../learn/links';
 import { isFinished, stepsDone, useProgress } from '../../learn/progress';
 import { useTheme } from '../../learn/theme';
+import { ScrollToTop } from '../../components/ScrollToTop';
 import { TabHeader } from '../../components/ScreenHeader';
-import { font, space } from '../../theme';
+import { space, type } from '../../theme';
 
 export default function LessonList() {
   const theme = useTheme();
   const progress = useProgress();
   const insets = useSafeAreaInsets();
+  const scroller = useRef<SectionListInstance>(null);
+  // A section list has no scroll-to-top of its own, so go through its scroller.
+  const toTop = useRef({
+    scrollToTop: () => scroller.current?.getScrollResponder()?.scrollTo({ y: 0, animated: true }),
+  });
   const { clearance } = useTabBarSpace();
   const next = lessons.find((lesson) => !isFinished(progress, lesson));
 
@@ -23,10 +31,12 @@ export default function LessonList() {
     <View style={[styles.screen, { paddingTop: insets.top + space.md }]}>
       <View style={styles.header}>
         <TabHeader title="Learn" />
+        <ScrollToTop target={toTop} />
       </View>
       <SectionList
+        ref={scroller}
         sections={sections}
-        keyExtractor={(lesson) => lesson.id}
+        keyExtractor={(lesson: Lesson) => lesson.id}
         extraData={progress}
         stickySectionHeadersEnabled={false}
         contentContainerStyle={{ paddingBottom: clearance }}
@@ -34,7 +44,7 @@ export default function LessonList() {
           next ? <ContinueCard lesson={next} done={stepsDone(progress, next)} /> : undefined
         }
         renderSectionHeader={({ section }) => {
-          const finished = section.data.filter((lesson) => isFinished(progress, lesson)).length;
+          const finished = section.data.filter((lesson: Lesson) => isFinished(progress, lesson)).length;
           return (
             <View
               accessible
@@ -83,6 +93,6 @@ const styles = StyleSheet.create({
     paddingTop: 28,
     paddingBottom: 6,
   },
-  sectionTitle: { flex: 1, fontSize: 20, lineHeight: 26, fontFamily: font.semibold },
-  sectionCount: { fontFamily: font.regular, fontSize: 15, lineHeight: 24, fontVariant: ['tabular-nums'] },
+  sectionTitle: { ...type.title3, flex: 1 },
+  sectionCount: { ...type.small, lineHeight: 25, fontVariant: ['tabular-nums'] },
 });
