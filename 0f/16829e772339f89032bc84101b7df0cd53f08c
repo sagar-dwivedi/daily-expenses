@@ -1,0 +1,30 @@
+src/app/learn/[id]/index.tsx
+  s_3c32c26f8daa1d::t_f378ef31a2c384 36
+src/learn/components/quiz-block.tsx
+  s_3c32c26f8daa1d::t_985659901bca62 83,92,104
+src/app/(tabs)/learn.tsx
+  s_3c32c26f8daa1d::t_f378ef31a2c384 37
+src/learn/components/code-block.tsx
+  s_3c32c26f8daa1d::t_a1883c278f95ef 4,15
+  s_3c32c26f8daa1d::t_985659901bca62 31
+src/app/learn/[id]/[step].tsx
+  s_3c32c26f8daa1d::t_f378ef31a2c384 54
+src/components/ExpenseList.tsx
+  s_3c32c26f8daa1d::t_f378ef31a2c384 243
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "0f16829e772339f89032bc84101b7df0cd53f08c",
+  "prompts": {},
+  "sessions": {
+    "s_3c32c26f8daa1d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "938f8707-b769-41ec-89d1-a0a67c68db30",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
