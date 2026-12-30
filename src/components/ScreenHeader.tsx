@@ -70,7 +70,9 @@ export function BarGlass({ blurTarget }: { blurTarget: RefObject<ViewInstance | 
   return <Glass blurTarget={blurTarget} style={styles.barGlass} />;
 }
 
-const BAR = 44; // iOS's bar height below the status bar
+// Below the status bar. iOS uses 44 to fit buttons; this bar only holds a title, and 44 looked empty
+// under a small punch hole.
+const BAR = 36;
 // How far a tab scrolls before its large title has left the screen.
 const LARGE_GONE = space.md + type.largeTitle.lineHeight;
 
@@ -101,7 +103,9 @@ export function CompactTitle({ title, scrollY, blurTarget }: CompactProps) {
       importantForAccessibility="no-hide-descendants"
     >
       <BarGlass blurTarget={blurTarget} />
-      <Animated.Text style={[styles.compactText, text]}>{title}</Animated.Text>
+      <Animated.Text style={[styles.compactText, text]} maxFontSizeMultiplier={1.3}>
+        {title}
+      </Animated.Text>
     </Animated.View>
   );
 }
