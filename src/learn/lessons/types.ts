@@ -13,9 +13,9 @@ export type Block =
   { kind: 'text'; body: string } | { kind: 'code'; code: string } | { kind: 'terms'; items: Term[] } | Quiz;
 
 /** One screen of a lesson. */
-export type Step = { title: string; blocks: Block[] };
+type Step = { title: string; blocks: Block[] };
 
-export type Source = { title: string; url: string };
+type Source = { title: string; url: string };
 
 export type Lesson = {
   /** Used in the URL and in saved progress, so never change it once shipped. */

@@ -5,9 +5,6 @@ import { AppState } from 'react-native';
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-// Backup is optional: without config the app runs offline-only and counts as signed out.
-export const cloudConfigured = Boolean(url && key);
-
 // The two parts of Supabase this app uses: sign-in (auth) and reading and writing rows (from).
 export type Supabase = { auth: GoTrueClient; from: PostgrestClient['from'] };
 
@@ -32,6 +29,7 @@ export function getStoredUser(): User | null {
 // them, instead of using supabase-js: that also bundles realtime, storage and functions, about 5% of
 // the app's JavaScript, which nothing here uses. If a feature like realtime is ever needed, switch
 // back to createClient from @supabase/supabase-js.
+// Null without config: backup is optional, and the app then runs offline-only and counts as signed out.
 export function getSupabase(): Supabase | null {
   if (!url || !key) return null;
   if (!client) {

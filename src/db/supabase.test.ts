@@ -41,7 +41,6 @@ afterAll(() => {
 describe('getSupabase', () => {
   it('returns null and builds nothing when config is missing', () => {
     const m = load({ EXPO_PUBLIC_SUPABASE_URL: undefined, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: undefined });
-    expect(m.cloudConfigured).toBe(false);
     expect(m.getSupabase()).toBeNull();
     expect(mockAuth).not.toHaveBeenCalled();
   });
