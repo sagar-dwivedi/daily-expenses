@@ -1,0 +1,114 @@
+src/learn/components/quiz-block.tsx
+  s_3c32c26f8daa1d::t_bb41d15b06db50 80,83,92,102-106
+  s_3c32c26f8daa1d::t_24c8ec86840234 5
+src/components/ExpenseHeader.tsx
+  s_3c32c26f8daa1d::t_9d1eddd4ca511f 8,10,48-49,79-80,101-105
+src/app/(tabs)/stats.tsx
+  s_3c32c26f8daa1d::t_ce63e6c37e02e4 3,11,84-110,183
+  s_3c32c26f8daa1d::t_4fbad5163c1c86 4,55,185
+  s_3c32c26f8daa1d::t_1681582ddc35de 114-138,141-144,146-147,149
+  s_3c32c26f8daa1d::t_24c8ec86840234 344
+src/components/ExpenseForm.tsx
+  s_3c32c26f8daa1d::t_512741e9b6d70a 142,153
+  s_3c32c26f8daa1d::t_9d1eddd4ca511f 14,49,53,62,84,94-95,98-112,124-127,151,154,158-159,161-162,170-179
+src/app/learn/[id]/[step].tsx
+  s_3c32c26f8daa1d::t_24c8ec86840234 15
+  s_3c32c26f8daa1d::t_bb41d15b06db50 80-81
+src/learn/components/list-row.tsx
+  s_3c32c26f8daa1d::t_bb41d15b06db50 102,104-106
+  s_3c32c26f8daa1d::t_24c8ec86840234 4
+src/components/ExpenseList.tsx
+  s_3c32c26f8daa1d::t_07f1168da0c118 163
+  s_3c32c26f8daa1d::t_13d507ba1d0b02 159,162
+  s_3c32c26f8daa1d::t_c5f2f4dbf3897e 1-6,12,15,18,20,23,33-40,54-56,58-59,61-64,67-70,74,78-79,81-89,93-96,99,101,103-105,112-121,123,128-129,134-135,137-139,142,145,151-155,157-158,164-168,170,173-178,180,183-185,212,220-225,245,262-270,300,304-306,311-314
+  s_3c32c26f8daa1d::t_ac3496a15f8d14 186-188,190-196,199-206,208-210
+  s_3c32c26f8daa1d::t_9d1eddd4ca511f 229,235,237,292-297,331-332
+  s_3c32c26f8daa1d::t_7a389f28f0ad51 14,16,29-30,57,80,125-127,136,140-141,143-144,147-148,169,171,179,181,189,197-198,303
+  s_3c32c26f8daa1d::t_1e951179c9f77f 51-53,60,65,71-73,75-77,124,130-133,156,160-161,172,182
+  s_3c32c26f8daa1d::t_55bc048c6841da 146
+src/app/(tabs)/history.tsx
+  s_3c32c26f8daa1d::t_ce63e6c37e02e4 16,119
+  s_3c32c26f8daa1d::t_24017701003273 121
+  s_3c32c26f8daa1d::t_fdb8be3152cba4 40
+  s_3c32c26f8daa1d::t_4fbad5163c1c86 4-12
+src/app/_layout.tsx
+  s_3c32c26f8daa1d::t_67676648855f44 42
+  s_3c32c26f8daa1d::t_24c8ec86840234 2,41,43-50,56,84
+  s_3c32c26f8daa1d::t_7aa25425c41e39 85
+src/theme.ts
+  s_3c32c26f8daa1d::t_bb41d15b06db50 14,16-18,21,23,42-43,50,85-86,92-98,106
+src/components/GlassTabBar.tsx
+  s_3c32c26f8daa1d::t_24017701003273 1-2,4,12-14,17-30,34,38-41,43-44,47,49,54-66,76-78,80-82,86-90,93-94,99,104-109,111-114,116-123,125,128-129,131,133-137,157-163,166-179,184-185
+  s_3c32c26f8daa1d::t_35d74e54212573 5-11,31-33,35-36,42,45-46,48,50-53,68-75,79,83-85,91-92,95-98,100-103,124,126-127,130,138-140,142,145-150,152-156,180,182
+  s_3c32c26f8daa1d::t_4fbad5163c1c86 37,67
+  s_3c32c26f8daa1d::t_c5f2f4dbf3897e 15-16,115
+  s_3c32c26f8daa1d::t_e5686fab61817c 132,141,143-144,151,164-165,181,183
+  s_3c32c26f8daa1d::t_076b9a76aded6e 3,110
+src/app/(tabs)/index.tsx
+  s_3c32c26f8daa1d::t_ac3496a15f8d14 1,4-5
+  s_3c32c26f8daa1d::t_c5f2f4dbf3897e 24,104-107,123
+src/learn/components/step-content.tsx
+  s_3c32c26f8daa1d::t_bb41d15b06db50 54
+  s_3c32c26f8daa1d::t_24c8ec86840234 7
+src/observe.tsx
+  s_3c32c26f8daa1d::t_10d4df06d350f2 12-14,18
+src/learn/components/code-block.tsx
+  s_3c32c26f8daa1d::t_24c8ec86840234 4
+  s_3c32c26f8daa1d::t_bb41d15b06db50 33
+src/learn/components/continue-card.tsx
+  s_3c32c26f8daa1d::t_24c8ec86840234 8
+  s_3c32c26f8daa1d::t_bb41d15b06db50 38-40
+src/observe.test.ts
+  s_3c32c26f8daa1d::t_9b699e152db957 1-3
+  s_3c32c26f8daa1d::t_10d4df06d350f2 4-10
+src/components/UndoBar.tsx
+  s_3c32c26f8daa1d::t_c5f2f4dbf3897e 1-2,9,16,22,41,65
+src/app/learn/[id]/index.tsx
+  s_3c32c26f8daa1d::t_24c8ec86840234 14
+  s_3c32c26f8daa1d::t_bb41d15b06db50 84,87
+src/hooks/useTabBarSpace.ts
+  s_3c32c26f8daa1d::t_076b9a76aded6e 1,6,11-15
+  s_3c32c26f8daa1d::t_e5686fab61817c 5
+src/app/(tabs)/learn.tsx
+  s_3c32c26f8daa1d::t_ce63e6c37e02e4 14,23-26,34
+  s_3c32c26f8daa1d::t_4fbad5163c1c86 2-3,37
+  s_3c32c26f8daa1d::t_67676648855f44 16
+  s_3c32c26f8daa1d::t_4424cc4ba8fc3d 47
+  s_3c32c26f8daa1d::t_fdb8be3152cba4 22
+  s_3c32c26f8daa1d::t_bb41d15b06db50 96-97
+  s_3c32c26f8daa1d::t_e30cc0b2b667e9 10,39
+src/app/account.tsx
+  s_3c32c26f8daa1d::t_bb41d15b06db50 353
+src/components/ScrollToTop.tsx
+  s_3c32c26f8daa1d::t_ce63e6c37e02e4 1-10
+src/hooks/useExpenses.ts
+  s_3c32c26f8daa1d::t_7a389f28f0ad51 69,77,80,89-91,94
+src/app/(tabs)/_layout.tsx
+  s_3c32c26f8daa1d::t_b7eed4e71d78b3 16,18,20-21,59,61,64-65
+  s_3c32c26f8daa1d::t_31ba1802501526 49
+  s_3c32c26f8daa1d::t_35d74e54212573 2-4,8,12-14,17,19,23,25-26,39-44,63
+  s_3c32c26f8daa1d::t_4af9ee61b4fb32 50
+  s_3c32c26f8daa1d::t_02815e60684f24 5,10,15,29,62
+  s_3c32c26f8daa1d::t_24017701003273 1,7,30,45-46,51-53,55,67-70
+src/learn/components/footer-button.tsx
+  s_3c32c26f8daa1d::t_24c8ec86840234 5
+  s_3c32c26f8daa1d::t_bb41d15b06db50 46
+src/components/Glass.tsx
+  s_3c32c26f8daa1d::t_c5f2f4dbf3897e 1-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "e9a10ae4d7e96f0acb0e51b3aaf5a9310d5fe060",
+  "prompts": {},
+  "sessions": {
+    "s_3c32c26f8daa1d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "938f8707-b769-41ec-89d1-a0a67c68db30",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
