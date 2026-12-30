@@ -1,22 +1,35 @@
-import type { GoTrueClient } from '@supabase/auth-js';
+import type { GoTrueClient, Session, User } from '@supabase/auth-js';
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import { AppState } from 'react-native';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-// Backup is optional: without config the app runs offline-only and counts as signed out.
-export const cloudConfigured = Boolean(url && key);
-
 // The two parts of Supabase this app uses: sign-in (auth) and reading and writing rows (from).
 export type Supabase = { auth: GoTrueClient; from: PostgrestClient['from'] };
 
 let client: Supabase | null = null;
 
+// supabase-js's default name. Keeping it means people already signed in stay signed in.
+const storageKey = (projectUrl: string) => `sb-${new URL(projectUrl).hostname.split('.')[0]}-auth-token`;
+
+// The account saved on this device, even when its login has expired and can't be refreshed yet.
+// Supabase reports that as no session while offline, but only deletes the saved one on sign-out or
+// when the server rejects it.
+export function getStoredUser(): User | null {
+  if (!url || !getSupabase()) return null; // getSupabase also installs localStorage
+  try {
+    return (JSON.parse(localStorage.getItem(storageKey(url)) ?? 'null') as Session | null)?.user ?? null;
+  } catch {
+    return null; // unreadable: Supabase will report it as signed out too
+  }
+}
+
 // Built from @supabase/auth-js and @supabase/postgrest-js directly, wired the way supabase-js wires
 // them, instead of using supabase-js: that also bundles realtime, storage and functions, about 5% of
 // the app's JavaScript, which nothing here uses. If a feature like realtime is ever needed, switch
 // back to createClient from @supabase/supabase-js.
+// Null without config: backup is optional, and the app then runs offline-only and counts as signed out.
 export function getSupabase(): Supabase | null {
   if (!url || !key) return null;
   if (!client) {
@@ -34,8 +47,7 @@ export function getSupabase(): Supabase | null {
     const auth = new Auth({
       url: new URL('auth/v1', `${base.href.replace(/\/$/, '')}/`).href,
       headers: { Authorization: `Bearer ${key}`, apikey: key },
-      // supabase-js's default name. Keeping it means people already signed in stay signed in.
-      storageKey: `sb-${base.hostname.split('.')[0]}-auth-token`,
+      storageKey: storageKey(url),
       storage: localStorage,
       autoRefreshToken: true,
       persistSession: true,

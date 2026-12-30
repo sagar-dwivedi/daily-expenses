@@ -1,6 +1,6 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, font, radius, space, type } from '../theme';
+import { font, HIT, radius, space, type, themed } from '../theme';
 
 // A themed stand-in for Alert.alert, which is the system dialog and can't follow our design.
 export function ConfirmDialog({
@@ -18,6 +18,7 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const styles = useStyles();
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onCancel}>
       <Pressable style={styles.scrim} onPress={onCancel} accessible={false}>
@@ -49,39 +50,39 @@ export function ConfirmDialog({
   );
 }
 
-const styles = StyleSheet.create({
-  scrim: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.65)',
-    justifyContent: 'center',
-    paddingHorizontal: space.xl,
-  },
-  dialog: {
-    width: '100%',
-    maxWidth: 400,
-    alignSelf: 'center',
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: space.xl,
-    gap: space.sm,
-  },
-  title: { ...type.headline, color: colors.text },
-  message: { ...type.body, color: colors.muted },
-  actions: { flexDirection: 'row', gap: space.md, marginTop: space.lg },
-  button: {
-    flex: 1,
-    minHeight: 52,
-    borderRadius: radius.control,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cancel: { backgroundColor: colors.elevated },
-  cancelPressed: { backgroundColor: colors.border },
-  cancelText: { ...type.body, fontFamily: font.semibold, color: colors.text },
-  // Neutral, not red: nothing confirmed here loses data.
-  confirm: { backgroundColor: colors.text },
-  confirmPressed: { opacity: 0.85 },
-  confirmText: { ...type.body, fontFamily: font.semibold, color: colors.background },
-});
+const useStyles = themed((colors) =>
+  StyleSheet.create({
+    scrim: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.4)',
+      justifyContent: 'center',
+      paddingHorizontal: space.xl,
+    },
+    dialog: {
+      width: '100%',
+      maxWidth: 340,
+      alignSelf: 'center',
+      backgroundColor: colors.card,
+      borderRadius: 32,
+      padding: space.xl,
+      gap: space.sm,
+    },
+    title: { ...type.headline, color: colors.text },
+    message: { ...type.body, color: colors.muted },
+    actions: { flexDirection: 'row', gap: space.md, marginTop: space.lg },
+    button: {
+      flex: 1,
+      minHeight: HIT,
+      borderRadius: radius.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    cancel: { backgroundColor: colors.elevated },
+    cancelPressed: { backgroundColor: colors.border },
+    cancelText: { ...type.body, fontFamily: font.semibold, color: colors.text },
+    // Neutral, not red: nothing confirmed here loses data.
+    confirm: { backgroundColor: colors.accentFill },
+    confirmPressed: { opacity: 0.85 },
+    confirmText: { ...type.body, fontFamily: font.semibold, color: colors.onAccent },
+  }),
+);

@@ -24,7 +24,7 @@ export function periodRange(period: Period, now: Date): PeriodRange {
   if (period === 'week') {
     const monday = mondayOf(today);
     const first = addDays(monday, -7 * (WEEKS_SHOWN - 1));
-    return buckets(first, WEEKS_SHOWN, 7, dayLabel, dayLabel);
+    return buckets(first, WEEKS_SHOWN, 7, dayLabel, spanLabel);
   }
 
   // The last 12 months, ending with this one: always twelve points, however long you've used the app.
@@ -46,15 +46,16 @@ function buckets(
   count: number,
   step: number,
   axisLabelFor: (d: Date) => string,
-  titleFor: (d: Date) => string,
+  titleFor: (start: Date, end: Date) => string,
 ): PeriodRange {
   const list = Array.from({ length: count }, (_, i) => {
     const start = addDays(first, i * step);
+    const end = addDays(start, step);
     return {
       label: axisLabelFor(start),
-      title: titleFor(start),
+      title: titleFor(start, end),
       start,
-      end: addDays(start, step),
+      end,
     };
   });
   return { from: list[0].start, to: list[list.length - 1].end, buckets: list };
@@ -118,6 +119,14 @@ export function comparisons(now: Date) {
   };
 }
 
+// Whether an earlier span can be compared with: only if you were already logging when it began, or
+// days before the first expense would read as ₹0 spent.
+export function isComparable(previous: { start: Date }, firstExpense: Date | null): boolean {
+  if (!firstExpense) return false;
+  const firstDay = new Date(firstExpense.getFullYear(), firstExpense.getMonth(), firstExpense.getDate());
+  return firstDay.getTime() <= previous.start.getTime();
+}
+
 // Sums paise per bucket. Buckets are half-open: start <= createdAt < end.
 // One pass over the expenses, binary-searching the (sorted, contiguous) buckets for each.
 export function bucketTotals(expenses: Expense[], buckets: Bucket[]): number[] {
@@ -143,6 +152,17 @@ export function bucketTotals(expenses: Expense[], buckets: Bucket[]): number[] {
 export function bucketsSince(buckets: Bucket[], firstExpense: Date | null): Bucket[] {
   if (!firstExpense) return [];
   return buckets.filter((b) => b.end.getTime() > firstExpense.getTime());
+}
+
+// The average over the last `counted` totals, empty ones included, and how many it covers. The last
+// one is the current day, week or month: it isn't over yet, so counting it would pull the average
+// down. It is used only when there is nothing else.
+export function averagePerPeriod(totals: number[], counted: number): { average: number; over: number } {
+  if (counted === 0) return { average: 0, over: 0 };
+  const span = totals.slice(-counted);
+  const finished = span.length > 1 ? span.slice(0, -1) : span;
+  const sum = finished.reduce((acc, v) => acc + v, 0);
+  return { average: Math.round(sum / finished.length), over: finished.length };
 }
 
 // The middle expense amount (mean of the two middle ones for an even count); 0 when empty.

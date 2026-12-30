@@ -41,7 +41,6 @@ afterAll(() => {
 describe('getSupabase', () => {
   it('returns null and builds nothing when config is missing', () => {
     const m = load({ EXPO_PUBLIC_SUPABASE_URL: undefined, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: undefined });
-    expect(m.cloudConfigured).toBe(false);
     expect(m.getSupabase()).toBeNull();
     expect(mockAuth).not.toHaveBeenCalled();
   });
@@ -95,5 +94,23 @@ describe('table requests', () => {
     const h = await send('user-jwt', { apikey: 'other', Authorization: 'Bearer custom' });
     expect(h.get('apikey')).toBe('other');
     expect(h.get('Authorization')).toBe('Bearer custom');
+  });
+});
+
+describe('getStoredUser', () => {
+  const stored = (value: string | null) => {
+    (globalThis as { localStorage?: unknown }).localStorage = {
+      getItem: (name: string) => (name === 'sb-abc-auth-token' ? value : null),
+    };
+    return load(CONFIGURED).getStoredUser();
+  };
+
+  it('still knows the account when its login has expired', () => {
+    expect(stored(JSON.stringify({ expires_at: 1, user: { id: 'u1' } }))).toEqual({ id: 'u1' });
+  });
+
+  it('is null when signed out, or when the saved login is unreadable', () => {
+    expect(stored(null)).toBeNull();
+    expect(stored('{')).toBeNull();
   });
 });

@@ -1,0 +1,12 @@
+# Keeps the pinned GitHub Actions current. App packages follow the Expo SDK, so update those with `expo install --fix`.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7 # time for a bad release to be caught
+    groups:
+      actions:
+        patterns: ['*']

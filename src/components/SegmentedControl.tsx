@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
 
-import { colors, HIT, motion, radius, space, type } from '../theme';
+import { HIT, motion, radius, type, themed } from '../theme';
 
 type Option<T extends string> = { key: T; label: string; accessibilityLabel?: string };
 
@@ -17,6 +17,7 @@ export function SegmentedControl<T extends string>({
   value: T;
   onChange: (key: T) => void;
 }) {
+  const styles = useStyles();
   const [width, setWidth] = useState(0);
   const segment = Math.max(0, (width - 2 * INSET) / options.length);
   const index = Math.max(
@@ -42,11 +43,18 @@ export function SegmentedControl<T extends string>({
             key={o.key}
             onPress={() => onChange(o.key)}
             style={styles.segment}
+            hitSlop={{ top: (HIT - HEIGHT) / 2 + INSET, bottom: (HIT - HEIGHT) / 2 + INSET }}
             accessibilityRole="tab"
             accessibilityLabel={o.accessibilityLabel ?? o.label}
             accessibilityState={{ selected: active }}
           >
-            <Text style={[styles.text, active && styles.textActive]}>{o.label}</Text>
+            <Text
+              style={[styles.text, active && styles.textActive]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.3}
+            >
+              {o.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -54,24 +62,29 @@ export function SegmentedControl<T extends string>({
   );
 }
 
-const INSET = space.xs;
+const INSET = 3;
+const HEIGHT = 36; // slimmer than a finger, as on iOS; the segments' hitSlop makes up the rest
 
-const styles = StyleSheet.create({
-  track: {
-    flexDirection: 'row',
-    padding: INSET,
-    backgroundColor: colors.card,
-    borderRadius: radius.control,
-  },
-  thumb: {
-    position: 'absolute',
-    top: INSET,
-    left: INSET,
-    bottom: INSET,
-    backgroundColor: colors.accentSoft,
-    borderRadius: radius.control - INSET,
-  },
-  segment: { flex: 1, minHeight: HIT - 2 * INSET, alignItems: 'center', justifyContent: 'center' },
-  text: { ...type.label, color: colors.muted },
-  textActive: { color: colors.accent },
-});
+const useStyles = themed((colors) =>
+  StyleSheet.create({
+    track: {
+      flexDirection: 'row',
+      padding: INSET,
+      backgroundColor: colors.elevated,
+      borderRadius: radius.pill,
+    },
+    thumb: {
+      position: 'absolute',
+      top: INSET,
+      left: INSET,
+      bottom: INSET,
+      backgroundColor: colors.thumb,
+      borderRadius: radius.pill,
+      boxShadow: '0 2px 6px rgba(0, 0, 0, 0.1)',
+    },
+    segment: { flex: 1, minHeight: HEIGHT - 2 * INSET, alignItems: 'center', justifyContent: 'center' },
+    // As on iOS, the thumb and the weight mark the choice, not the colour: grey would look disabled.
+    text: { ...type.small, color: colors.text },
+    textActive: { ...type.label },
+  }),
+);

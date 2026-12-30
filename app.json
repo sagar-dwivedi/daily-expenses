@@ -2,13 +2,13 @@
   "expo": {
     "name": "Spend",
     "slug": "daily-expenses",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0A0A0A",
+        "backgroundColor": "#0062CC",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -40,9 +40,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0A0A0A",
-          "image": "./assets/splash-icon.png",
-          "imageWidth": 148
+          "backgroundColor": "#F2F2F7",
+          "image": "./assets/splash-icon-light.png",
+          "imageWidth": 148,
+          "dark": {
+            "backgroundColor": "#000000",
+            "image": "./assets/splash-icon.png"
+          }
         }
       ],
       "expo-observe",
@@ -63,13 +67,7 @@
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#D4FF3A"
-        }
-      ],
-      [
-        "expo-status-bar",
-        {
-          "style": "light"
+          "color": "#0071ED"
         }
       ]
     ],
@@ -84,7 +82,6 @@
       }
     },
     "owner": "sagar2526",
-    "backgroundColor": "#0A0A0A",
     "platforms": ["android"],
     "updates": {
       "url": "https://u.expo.dev/79a9e834-2ac6-4154-a7c3-1e8e6a1ec8d0"

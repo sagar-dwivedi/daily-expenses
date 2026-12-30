@@ -1,4 +1,5 @@
-import { colors } from './theme';
+import { themes } from './learn/theme';
+import { palettes } from './theme';
 
 // WCAG 2.x contrast ratio between two #rrggbb colours.
 function luminance(hex: string) {
@@ -17,7 +18,9 @@ function contrast(a: string, b: string) {
 const surfaces = ['background', 'card', 'elevated', 'accentSoft'] as const;
 const texts = ['text', 'muted', 'accent', 'danger', 'success'] as const;
 
-describe('theme contrast', () => {
+describe.each(['light', 'dark'] as const)('%s theme contrast', (mode) => {
+  const colors = palettes[mode];
+
   it.each(surfaces.flatMap((s) => texts.map((t) => [t, s] as const)))('%s on %s reaches AA', (t, s) => {
     expect(contrast(colors[t], colors[s])).toBeGreaterThanOrEqual(4.5);
   });
@@ -33,8 +36,16 @@ describe('theme contrast', () => {
   });
 
   it('keeps button text readable on the accent, pressed accent and disabled fills', () => {
-    expect(contrast(colors.onAccent, colors.accent)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors.onAccent, colors.accentFill)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(colors.onAccent, colors.accentPressed)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(colors.muted, colors.disabled)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors.onAccent, colors.dangerFill)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colors.text, colors.thumb)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps quiz results readable on their tints', () => {
+    const theme = themes[mode];
+    expect(contrast(theme.correct, theme.correctTint)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(theme.wrong, theme.wrongTint)).toBeGreaterThanOrEqual(4.5);
   });
 });

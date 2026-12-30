@@ -24,10 +24,11 @@ import { subscribeSyncStatus, syncPendingExpenses, uploadCount } from '../db/syn
 import { useAuthUser, type AuthUser } from '../hooks/useAuthUser';
 import { useSyncFailing } from '../hooks/useSyncFailing';
 import { Observe } from '../observe';
-import { colors, font, radius, space, type } from '../theme';
+import { GUTTER, font, radius, space, type, themed, useColors } from '../theme';
 import { friendlyAuthError, isExistingAccount, validateCredentials } from '../utils/authErrors';
 
 export default function AccountScreen() {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const user = useAuthUser();
 
@@ -48,6 +49,8 @@ export default function AccountScreen() {
 }
 
 function SignedIn({ user }: { user: AuthUser }) {
+  const styles = useStyles();
+  const colors = useColors();
   const db = useSQLiteContext();
   const failing = useSyncFailing();
   const uploads = useSyncExternalStore(subscribeSyncStatus, uploadCount);
@@ -172,6 +175,8 @@ function SignedIn({ user }: { user: AuthUser }) {
 }
 
 function SignInForm() {
+  const styles = useStyles();
+  const colors = useColors();
   const [creating, setCreating] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -338,84 +343,85 @@ function SignInForm() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: space.xl },
-  scroll: { flex: 1 },
-  card: { gap: space.lg },
-  fields: { gap: space.sm },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-  section: { ...type.caption, color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.8 },
-  profile: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-  profileText: { flex: 1 },
-  avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { ...type.title, color: colors.accent },
-  label: { ...type.caption, color: colors.muted },
-  email: { ...type.headline, color: colors.text },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  statusText: { ...type.small },
-  hint: { ...type.small, color: colors.muted },
-  // The border keeps the field's edge visible against the card.
-  input: {
-    ...type.body,
-    backgroundColor: colors.elevated,
-    borderWidth: 1,
-    borderColor: colors.outline,
-    color: colors.text,
-    borderRadius: radius.control,
-    paddingHorizontal: space.lg,
-    minHeight: 52,
-  },
-  inputFocused: { borderColor: colors.accent },
-  passwordRow: { justifyContent: 'center' },
-  passwordInput: { paddingRight: 80 },
-  // Fills the input's height, so the tap target is the full 52dp row rather than just the word.
-  show: {
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    bottom: 0,
-    paddingHorizontal: space.lg,
-    justifyContent: 'center',
-  },
-  showText: { ...type.label, color: colors.accent },
-  primary: {
-    backgroundColor: colors.accent,
-    borderRadius: radius.control,
-    minHeight: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryDisabled: { backgroundColor: colors.disabled },
-  primaryText: { ...type.body, fontFamily: font.semibold, color: colors.onAccent },
-  primaryTextDisabled: { color: colors.muted },
-  secondary: {
-    borderRadius: radius.control,
-    minHeight: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.elevated,
-  },
-  secondaryText: { ...type.label, color: colors.text },
-  disabled: { opacity: 0.6 },
-  signOut: {
-    marginTop: space.lg,
-    minHeight: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.control,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  signOutText: { ...type.body, fontFamily: font.semibold, color: colors.text },
-  footnote: { ...type.caption, color: colors.muted, marginTop: space.lg },
-  error: { ...type.small, color: colors.danger },
-  notice: { ...type.small, color: colors.accent },
-});
+const useStyles = themed((colors) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: GUTTER },
+    scroll: { flex: 1 },
+    card: { gap: space.lg, backgroundColor: colors.card, borderRadius: radius.card, padding: space.lg },
+    fields: { gap: space.sm },
+    divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+    section: { ...type.label, color: colors.muted },
+    profile: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+    profileText: { flex: 1 },
+    avatar: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      backgroundColor: colors.accentSoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    avatarText: { ...type.title, color: colors.accent },
+    label: { ...type.caption, color: colors.muted },
+    email: { ...type.headline, color: colors.text },
+    statusRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    dot: { width: 8, height: 8, borderRadius: 4 },
+    statusText: { ...type.small },
+    hint: { ...type.small, color: colors.muted },
+    // The border keeps the field's edge visible against the card.
+    input: {
+      ...type.body,
+      backgroundColor: colors.elevated,
+      borderWidth: 1,
+      borderColor: colors.outline,
+      color: colors.text,
+      borderRadius: radius.control,
+      paddingHorizontal: space.lg,
+      minHeight: 52,
+    },
+    inputFocused: { borderColor: colors.accent },
+    passwordRow: { justifyContent: 'center' },
+    passwordInput: { paddingRight: 80 },
+    // Fills the input's height, so the tap target is the full 52dp row rather than just the word.
+    show: {
+      position: 'absolute',
+      right: 0,
+      top: 0,
+      bottom: 0,
+      paddingHorizontal: space.lg,
+      justifyContent: 'center',
+    },
+    showText: { ...type.label, color: colors.accent },
+    primary: {
+      backgroundColor: colors.accentFill,
+      borderRadius: radius.pill,
+      minHeight: 52,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    primaryDisabled: { backgroundColor: colors.disabled },
+    primaryText: { ...type.body, fontFamily: font.semibold, color: colors.onAccent },
+    primaryTextDisabled: { color: colors.muted },
+    secondary: {
+      borderRadius: radius.pill,
+      minHeight: 52,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.elevated,
+    },
+    secondaryText: { ...type.label, color: colors.text },
+    disabled: { opacity: 0.6 },
+    signOut: {
+      marginTop: space.lg,
+      minHeight: 52,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: radius.card,
+      backgroundColor: colors.card,
+    },
+    signOutText: { ...type.body, color: colors.danger },
+    footnote: { ...type.caption, color: colors.muted, marginTop: space.sm, paddingHorizontal: space.lg },
+    error: { ...type.small, color: colors.danger },
+    notice: { ...type.small, color: colors.accent },
+  }),
+);

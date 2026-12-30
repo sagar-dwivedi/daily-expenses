@@ -3,6 +3,8 @@ import {
   bucketsSince,
   bucketTotals,
   comparisons,
+  averagePerPeriod,
+  isComparable,
   medianPaise,
   periodRange,
   spanLabel,
@@ -189,6 +191,35 @@ describe('topNotes', () => {
     const list = topNotes([e('a', 100, ''), e('b', 200, '  '), e('c', 300, 'x'), e('d', 400, 'y')], 1);
 
     expect(list).toEqual([{ note: 'y', count: 1, totalPaise: 400 }]);
+  });
+});
+
+describe('isComparable', () => {
+  const previous = { start: new Date(2026, 11, 7) };
+
+  it('needs logging to have started by the earlier span', () => {
+    expect(isComparable(previous, new Date(2026, 11, 7, 18))).toBe(true); // later that same day
+    expect(isComparable(previous, new Date(2026, 11, 8, 9))).toBe(false);
+    expect(isComparable(previous, null)).toBe(false);
+  });
+});
+
+it('names a week by its dates, not just its Monday', () => {
+  const { buckets } = periodRange('week', new Date(2026, 11, 9));
+  expect(buckets[buckets.length - 1].title).toBe('7–13 Dec');
+});
+
+describe('averagePerPeriod', () => {
+  it('leaves out the unfinished period, and those before the first expense, but keeps empty ones', () => {
+    expect(averagePerPeriod([0, 0, 300, 0, 600, 50], 4)).toEqual({ average: 300, over: 3 });
+  });
+
+  it('uses the unfinished period when it is the only one', () => {
+    expect(averagePerPeriod([0, 0, 250], 1)).toEqual({ average: 250, over: 1 });
+  });
+
+  it('is zero before any expense', () => {
+    expect(averagePerPeriod([0, 0, 0], 0)).toEqual({ average: 0, over: 0 });
   });
 });
 

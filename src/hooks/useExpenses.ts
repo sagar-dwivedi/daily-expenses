@@ -48,7 +48,7 @@ export function useExpenses() {
           setExpenses(rows);
           setLoaded(true);
         })
-        .catch((e) => Observe.reportError(e)) // the screen stays empty rather than the splash hanging
+        .catch((e) => Observe.reportError(e)) // the screen offers a retry rather than the splash hanging
         .finally(() => setSettled(true));
       return () => {
         active = false;
@@ -66,6 +66,7 @@ export function useExpenses() {
     [db],
   );
 
+  // Both report whether the change was saved, so a swiped row knows to come back if it wasn't.
   const remove = useCallback(
     async (expense: Expense) => {
       // Callers fire this without awaiting, so a failed write is reported here; the row simply stays.
@@ -73,8 +74,10 @@ export function useExpenses() {
         await deleteExpense(db, expense.id);
         haptics.deleted();
         setLastChange({ kind: 'delete', expense });
+        return true;
       } catch (e) {
         Observe.reportError(e);
+        return false;
       }
     },
     [db],
@@ -83,9 +86,12 @@ export function useExpenses() {
   const moveToYesterday = useCallback(
     async (expense: Expense) => {
       try {
-        if (await moveExpenseToPreviousDay(db, expense.id)) setLastChange({ kind: 'move', expense });
+        const moved = await moveExpenseToPreviousDay(db, expense.id);
+        if (moved) setLastChange({ kind: 'move', expense });
+        return moved;
       } catch (e) {
         Observe.reportError(e);
+        return false;
       }
     },
     [db],

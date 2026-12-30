@@ -9,11 +9,13 @@ type ObserveApi = {
   useObserve(): Pick<ReturnType<typeof Real.useObserve>, 'markInteractive'>;
 };
 
-// Used when the native module is missing.
+// Used when the native module is missing. useObserve must return the same function every time:
+// Spending's load effect depends on it, and a new one per render reloads the page in a loop.
+const idle = { markInteractive() {} };
 const noop: ObserveApi = {
   Observe: { configure() {}, reportError() {}, logEvent() {} },
   ObserveRoot: ({ children }) => <>{children}</>,
-  useObserve: () => ({ markInteractive() {} }),
+  useObserve: () => idle,
 };
 
 // expo-observe needs native code that Expo Go doesn't include, and importing it there
