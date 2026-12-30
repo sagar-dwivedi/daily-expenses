@@ -145,6 +145,17 @@ export function bucketsSince(buckets: Bucket[], firstExpense: Date | null): Buck
   return buckets.filter((b) => b.end.getTime() > firstExpense.getTime());
 }
 
+// The average over the last `counted` totals, empty ones included, and how many it covers. The last
+// one is the current day, week or month: it isn't over yet, so counting it would pull the average
+// down. It is used only when there is nothing else.
+export function averagePerPeriod(totals: number[], counted: number): { average: number; over: number } {
+  if (counted === 0) return { average: 0, over: 0 };
+  const span = totals.slice(-counted);
+  const finished = span.length > 1 ? span.slice(0, -1) : span;
+  const sum = finished.reduce((acc, v) => acc + v, 0);
+  return { average: Math.round(sum / finished.length), over: finished.length };
+}
+
 // The middle expense amount (mean of the two middle ones for an even count); 0 when empty.
 // Unlike the average it isn't dragged up by a few large expenses, so it shows a typical one.
 export function medianPaise(expenses: Expense[]): number {

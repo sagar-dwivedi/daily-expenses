@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type FlatListInstance } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View, type FlatListInstance } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { EmptyState } from '../../components/EmptyState';
@@ -12,7 +12,7 @@ import { TabPage } from '../../components/TabPage';
 import { useDataVersion } from '../../db/dataVersion';
 import { firstExpenseDate, listExpensesBetween } from '../../db/expenses';
 import { Observe } from '../../observe';
-import { GUTTER, HIT, radius, space, type, themed, useColors } from '../../theme';
+import { GUTTER, radius, space, type, themed, useColors } from '../../theme';
 import { monthItems, type HistoryItem } from '../../utils/history';
 import { countLabel, formatPaise } from '../../utils/money';
 
@@ -122,16 +122,11 @@ export default function HistoryScreen() {
             contentContainerStyle={[styles.content, room]}
             ListEmptyComponent={
               loaded ? (
-                <EmptyState title="No Expenses" body="Everything you log will be listed here.">
-                  <Pressable
-                    onPress={() => router.navigate('/')}
-                    style={styles.emptyButton}
-                    accessibilityRole="button"
-                    accessibilityLabel="Add an expense"
-                  >
-                    <Text style={styles.emptyButtonText}>Add an expense</Text>
-                  </Pressable>
-                </EmptyState>
+                <EmptyState
+                  title="No Expenses"
+                  body="Everything you log will be listed here."
+                  onAdd={() => router.navigate('/')}
+                />
               ) : failed ? (
                 <LoadError
                   onRetry={() => {
@@ -239,14 +234,5 @@ const useStyles = themed((colors) =>
     rowTime: { ...type.caption, color: colors.muted },
     rowAmount: { ...type.body, color: colors.text, fontVariant: ['tabular-nums'] },
     footer: { paddingVertical: space.xl },
-    emptyButton: {
-      marginTop: space.lg,
-      minHeight: HIT,
-      justifyContent: 'center',
-      backgroundColor: colors.accentFill,
-      borderRadius: radius.pill,
-      paddingHorizontal: space.xl,
-    },
-    emptyButtonText: { ...type.label, color: colors.onAccent },
   }),
 );

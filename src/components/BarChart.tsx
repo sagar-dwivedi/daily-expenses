@@ -6,17 +6,11 @@ import {
   useSimultaneousGestures,
   useTapGesture,
 } from 'react-native-gesture-handler';
-import Animated, {
-  Easing,
-  interpolate,
-  useAnimatedProps,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
-import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Stop } from 'react-native-svg';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Svg, { Line } from 'react-native-svg';
 
 import { haptics } from '../haptics';
-import { type, themed, useColors } from '../theme';
+import { motion, type, themed, useColors } from '../theme';
 
 const MIN_HEIGHT = 170;
 const MAX_HEIGHT = 280;
@@ -27,93 +21,31 @@ const LABEL_W = 72;
 // Labels placed on the plot can't reflow, so they grow with the system font only up to this.
 const AXIS_FONT_CAP = 1.3;
 
-// Empty days get a small dot only on short ranges (a week); on a month they would be a dotted bar.
-const EMPTY_DOTS_MAX = 14;
-
-const DRAW_MS = 350;
-const AnimatedPath = Animated.createAnimatedComponent(Path);
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-const AnimatedG = Animated.createAnimatedComponent(G);
-
-// 0 → 1 once, starting on the first frame. The pieces below are keyed by the period, so a new
-// instance (and a fresh 0) appears together with the new data: there is no frame of the full new
-// line before it starts drawing. With reduce-motion on, Reanimated jumps straight to the end.
-function useDraw() {
-  const progress = useSharedValue(0);
+// Bars rise from the baseline, as in iOS's charts. Keyed by the period, so a new period starts from 0
+// again. With reduce-motion on, Reanimated shows them at full height at once.
+function Bars({ values, max, selected }: { values: number[]; max: number; selected: number | null }) {
+  const styles = useStyles();
+  const grown = useSharedValue(0);
   useEffect(() => {
-    progress.value = withTiming(1, { duration: DRAW_MS, easing: Easing.out(Easing.cubic) });
-  }, [progress]);
-  return progress;
-}
-
-// The line draws itself left to right by sliding its dash pattern: colour stays at full strength.
-function DrawnLine({ d, length }: { d: string; length: number }) {
-  const colors = useColors();
-  const progress = useDraw();
-  const props = useAnimatedProps(() => ({ strokeDashoffset: length * (1 - progress.value) }));
+    grown.set(withSpring(1, motion));
+  }, [grown]);
+  const rise = useAnimatedStyle(() => ({ transform: [{ scaleY: grown.get() }] }));
   return (
-    <AnimatedPath
-      d={d}
-      stroke={colors.accent}
-      strokeWidth={2.5}
-      fill="none"
-      strokeLinejoin="round"
-      strokeLinecap="round"
-      strokeDasharray={[length + 1, length + 1]}
-      animatedProps={props}
-    />
-  );
-}
-
-// The fill under the line fades in as it is drawn.
-function DrawnArea({ d }: { d: string }) {
-  const progress = useDraw();
-  const props = useAnimatedProps(() => ({ opacity: progress.value }));
-  return <AnimatedPath d={d} fill="url(#fill)" animatedProps={props} />;
-}
-
-// The highest-point marker appears as the line reaches the end.
-function DrawnPeak({ x, y }: { x: number; y: number }) {
-  const colors = useColors();
-  const progress = useDraw();
-  const props = useAnimatedProps(() => ({ opacity: interpolate(progress.value, [0.7, 1], [0, 1], 'clamp') }));
-  return (
-    <AnimatedCircle
-      cx={x}
-      cy={y}
-      r={5}
-      fill={colors.text}
-      stroke={colors.background}
-      strokeWidth={2}
-      animatedProps={props}
-    />
-  );
-}
-
-// A dot on every point so each day reads as data: accent where there was spending, a small muted
-// one on the baseline where there was none. The highest point gets its own larger marker.
-function DrawnDots({ points, values }: { points: { x: number; y: number }[]; values: number[] }) {
-  const colors = useColors();
-  const progress = useDraw();
-  const props = useAnimatedProps(() => ({ opacity: interpolate(progress.value, [0.7, 1], [0, 1], 'clamp') }));
-  return (
-    <AnimatedG animatedProps={props}>
-      {points.map((p, i) =>
-        values[i] > 0 ? (
-          <Circle
-            key={i}
-            cx={p.x}
-            cy={p.y}
-            r={4}
-            fill={colors.accent}
-            stroke={colors.background}
-            strokeWidth={1.5}
-          />
-        ) : values.length <= EMPTY_DOTS_MAX ? (
-          <Circle key={i} cx={p.x} cy={p.y} r={2} fill={colors.muted} />
-        ) : null,
-      )}
-    </AnimatedG>
+    <Animated.View style={[styles.bars, rise]}>
+      {values.map((v, i) => (
+        <View key={i} style={styles.slot}>
+          {v > 0 ? (
+            <View
+              style={[
+                styles.bar,
+                { height: `${(v / max) * 100}%` },
+                selected !== null && selected !== i && styles.barDimmed,
+              ]}
+            />
+          ) : null}
+        </View>
+      ))}
+    </Animated.View>
   );
 }
 
@@ -122,7 +54,7 @@ type Props = {
   labels: string[]; // short x-axis text
   formatValue: (value: number) => string;
   accessibilityLabel: string;
-  // Replays the draw-in when it changes (the period); a data refresh with the same key doesn't redraw.
+  // Replays the rise when it changes (the period); a data refresh with the same key doesn't replay it.
   drawKey: string;
   average?: number; // drawn as a dashed reference line
   pinned?: number[]; // indices whose axis label must always show
@@ -131,8 +63,8 @@ type Props = {
   onSelect: (index: number | null) => void; // a drag clears it on lifting; a tap keeps it until tapped again
 };
 
-// Single-series line chart. Tap or drag anywhere on it to read the nearest point.
-export function LineChart({
+// One bar per day, week or month. Tap or drag anywhere on it to read one; the others dim.
+export function BarChart({
   values,
   labels,
   formatValue,
@@ -154,37 +86,9 @@ export function LineChart({
   const max = Math.max(...values, 1);
   const innerW = Math.max(width - PAD * 2, 0);
   const innerH = HEIGHT - TOP - PAD;
-  const xAt = (i: number) =>
-    values.length > 1 ? PAD + (i * innerW) / (values.length - 1) : PAD + innerW / 2;
+  const slot = innerW / values.length;
+  const xAt = (i: number) => PAD + (i + 0.5) * slot;
   const yAt = (v: number) => TOP + innerH - (v / max) * innerH;
-
-  const points = values.map((v, i) => ({ x: xAt(i), y: yAt(v) }));
-  const fullPath = points
-    .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
-    .join(' ');
-  const areaPath =
-    points.length > 0
-      ? `${fullPath} L ${points[points.length - 1].x.toFixed(1)} ${HEIGHT - PAD} L ${points[0].x.toFixed(1)} ${HEIGHT - PAD} Z`
-      : '';
-
-  // The line is drawn only where there is spending: a segment is skipped when both ends are zero, so
-  // empty stretches show just the baseline instead of a bar of accent colour. Also totals its length
-  // for the draw-in's dash pattern.
-  let linePath = '';
-  let lineLength = 0;
-  let pen = false;
-  for (let i = 1; i < points.length; i++) {
-    if (values[i - 1] > 0 || values[i] > 0) {
-      const a = points[i - 1];
-      const b = points[i];
-      if (!pen) linePath += `${linePath ? ' ' : ''}M ${a.x.toFixed(1)} ${a.y.toFixed(1)}`;
-      linePath += ` L ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
-      lineLength += Math.hypot(b.x - a.x, b.y - a.y);
-      pen = true;
-    } else {
-      pen = false;
-    }
-  }
 
   // If the chart goes away mid-drag, never leave the page locked or the headline on a stale point.
   useEffect(
@@ -195,9 +99,9 @@ export function LineChart({
     [onActiveChange, onSelect],
   );
 
-  // Points are evenly spaced, so the nearest one comes straight from the x position.
+  // Bars are evenly spaced, so the one under the finger comes straight from the x position.
   function indexAt(x: number) {
-    const i = values.length > 1 ? Math.round(((x - PAD) / innerW) * (values.length - 1)) : 0;
+    const i = Math.floor((x - PAD) / slot);
     return Math.min(Math.max(i, 0), values.length - 1);
   }
 
@@ -262,15 +166,12 @@ export function LineChart({
   });
   labelIdx.sort((x, y) => x - y);
 
-  // Mark the highest point, but only when there is spending to mark.
-  const peakIdx = values.length > 0 && Math.max(...values) > 0 ? values.indexOf(Math.max(...values)) : null;
-
   // The dashed line only helps when it differs from the top line: with one point, or one active
   // period (average equal to the maximum), it would just repeat it.
   const showAverage = average !== undefined && average > 0 && values.length > 1 && average < max * 0.98;
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
-  const sel = selected !== null && points[selected] ? selected : null;
+  const sel = selected !== null && selected < values.length ? selected : null;
 
   return (
     <View onLayout={onLayout} style={styles.wrap}>
@@ -282,14 +183,9 @@ export function LineChart({
           accessibilityRole="image"
           accessibilityLabel={accessibilityLabel}
         >
+          <Bars key={drawKey} values={values} max={max} selected={sel} />
           {width > 0 ? (
-            <Svg width={width} height={HEIGHT}>
-              <Defs>
-                <LinearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0" stopColor={colors.accent} stopOpacity="0.25" />
-                  <Stop offset="1" stopColor={colors.accent} stopOpacity="0" />
-                </LinearGradient>
-              </Defs>
+            <Svg width={width} height={HEIGHT} style={StyleSheet.absoluteFill} pointerEvents="none">
               <Line
                 x1={PAD}
                 x2={width - PAD}
@@ -306,17 +202,16 @@ export function LineChart({
                 stroke={colors.border}
                 strokeWidth={StyleSheet.hairlineWidth}
               />
-              {labelIdx.map((i) => (
+              {sel !== null ? (
                 <Line
-                  key={`tick-${i}`}
-                  x1={points[i].x}
-                  x2={points[i].x}
-                  y1={HEIGHT - PAD}
-                  y2={HEIGHT - PAD + 4}
+                  x1={xAt(sel)}
+                  x2={xAt(sel)}
+                  y1={TOP}
+                  y2={HEIGHT - PAD}
                   stroke={colors.muted}
                   strokeWidth={StyleSheet.hairlineWidth}
                 />
-              ))}
+              ) : null}
               {showAverage ? (
                 <Line
                   x1={PAD}
@@ -328,35 +223,6 @@ export function LineChart({
                   strokeDasharray="4 4"
                 />
               ) : null}
-              {areaPath ? <DrawnArea key={`area-${drawKey}`} d={areaPath} /> : null}
-              {linePath ? <DrawnLine key={`line-${drawKey}`} d={linePath} length={lineLength} /> : null}
-              {values.length <= 40 ? (
-                <DrawnDots key={`dots-${drawKey}`} points={points} values={values} />
-              ) : null}
-              {peakIdx !== null ? (
-                <DrawnPeak key={`peak-${drawKey}`} x={points[peakIdx].x} y={points[peakIdx].y} />
-              ) : null}
-            </Svg>
-          ) : null}
-          {/* The cursor is its own layer, so moving it doesn't redraw the chart underneath. */}
-          {width > 0 && sel !== null ? (
-            <Svg width={width} height={HEIGHT} style={StyleSheet.absoluteFill} pointerEvents="none">
-              <Line
-                x1={points[sel].x}
-                x2={points[sel].x}
-                y1={TOP}
-                y2={HEIGHT - PAD}
-                stroke={colors.muted}
-                strokeWidth={StyleSheet.hairlineWidth}
-              />
-              <Circle
-                cx={points[sel].x}
-                cy={points[sel].y}
-                r={6}
-                fill={colors.accent}
-                stroke={colors.background}
-                strokeWidth={2}
-              />
             </Svg>
           ) : null}
           {width > 0 && showAverage ? (
@@ -390,25 +256,11 @@ export function LineChart({
       {width > 0 ? (
         <View style={styles.axis}>
           {labelIdx.map((i) => {
-            // The first and last labels sit flush with the plot's ends (so today lines up with the
-            // page edge and its tick); the rest are centred under their points.
-            const last = labels.length - 1;
-            const edge = labels.length > 1 ? (i === 0 ? 'start' : i === last ? 'end' : null) : null;
-            const left =
-              edge === 'start'
-                ? PAD
-                : edge === 'end'
-                  ? width - PAD - LABEL_W
-                  : Math.min(Math.max(xAt(i) - LABEL_W / 2, 0), width - LABEL_W);
-            const isToday = i === last;
+            const isToday = i === labels.length - 1;
             return (
               <Text
                 key={`${labels[i]}-${i}`}
-                style={[
-                  styles.axisLabel,
-                  isToday && styles.axisLabelToday,
-                  { left, textAlign: edge === 'start' ? 'left' : edge === 'end' ? 'right' : 'center' },
-                ]}
+                style={[styles.axisLabel, isToday && styles.axisLabelToday, { left: xAt(i) - LABEL_W / 2 }]}
                 numberOfLines={1}
                 maxFontSizeMultiplier={AXIS_FONT_CAP}
               >
@@ -428,13 +280,34 @@ const useStyles = themed((colors) =>
     // the content above and below it; the text lines below add the padding back.
     wrap: { marginHorizontal: -PAD },
     // Room for one axis label at the capped scale below (13 pt × 1.3, with its line height).
-    // The plot already leaves PAD below its baseline for the ticks, so the labels need no extra gap.
+    // The plot already leaves PAD below its baseline so the labels need no extra gap.
     axis: { height: 24 },
+    bars: {
+      position: 'absolute',
+      top: TOP,
+      bottom: PAD,
+      left: PAD,
+      right: PAD,
+      flexDirection: 'row',
+      transformOrigin: 'bottom',
+    },
+    slot: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
+    // A tiny amount beside a big one still shows.
+    bar: {
+      width: '66%',
+      maxWidth: 28,
+      minHeight: 3,
+      backgroundColor: colors.accent,
+      borderTopLeftRadius: 4,
+      borderTopRightRadius: 4,
+    },
+    barDimmed: { opacity: 0.3 },
     axisLabel: {
       ...type.caption,
       position: 'absolute',
       top: 0,
       width: LABEL_W,
+      textAlign: 'center',
       color: colors.muted,
     },
     axisLabelToday: { color: colors.text, fontFamily: type.label.fontFamily },

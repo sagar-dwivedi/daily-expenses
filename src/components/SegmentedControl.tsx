@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
 
-import { HIT, motion, radius, space, type, themed } from '../theme';
+import { HIT, motion, radius, type, themed } from '../theme';
 
 type Option<T extends string> = { key: T; label: string; accessibilityLabel?: string };
 
@@ -43,6 +43,7 @@ export function SegmentedControl<T extends string>({
             key={o.key}
             onPress={() => onChange(o.key)}
             style={styles.segment}
+            hitSlop={{ top: (HIT - HEIGHT) / 2 + INSET, bottom: (HIT - HEIGHT) / 2 + INSET }}
             accessibilityRole="tab"
             accessibilityLabel={o.accessibilityLabel ?? o.label}
             accessibilityState={{ selected: active }}
@@ -55,7 +56,8 @@ export function SegmentedControl<T extends string>({
   );
 }
 
-const INSET = space.xs;
+const INSET = 3;
+const HEIGHT = 36; // slimmer than a finger, as on iOS; the segments' hitSlop makes up the rest
 
 const useStyles = themed((colors) =>
   StyleSheet.create({
@@ -73,8 +75,8 @@ const useStyles = themed((colors) =>
       backgroundColor: colors.thumb,
       borderRadius: radius.pill,
     },
-    segment: { flex: 1, minHeight: HIT - 2 * INSET, alignItems: 'center', justifyContent: 'center' },
-    text: { ...type.label, color: colors.muted },
-    textActive: { color: colors.text },
+    segment: { flex: 1, minHeight: HEIGHT - 2 * INSET, alignItems: 'center', justifyContent: 'center' },
+    text: { ...type.small, color: colors.muted },
+    textActive: { ...type.label, color: colors.text },
   }),
 );

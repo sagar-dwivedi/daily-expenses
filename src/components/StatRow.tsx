@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { font, space, type, themed } from '../theme';
+import { space, type, themed } from '../theme';
 
 // One figure on a hairline-divided list: what it is and a note on the left, the value on the right.
 export function StatRow({ label, value, note }: { label: string; value: string; note: string }) {
@@ -29,6 +29,7 @@ const useStyles = themed((colors) =>
       alignItems: 'center',
       gap: space.md,
       paddingVertical: space.md,
+      paddingRight: space.lg,
       // The group clips its top edge, so pulling each row up hides the divider above the first one.
       marginTop: -StyleSheet.hairlineWidth,
       borderTopWidth: StyleSheet.hairlineWidth,
@@ -37,6 +38,6 @@ const useStyles = themed((colors) =>
     text: { flex: 1 },
     label: { ...type.body, color: colors.text },
     note: { ...type.caption, color: colors.muted },
-    value: { ...type.body, fontFamily: font.semibold, color: colors.text, fontVariant: ['tabular-nums'] },
+    value: { ...type.body, color: colors.text, fontVariant: ['tabular-nums'] },
   }),
 );

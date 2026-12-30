@@ -4,8 +4,9 @@ import { useCallback, useMemo, useRef, useState, useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 
+import { BarChart } from '../../components/BarChart';
 import { CompareCard } from '../../components/CompareCard';
-import { LineChart } from '../../components/LineChart';
+import { EmptyState } from '../../components/EmptyState';
 import { LoadError } from '../../components/LoadError';
 import { ScrollToTop } from '../../components/ScrollToTop';
 import { TabHeader } from '../../components/ScreenHeader';
@@ -19,6 +20,7 @@ import { Observe, useObserve } from '../../observe';
 import { GUTTER, HIT, motion, radius, space, type, themed } from '../../theme';
 import { formatPaise } from '../../utils/money';
 import {
+  averagePerPeriod,
   bucketsSince,
   medianPaise,
   bucketTotals,
@@ -165,7 +167,7 @@ export default function StatsScreen() {
   // has three days of history, not thirty, and empty days before that aren't zero-spend days.
   const activeCount = values.filter((v) => v > 0).length;
   // Per-period figure, still counting empty days since the start.
-  const average = counted > 0 ? Math.round(total / counted) : 0;
+  const { average, over } = averagePerPeriod(values, counted);
   // Same window as the chart total: expenses from the first shown bucket on.
   const median = useMemo(() => {
     const from = shown[0].start.getTime();
@@ -208,48 +210,43 @@ export default function StatsScreen() {
             cards. The queries are quick, so this appears as a short fade, not a wait. */}
             {loaded && compare.ready ? (
               <Animated.View entering={FadeIn.duration(motion.fade)}>
-                <View style={styles.summary}>
-                  {/* While a chart point is selected, the headline reads it instead of the period. */}
-                  <Text style={styles.summaryLabel} accessibilityLiveRegion="polite">
-                    {scrubbing ? titles[scrub] : periodTitle}
-                  </Text>
-                  <Text
-                    style={styles.summaryTotal}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.5}
-                  >
-                    {formatPaise(scrubbing ? values[scrub] : total)}
-                  </Text>
-                </View>
-
-                {hasData ? (
-                  <LineChart
-                    drawKey={viewPeriod}
-                    average={average}
-                    pinned={pinned}
-                    onActiveChange={setChartActive}
-                    values={values}
-                    labels={labels}
-                    selected={scrub}
-                    onSelect={setScrub}
-                    formatValue={formatPaise}
-                    accessibilityLabel={`${periodTitle}, total ${formatPaise(total)}, average ${formatPaise(average)} per ${UNIT[viewPeriod]}, highest ${formatPaise(values[peakIndex])} on ${shown[peakIndex].title}`}
-                  />
-                ) : (
-                  <View style={styles.empty}>
-                    <Text style={styles.emptyTitle}>No spending in this view</Text>
-                    <Text style={styles.emptyBody}>Expenses you add will appear here.</Text>
-                    <Pressable
-                      onPress={() => router.navigate('/')}
-                      style={styles.emptyButton}
-                      accessibilityRole="button"
-                      accessibilityLabel="Add an expense"
+                <View style={styles.chartCard}>
+                  <View style={styles.summary}>
+                    {/* While a chart point is selected, the headline reads it instead of the period. */}
+                    <Text style={styles.summaryLabel} accessibilityLiveRegion="polite">
+                      {scrubbing ? titles[scrub] : periodTitle}
+                    </Text>
+                    <Text
+                      style={styles.summaryTotal}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.5}
                     >
-                      <Text style={styles.emptyButtonText}>Add an expense</Text>
-                    </Pressable>
+                      {formatPaise(scrubbing ? values[scrub] : total)}
+                    </Text>
                   </View>
-                )}
+
+                  {hasData ? (
+                    <BarChart
+                      drawKey={viewPeriod}
+                      average={average}
+                      pinned={pinned}
+                      onActiveChange={setChartActive}
+                      values={values}
+                      labels={labels}
+                      selected={scrub}
+                      onSelect={setScrub}
+                      formatValue={formatPaise}
+                      accessibilityLabel={`${periodTitle}, total ${formatPaise(total)}, average ${formatPaise(average)} per ${UNIT[viewPeriod]}, highest ${formatPaise(values[peakIndex])} on ${shown[peakIndex].title}`}
+                    />
+                  ) : (
+                    <EmptyState
+                      title="No Spending"
+                      body="Expenses you add will appear here."
+                      onAdd={() => router.navigate('/')}
+                    />
+                  )}
+                </View>
 
                 <Animated.View layout={sectionLayout} style={styles.compareRow}>
                   <CompareCard
@@ -275,7 +272,7 @@ export default function StatsScreen() {
                     <StatRow
                       label={`Avg per ${UNIT[viewPeriod]}`}
                       value={formatPaise(average)}
-                      note={`over ${counted} ${UNIT[viewPeriod]}${counted === 1 ? '' : 's'}`}
+                      note={`over ${over} ${UNIT[viewPeriod]}${over === 1 ? '' : 's'}`}
                     />
                     <StatRow label="Typical expense" value={formatPaise(median)} note="median" />
                     <StatRow
@@ -339,10 +336,16 @@ const useStyles = themed((colors) =>
     scroll: { flex: 1 },
     scrollContent: { paddingHorizontal: GUTTER },
     segmented: { marginBottom: space.lg },
+    chartCard: {
+      backgroundColor: colors.card,
+      borderRadius: radius.card,
+      paddingHorizontal: space.lg,
+      paddingVertical: space.md,
+    },
     summary: { marginBottom: space.lg },
     summaryLabel: { ...type.caption, color: colors.muted },
-    summaryTotal: { ...type.display, color: colors.text, fontVariant: ['tabular-nums'] },
-    compareRow: { flexDirection: 'row', gap: space.md, marginTop: space.xl, marginBottom: space.xl },
+    summaryTotal: { ...type.largeTitle, color: colors.text, fontVariant: ['tabular-nums'] },
+    compareRow: { flexDirection: 'row', gap: space.md, marginVertical: space.lg },
     section: { marginBottom: space.xl },
     sectionTitle: {
       ...type.label,
@@ -353,7 +356,7 @@ const useStyles = themed((colors) =>
     group: {
       backgroundColor: colors.card,
       borderRadius: radius.card,
-      paddingHorizontal: space.lg,
+      paddingLeft: space.lg, // left only, so the lines between rows run to the card's edge
       overflow: 'hidden',
     },
     historyLink: {
@@ -361,21 +364,10 @@ const useStyles = themed((colors) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      paddingRight: space.lg,
     },
     historyLinkText: { ...type.body, color: colors.text },
     historyLinkChevron: { ...type.headline, color: colors.muted },
     pressed: { opacity: 0.6 },
-    empty: { alignItems: 'center', paddingVertical: 48 },
-    emptyTitle: { ...type.headline, color: colors.text },
-    emptyBody: { ...type.body, color: colors.muted, marginTop: space.xs },
-    emptyButton: {
-      marginTop: space.lg,
-      minHeight: HIT,
-      justifyContent: 'center',
-      backgroundColor: colors.accentFill,
-      borderRadius: radius.pill,
-      paddingHorizontal: space.xl,
-    },
-    emptyButtonText: { ...type.label, color: colors.onAccent },
   }),
 );
