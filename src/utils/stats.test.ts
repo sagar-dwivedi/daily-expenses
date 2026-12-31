@@ -187,6 +187,12 @@ describe('topNotes', () => {
     expect(list.map((n) => n.note)).toEqual(['Snack', 'cold  drink', 'Bus']);
   });
 
+  it('groups a note written as one word or two', () => {
+    const list = topNotes([e('a', 5000, 'Hair cut'), e('b', 15000, 'Haircut')]);
+
+    expect(list).toEqual([{ note: 'Hair cut', count: 2, totalPaise: 20000 }]);
+  });
+
   it('leaves out expenses without a note and respects the limit', () => {
     const list = topNotes([e('a', 100, ''), e('b', 200, '  '), e('c', 300, 'x'), e('d', 400, 'y')], 1);
 
