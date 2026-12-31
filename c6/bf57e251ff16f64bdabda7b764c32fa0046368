@@ -1,0 +1,19 @@
+src/components/ConfirmDialog.tsx
+  s_3c32c26f8daa1d::t_e1ccd671247779 2,4-10,32-56,70,74-75,88,90-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "c6bf57e251ff16f64bdabda7b764c32fa0046368",
+  "prompts": {},
+  "sessions": {
+    "s_3c32c26f8daa1d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "938f8707-b769-41ec-89d1-a0a67c68db30",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
