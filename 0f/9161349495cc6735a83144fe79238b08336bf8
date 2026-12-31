@@ -1,0 +1,22 @@
+app.json
+  s_3c32c26f8daa1d::t_6851bde109ca32 11,70
+  s_3c32c26f8daa1d::t_e4d6f3440cb2ed 5
+package.json
+  s_3c32c26f8daa1d::t_b034e215f64381 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.20",
+  "base_commit_sha": "0f9161349495cc6735a83144fe79238b08336bf8",
+  "prompts": {},
+  "sessions": {
+    "s_3c32c26f8daa1d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "938f8707-b769-41ec-89d1-a0a67c68db30",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "sagar-dwi <sagar.dwi@equitydatascience.com>"
+    }
+  }
+}
