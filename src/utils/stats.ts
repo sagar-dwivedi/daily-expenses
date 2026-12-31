@@ -183,12 +183,12 @@ export function topNotes(expenses: Expense[], limit = 5): NoteTotal[] {
   for (const e of expenses) {
     const note = e.description.trim();
     if (!note) continue;
-    // Collapse inner spaces and a plural "s" so "Snack" and "snacks" group together.
+    // Ignore spaces and a plural "s", so "Haircut" and "Hair cut" group together, as do "Snack" and "snacks".
     // ponytail: naive plural strip (needs 3 non-s letters before the s, so "bus"/"glass" are safe);
     // a category field is the real fix.
     const key = note
       .toLowerCase()
-      .replace(/\s+/g, ' ')
+      .replace(/\s+/g, '')
       .replace(/([^s]{3})s$/, '$1');
     const g = groups.get(key);
     if (g) {
