@@ -1,0 +1,13 @@
+diff --git a/android/src/main/java/expo/modules/blur/ExpoBlurView.kt b/android/src/main/java/expo/modules/blur/ExpoBlurView.kt
+index 5a2861f2ae9fd0a3f75ef936599cc68623113505..49878e51fb3ef54173cb28f451f181c3bdcf3b43 100644
+--- a/android/src/main/java/expo/modules/blur/ExpoBlurView.kt
++++ b/android/src/main/java/expo/modules/blur/ExpoBlurView.kt
+@@ -71,6 +71,8 @@ class ExpoBlurView(context: Context, appContext: AppContext) : ExpoView(context,
+ 
+     this.blurTargetId = blurTargetId
+     configureBlurView()
++    // Backport from SDK 59: a new target starts at the default radius, so apply ours again.
++    applyCurrentBlurSettings()
+   }
+ 
+   fun setBlurRadius(radius: Float) {
