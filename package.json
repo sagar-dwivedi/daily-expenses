@@ -1,6 +1,6 @@
 {
   "name": "daily-expenses",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "main": "expo-router/entry",
   "dependencies": {
     "@supabase/auth-js": "2.120.0",
@@ -61,7 +61,12 @@
     "autolinking": {
       "exclude": [
         "@expo/dom-webview"
-      ]
+      ],
+      "android": {
+        "buildFromSource": [
+          "expo-blur"
+        ]
+      }
     }
   },
   "patchedDependencies": {
