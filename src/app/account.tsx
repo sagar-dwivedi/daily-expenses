@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
+import Storage from 'expo-sqlite/kv-store';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ActivityIndicator,
@@ -24,8 +25,12 @@ import { subscribeSyncStatus, syncPendingExpenses, uploadCount } from '../db/syn
 import { useAuthUser, type AuthUser } from '../hooks/useAuthUser';
 import { useSyncFailing } from '../hooks/useSyncFailing';
 import { Observe } from '../observe';
-import { GUTTER, font, radius, space, type, themed, useColors } from '../theme';
+import { GUTTER, radius, space, type, themed, useColors } from '../theme';
 import { friendlyAuthError, isExistingAccount, validateCredentials } from '../utils/authErrors';
+
+const ROW = 52; // the height of a row, a field and a button
+// Filled in for the next sign-in. Only the email: passwords are left to the phone's password manager.
+const LAST_EMAIL = 'last-email';
 
 export default function AccountScreen() {
   const styles = useStyles();
@@ -86,6 +91,7 @@ function SignedIn({ user }: { user: AuthUser }) {
   async function signOut() {
     setConfirming(false);
     setError(null);
+    rememberEmail(user.email); // for anyone who signed in before the app remembered it
     // Local scope signs out this device without the network, so it works offline too. The default
     // (global) scope fails and keeps the session when the server can't be reached.
     const { error: err } = (await getSupabase()?.auth.signOut({ scope: 'local' })) ?? {};
@@ -93,67 +99,60 @@ function SignedIn({ user }: { user: AuthUser }) {
   }
 
   const status = !counts
-    ? null
+    ? ''
     : failing
-      ? { text: 'Backup paused. Will retry on its own.', color: colors.danger }
+      ? 'Backup paused. Will retry on its own.'
       : counts.pending > 0
-        ? { text: `${counts.pending} waiting to back up`, color: colors.muted }
+        ? `${counts.pending} waiting to back up`
         : counts.total === 0
-          ? { text: 'Nothing to back up yet', color: colors.muted }
-          : {
-              text: counts.total === 1 ? '1 expense backed up' : `All ${counts.total} expenses backed up`,
-              color: colors.accent,
-            };
+          ? 'Nothing to back up yet'
+          : counts.total === 1
+            ? '1 expense backed up'
+            : `All ${counts.total} expenses backed up`;
 
   return (
     <>
-      <View style={styles.card}>
-        <View style={styles.profile}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{(user.email[0] ?? '?').toUpperCase()}</Text>
-          </View>
-          <View style={styles.profileText}>
-            <Text style={styles.label}>Signed in as</Text>
-            <Text style={styles.email} numberOfLines={1}>
-              {user.email}
-            </Text>
-          </View>
+      <View style={styles.profile}>
+        <View style={styles.avatar}>
+          <Text style={styles.avatarText} maxFontSizeMultiplier={1.3}>
+            {(user.email[0] ?? '?').toUpperCase()}
+          </Text>
         </View>
-
-        <View style={styles.divider} />
-
-        <Text style={styles.section} accessibilityRole="header">
-          Backup
+        <Text style={styles.email} accessibilityLabel={`Signed in as ${user.email}`} numberOfLines={2}>
+          {user.email}
         </Text>
-        {status ? (
-          <View style={styles.statusRow} accessibilityLiveRegion="polite">
-            <View style={[styles.dot, { backgroundColor: status.color }]} />
-            <Text style={[styles.statusText, { color: status.color }]}>{status.text}</Text>
-          </View>
-        ) : null}
+      </View>
 
+      <Text style={styles.sectionTitle} accessibilityRole="header">
+        Backup
+      </Text>
+      <View style={styles.group}>
+        {/* Holds its place while the count loads, so nothing below it jumps. */}
+        <View style={styles.row} accessibilityLiveRegion="polite">
+          <Text style={[styles.rowText, failing && styles.danger]}>{status}</Text>
+        </View>
         {failing || (counts && counts.pending > 0) ? (
           <Pressable
-            style={[styles.secondary, syncing && styles.disabled]}
+            style={({ pressed }) => [styles.row, styles.rowLine, pressed && styles.pressed]}
             disabled={syncing}
             onPress={backUpNow}
             accessibilityRole="button"
             accessibilityLabel={syncing ? 'Backing up' : 'Back up now'}
           >
-            {syncing ? (
-              <ActivityIndicator color={colors.text} />
-            ) : (
-              <Text style={styles.secondaryText}>Back up now</Text>
-            )}
+            <Text style={[styles.rowText, styles.action]}>Back up now</Text>
+            {syncing ? <ActivityIndicator color={colors.muted} /> : null}
           </Pressable>
         ) : null}
       </View>
-
       <Text style={styles.footnote}>
         New phone? Install the app and sign in with this email to restore your expenses.
       </Text>
 
-      <Pressable style={styles.signOut} onPress={() => setConfirming(true)} accessibilityRole="button">
+      <Pressable
+        style={({ pressed }) => [styles.signOut, pressed && styles.pressed]}
+        onPress={() => setConfirming(true)}
+        accessibilityRole="button"
+      >
         <Text style={styles.signOutText}>Sign out</Text>
       </Pressable>
       {error ? (
@@ -174,17 +173,34 @@ function SignedIn({ user }: { user: AuthUser }) {
   );
 }
 
+// Remembering is a convenience: a storage failure must not get in the way of signing in or out.
+function rememberEmail(email: string) {
+  try {
+    Storage.setItemSync(LAST_EMAIL, email);
+  } catch (e) {
+    Observe.reportError(e);
+  }
+}
+
+function lastEmail() {
+  try {
+    return Storage.getItemSync(LAST_EMAIL) ?? '';
+  } catch {
+    return '';
+  }
+}
+
 function SignInForm() {
   const styles = useStyles();
   const colors = useColors();
   const [creating, setCreating] = useState(false);
-  const [email, setEmail] = useState('');
+  const [savedEmail] = useState(lastEmail);
+  const [email, setEmail] = useState(savedEmail);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [focus, setFocus] = useState<'email' | 'password' | null>(null);
   const passwordRef = useRef<TextInputInstance>(null);
 
   const canSubmit = !busy && email.trim().length > 0 && password.length > 0;
@@ -243,11 +259,15 @@ function SignInForm() {
       setNotice('Account created. Open the link we emailed you, then sign in here.');
       return;
     }
+    rememberEmail(credentials.email);
     router.back();
   }
 
   return (
-    <View style={styles.card}>
+    <>
+      <Text style={styles.intro}>
+        Back up your expenses and restore them on a new phone. The app works fully without an account.
+      </Text>
       <SegmentedControl
         options={[
           { key: 'in', label: 'Sign in' },
@@ -256,21 +276,16 @@ function SignInForm() {
         value={creating ? 'up' : 'in'}
         onChange={(key) => switchMode(key === 'up')}
       />
-      <Text style={styles.hint}>
-        Back up your expenses and restore them on a new phone. The app works fully without an account.
-      </Text>
 
-      <View style={styles.fields}>
+      <View style={[styles.group, styles.fields]}>
         <TextInput
-          style={[styles.input, focus === 'email' && styles.inputFocused]}
-          onFocus={() => setFocus('email')}
-          onBlur={() => setFocus(null)}
+          style={styles.input}
           value={email}
           onChangeText={setEmail}
           placeholder="Email"
           accessibilityLabel="Email"
           placeholderTextColor={colors.muted}
-          autoFocus
+          autoFocus={!savedEmail}
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="email"
@@ -281,12 +296,11 @@ function SignInForm() {
           submitBehavior="submit"
           onSubmitEditing={() => passwordRef.current?.focus()}
         />
-        <View style={styles.passwordRow}>
+        <View style={[styles.passwordRow, styles.rowLine]}>
           <TextInput
             ref={passwordRef}
-            style={[styles.input, styles.passwordInput, focus === 'password' && styles.inputFocused]}
-            onFocus={() => setFocus('password')}
-            onBlur={() => setFocus(null)}
+            autoFocus={!!savedEmail}
+            style={[styles.input, !showPassword && password.length > 0 && styles.dots]}
             value={password}
             onChangeText={setPassword}
             placeholder="Password"
@@ -303,15 +317,15 @@ function SignInForm() {
           />
           <Pressable
             onPress={() => setShowPassword(!showPassword)}
-            style={styles.show}
+            style={({ pressed }) => [styles.show, pressed && styles.pressed]}
             accessibilityRole="button"
             accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
           >
             <Text style={styles.showText}>{showPassword ? 'Hide' : 'Show'}</Text>
           </Pressable>
         </View>
-        {creating ? <Text style={styles.hint}>At least 6 characters.</Text> : null}
       </View>
+      {creating ? <Text style={styles.footnote}>At least 6 characters.</Text> : null}
 
       {error ? (
         <Text style={styles.error} accessibilityRole="alert">
@@ -325,7 +339,11 @@ function SignInForm() {
       ) : null}
 
       <Pressable
-        style={[styles.primary, !canSubmit && styles.primaryDisabled]}
+        style={({ pressed }) => [
+          styles.primary,
+          !canSubmit && styles.primaryDisabled,
+          pressed && styles.primaryPressed,
+        ]}
         disabled={!canSubmit}
         onPress={submit}
         accessibilityRole="button"
@@ -339,7 +357,7 @@ function SignInForm() {
           </Text>
         )}
       </Pressable>
-    </View>
+    </>
   );
 }
 
@@ -347,81 +365,91 @@ const useStyles = themed((colors) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: GUTTER },
     scroll: { flex: 1 },
-    card: { gap: space.lg, backgroundColor: colors.card, borderRadius: radius.card, padding: space.lg },
-    fields: { gap: space.sm },
-    divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-    section: { ...type.label, color: colors.muted },
-    profile: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-    profileText: { flex: 1 },
+    profile: { alignItems: 'center', gap: space.md, paddingTop: space.sm },
     avatar: {
-      width: 52,
-      height: 52,
-      borderRadius: 26,
+      width: 80,
+      height: 80,
+      borderRadius: 40,
       backgroundColor: colors.accentSoft,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarText: { ...type.title, color: colors.accent },
-    label: { ...type.caption, color: colors.muted },
-    email: { ...type.headline, color: colors.text },
-    statusRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-    dot: { width: 8, height: 8, borderRadius: 4 },
-    statusText: { ...type.small },
-    hint: { ...type.small, color: colors.muted },
-    // The border keeps the field's edge visible against the card.
-    input: {
-      ...type.body,
-      backgroundColor: colors.elevated,
-      borderWidth: 1,
-      borderColor: colors.outline,
-      color: colors.text,
-      borderRadius: radius.control,
+    avatarText: { ...type.largeTitle, color: colors.accent },
+    email: { ...type.title3, color: colors.text, textAlign: 'center' },
+    sectionTitle: {
+      ...type.label,
+      color: colors.muted,
+      marginTop: space.xxl,
+      paddingBottom: space.sm,
       paddingHorizontal: space.lg,
-      minHeight: 52,
     },
-    inputFocused: { borderColor: colors.accent },
-    passwordRow: { justifyContent: 'center' },
-    passwordInput: { paddingRight: 80 },
-    // Fills the input's height, so the tap target is the full 52dp row rather than just the word.
-    show: {
-      position: 'absolute',
-      right: 0,
-      top: 0,
-      bottom: 0,
-      paddingHorizontal: space.lg,
-      justifyContent: 'center',
+    group: {
+      backgroundColor: colors.card,
+      borderRadius: radius.card,
+      paddingLeft: space.lg, // left only, so the line between rows runs to the card's edge
+      overflow: 'hidden',
     },
-    showText: { ...type.label, color: colors.accent },
-    primary: {
-      backgroundColor: colors.accentFill,
-      borderRadius: radius.pill,
-      minHeight: 52,
+    row: {
+      minHeight: ROW,
+      flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
+      gap: space.md,
+      paddingVertical: space.md,
+      paddingRight: space.lg,
     },
-    primaryDisabled: { backgroundColor: colors.disabled },
-    primaryText: { ...type.body, fontFamily: font.semibold, color: colors.onAccent },
-    primaryTextDisabled: { color: colors.muted },
-    secondary: {
-      borderRadius: radius.pill,
-      minHeight: 52,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: colors.elevated,
-    },
-    secondaryText: { ...type.label, color: colors.text },
-    disabled: { opacity: 0.6 },
+    rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+    rowText: { ...type.body, flex: 1, color: colors.text },
+    action: { color: colors.accent },
+    danger: { color: colors.danger },
+    pressed: { opacity: 0.6 },
+    footnote: { ...type.caption, color: colors.muted, marginTop: space.sm, paddingHorizontal: space.lg },
     signOut: {
-      marginTop: space.lg,
-      minHeight: 52,
+      marginTop: space.xxl,
+      minHeight: ROW,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: radius.card,
       backgroundColor: colors.card,
     },
     signOutText: { ...type.body, color: colors.danger },
-    footnote: { ...type.caption, color: colors.muted, marginTop: space.sm, paddingHorizontal: space.lg },
-    error: { ...type.small, color: colors.danger },
-    notice: { ...type.small, color: colors.accent },
+    intro: {
+      ...type.small,
+      color: colors.muted,
+      textAlign: 'center',
+      paddingHorizontal: space.lg,
+      marginBottom: space.xl,
+    },
+    fields: { marginTop: space.lg },
+    input: {
+      ...type.body,
+      flex: 1,
+      minHeight: ROW,
+      color: colors.text,
+      paddingLeft: 0, // Android indents a field by default
+      paddingRight: space.lg,
+      includeFontPadding: false,
+      textAlignVertical: 'center',
+    },
+    // Inter draws its dot a little below the middle of its letters. Moved, not padded: changing the
+    // padding while typing makes Android drop the text.
+    dots: { transform: [{ translateY: -1 }] },
+    passwordRow: { flexDirection: 'row' },
+    // As tall as the row, so the tap target isn't just the word.
+    show: { justifyContent: 'center', paddingHorizontal: space.lg },
+    showText: { ...type.body, color: colors.accent },
+    primary: {
+      marginTop: space.xl,
+      backgroundColor: colors.accentFill,
+      borderRadius: radius.pill,
+      minHeight: ROW,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    primaryDisabled: { backgroundColor: colors.disabled },
+    primaryPressed: { backgroundColor: colors.accentPressed },
+    primaryText: { ...type.headline, color: colors.onAccent },
+    primaryTextDisabled: { color: colors.muted },
+    error: { ...type.small, color: colors.danger, marginTop: space.md, paddingHorizontal: space.lg },
+    notice: { ...type.small, color: colors.text, marginTop: space.md, paddingHorizontal: space.lg },
   }),
 );
